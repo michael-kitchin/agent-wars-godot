@@ -60,3 +60,4 @@
 | Review the plan | Agent (opus) | BattleBlockStep is removed and battles read the blocks' StepOf, now that the height bands carry the height. | The two would hold the same numbers. |
 | Review the plan | User | Each rubble heap's width stretch stays at 0.85 to 1.0, so heaps never get wider than today and average about 7% narrower. | User choice |
 | Implement the plan | Agent (sonnet) | Blocks and rubble heaps are also tested for water at their own outline, not only one texel beyond it. | Blocks moved into slots had corners over narrow water that was dry again at the margin, which broke the rule that none sits over water. |
+| Implement the plan | Agent (sonnet) | The legend chip takes its level 4 wall from a hexagon with a radius of 1.6 world units, far smaller than a map hex, so its walls are thicker against the chip. | At a map hex's proportions the curtain wall would be under a third of a pixel wide in an 18 by 12 chip. |

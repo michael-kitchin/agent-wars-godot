@@ -12,7 +12,7 @@ namespace AgentWars.Presentation.Battles;
 
 /// <summary>What lies on the cells of a battle, as plain data.</summary>
 /// <remarks>
-/// <para>Purpose: Turns a <see cref="BattleView"/> into cell looks, infrastructure marks, fortification ticks and urban block spots, so that the battle scene draws them with the layers of the world map and holds no rule. A battle has no fog on the ground, so every cell of the view is explored, the margin included.</para>
+/// <para>Purpose: Turns a <see cref="BattleView"/> into cell looks, infrastructure marks, fortification walls and urban block spots, so that the battle scene draws them with the layers of the world map and holds no rule. A battle has no fog on the ground, so every cell of the view is explored, the margin included.</para>
 /// <para>When to use: When a battle opens, and when a view of it shows a changed cell.</para>
 /// <para>Expected outcome: Rows that equal the world map's, from the terrain that the battle froze and not from the map's own.</para>
 /// <para>Exceptions: None.</para>
@@ -89,22 +89,22 @@ public static class BattleGround
         return marks.ToImmutable();
     }
 
-    /// <summary>Gives the fortification ticks of a battle.</summary>
+    /// <summary>Gives the fortification walls of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: A fortified cell shows the full number of ticks on each edge in the map color of the side that fortified it.</para>
+    /// <para>Purpose: A fortified cell has a wall of the highest level in the map color of the side that fortified it.</para>
     /// <para>When to use: When the battle opens and when a view changes a cell.</para>
     /// <para>Expected outcome: One row for each fortified cell, which holds no infrastructure counts.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when the view is null.</para>
     /// </remarks>
     /// <param name="view">The battle.</param>
-    public static ImmutableArray<HexMarks> Ticks(BattleView view)
+    public static ImmutableArray<HexMarks> Walls(BattleView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         return
         [
             .. view.Cells
                 .Where(cell => cell.Fortified is not null)
-                .Select(cell => new HexMarks(cell.Cell, default, default, 1, FortificationTicks.MaxPerEdge, SeatPalettes.Of(cell.Fortified!.Value).Map)),
+                .Select(cell => new HexMarks(cell.Cell, default, default, 1, FortificationOutline.MaxLevel, SeatPalettes.Of(cell.Fortified!.Value).Map)),
         ];
     }
 

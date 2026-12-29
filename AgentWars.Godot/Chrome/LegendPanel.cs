@@ -32,12 +32,12 @@ internal sealed partial class LegendPanel : PanelContainer
         AddThemeStyleboxOverride("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);
-        RgbColor tick = SeatPalettes.Of(new SeatId(1)).Map;
+        RgbColor wall = SeatPalettes.Of(new SeatId(1)).Map;
         foreach (LegendRow row in TerrainLegend.Rows)
         {
             var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             line.AddThemeConstantOverride("separation", 6);
-            var chip = new LegendChip(row, tick) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            var chip = new LegendChip(row, wall) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             _chips.Add(chip);
             line.AddChild(chip);
             var label = ChromeLabels.Make(row.Label, 11, ChromeColors.Text);

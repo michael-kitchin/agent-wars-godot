@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>Finds the infrastructure marks of a board.</summary>
 /// <remarks>
-/// <para>Purpose: The normal view draws an airplane or an anchor on each explored hex that has an airport or a seaport. The close view draws them on their own cells, a yellow disk on each other cell that has a city name, and rubble where infrastructure was lost. Fortification ticks are not part of this.</para>
+/// <para>Purpose: The normal view draws an airplane or an anchor on each explored hex that has an airport or a seaport. The close view draws them on their own cells, a yellow disk on each other cell that has a city name, and rubble where infrastructure was lost. Fortification walls are not part of this.</para>
 /// <para>When to use: When a view is shown, and when the layer is built again.</para>
 /// <para>Expected outcome: Plain values that the layer turns into nodes.</para>
 /// <para>Exceptions: None.</para>

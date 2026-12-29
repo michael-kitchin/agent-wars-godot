@@ -116,7 +116,7 @@ public sealed class BattleGroundTests
         Assert.All(marks, mark => Assert.Equal(BattleSamples.Hex, mark.Hex));
     }
 
-    /// <summary>A fortified cell gets the full ticks in the color of its side, and Neutral is gray.</summary>
+    /// <summary>A fortified cell gets the highest wall in the color of its side, and Neutral is gray.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a rule of the type.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
@@ -128,13 +128,13 @@ public sealed class BattleGroundTests
     {
         BattleView view = With(Cell(0) with { Fortified = BattleSamples.Lead }, Cell(1) with { Fortified = Owner.Neutral }, Cell(2));
 
-        ImmutableArray<HexMarks> ticks = BattleGround.Ticks(view);
+        ImmutableArray<HexMarks> walls = BattleGround.Walls(view);
 
-        Assert.Equal(2, ticks.Length);
-        Assert.Equal(BattleSamples.Cells[0], ticks[0].Cell);
-        Assert.Equal(FortificationTicks.MaxPerEdge, ticks[0].TicksPerEdge);
-        Assert.Equal(SeatPalettes.Of(BattleSamples.Lead).Map, ticks[0].TickColor);
-        Assert.Equal(SeatPalettes.Neutral.Map, ticks[1].TickColor);
+        Assert.Equal(2, walls.Length);
+        Assert.Equal(BattleSamples.Cells[0], walls[0].Cell);
+        Assert.Equal(FortificationOutline.MaxLevel, walls[0].FortificationLevel);
+        Assert.Equal(SeatPalettes.Of(BattleSamples.Lead).Map, walls[0].WallColor);
+        Assert.Equal(SeatPalettes.Neutral.Map, walls[1].WallColor);
     }
 
     /// <summary>Rubble pieces stand on the rubble cells that are neither named nor ports, and are lower than a block.</summary>

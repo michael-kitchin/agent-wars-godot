@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
@@ -13,7 +14,7 @@ namespace AgentWars.Godot.DocShots;
 
 /// <summary>The documentation pictures of the unit tokens: one piece, or the fortification mark, on a transparent background.</summary>
 /// <remarks>
-/// <para>Purpose: Renders one of the client's own pieces from straight above in a viewport of its own, in the color of seat 1, with the same meshes and materials that the map uses. A mercenary piece carries its marker tab. The fortification token is a hex outline with the ticks that the map draws along a fortified hex's edges, from the same rule. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
+/// <para>Purpose: Renders one of the client's own pieces from straight above in a viewport of its own, in the color of seat 1, with the same meshes and materials that the map uses. A mercenary piece carries its marker tab. The fortification token is a hex outline with a level 4 wall inside it seen from above, from the outlines that the map's walls stand on. The viewport is drawn large and shrunk to 48 by 48 pixels, so the edges are smooth.</para>
 /// <para>When to use: <see cref="DocShotScenes"/> makes one for each token shot.</para>
 /// <para>Expected outcome: <see cref="Picture"/> returns the transparent image once the viewport has drawn.</para>
 /// <para>Exceptions: None.</para>
@@ -24,6 +25,9 @@ internal sealed class TokenDocShots : IDocShotScene
     private const int TokenSize = 48;
     /// <summary>Half the width, in world units, that the orthogonal camera frames around a piece, a little more than the piece's radius with its tabs.</summary>
     private const float PieceRadius = 3f;
+    // The radius in world units of the hex whose wall the fortification picture shows.
+    private const double WallHexRadius = 2.5 * PieceGeometry.Radius;
+
     private const float HexRadius = 4.4f;
     private const int SettleFrames = 20;
 
@@ -128,7 +132,7 @@ internal sealed class TokenDocShots : IDocShotScene
         viewport.AddChild(_piece.Root);
     }
 
-    // The hex outline and the ticks along its edges, in the seat's color, from the rule that the map's fortification marks follow.
+    // The hex outline and a level 4 wall inside it, in the seat's color, from the outlines that the map's walls stand on.
     private void AddFortification(SubViewport viewport)
     {
         PlanePoint[] ring = [.. Enumerable.Range(0, 6).Select(corner => new PlanePoint(HexRadius * Math.Cos(Math.PI / 3 * corner), HexRadius * Math.Sin(Math.PI / 3 * corner)))];
@@ -141,9 +145,11 @@ internal sealed class TokenDocShots : IDocShotScene
         }
 
         Color seat = TokenLayer.ToColor(SeatPalettes.Of(Owner.Of(new SeatId(1))).Map);
-        foreach (TickSegment tick in FortificationTicks.Segments(ring, 6, 3, HexRadius * 0.28))
+        // The wall of a strategic hex whose edge is 2.5 piece radii, scaled to the picture's hex.
+        double share = HexRadius / WallHexRadius;
+        foreach (ImmutableArray<PlanePoint> piece in FortificationWalls.TopView(WallHexRadius))
         {
-            Line(surface, tick.From, tick.To, 0.42f, seat);
+            Fill(surface, [.. piece.Select(point => Flat(new Vector2((float)(point.X * share), (float)(point.Y * share))))], seat);
         }
 
         var material = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
@@ -158,6 +164,12 @@ internal sealed class TokenDocShots : IDocShotScene
         var b = new Vector2((float)to.X, (float)to.Y);
         Vector2 side = (b - a).Normalized().Orthogonal() * (width / 2f);
         Vector3[] corners = [Flat(a - side), Flat(a + side), Flat(b + side), Flat(b - side)];
+        Fill(surface, corners, color);
+    }
+
+    // A four-cornered piece of the ground plane, its corners in order round it.
+    private static void Fill(SurfaceTool surface, Vector3[] corners, Color color)
+    {
         foreach (int index in new[] { 0, 1, 2, 0, 2, 3 })
         {
             surface.SetColor(color);

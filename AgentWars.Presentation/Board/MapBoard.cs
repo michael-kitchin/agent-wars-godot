@@ -22,7 +22,7 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public sealed class MapBoard : IUnitBoard
 {
-    /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know, and the ticks of a fortified hex with such a holder.</summary>
+    /// <summary>The border of a home hex that nobody holds or whose holder the seat does not know, and the walls of a fortified hex with such a holder.</summary>
     private static readonly RgbColor UnknownBorder = RgbColor.FromHex("B0B0B0");
 
     /// <summary>The home line of a hex that several homes share.</summary>
@@ -121,7 +121,7 @@ public sealed class MapBoard : IUnitBoard
     /// <summary>The hexes that carry marks.</summary>
     /// <remarks>
     /// <para>Purpose: Feeds the mark layer.</para>
-    /// <para>When to use: When drawing city, airport, seaport, rubble and tick marks.</para>
+    /// <para>When to use: When drawing city, airport, seaport, rubble marks and walls.</para>
     /// <para>Expected outcome: One entry for each hex that has a city, airport, seaport or fortification.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -335,7 +335,7 @@ public sealed class MapBoard : IUnitBoard
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The view.</param>
-    /// <param name="explored">Whether a hex is explored. An unexplored hex has no marks, because the ticks would tell its urban cells.</param>
+    /// <param name="explored">Whether a hex is explored. An unexplored hex has no marks, because the walls would tell its urban cells.</param>
     private static ImmutableArray<HexMarks> MarksFor(GameMap map, MatchView view, Func<HexCell, bool> explored)
     {
         Dictionary<HexCell, HexInfrastructure> damaged = view.Damage.ToDictionary(damage => damage.Cell, damage => damage.Infrastructure);
@@ -356,7 +356,7 @@ public sealed class MapBoard : IUnitBoard
                 continue;
             }
 
-            marks.Add(new HexMarks(hex.Cell, start, damaged.GetValueOrDefault(hex.Cell, start), count, FortificationTicks.PerEdge(count, start.UrbanCells), controllers.TryGetValue(hex.Cell, out Owner controller) ? SeatPalettes.Of(controller).Map : UnknownBorder));
+            marks.Add(new HexMarks(hex.Cell, start, damaged.GetValueOrDefault(hex.Cell, start), count, FortificationOutline.Level(count, start.UrbanCells), controllers.TryGetValue(hex.Cell, out Owner controller) ? SeatPalettes.Of(controller).Map : UnknownBorder));
         }
 
         return marks.ToImmutable();

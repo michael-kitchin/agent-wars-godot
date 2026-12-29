@@ -22,7 +22,7 @@ public static class FortificationWalls
     /// </remarks>
     /// <param name="ring">The boundary points of the cell, not repeating the first.</param>
     /// <param name="cornerCount">The cell's corners (<see cref="CornerCount"/>).</param>
-    /// <param name="level">The fortification level, from 0 to <see cref="FortificationTicks.MaxPerEdge"/>.</param>
+    /// <param name="level">The fortification level, from 0 to <see cref="FortificationOutline.MaxLevel"/>.</param>
     public static ImmutableArray<WallPart> Parts(IReadOnlyList<PlanePoint> ring, int cornerCount, int level)
     {
         ArgumentNullException.ThrowIfNull(ring);
@@ -31,7 +31,7 @@ public static class FortificationWalls
             return [];
         }
 
-        ImmutableArray<ImmutableArray<PlanePoint>> edges = FortificationTicks.Edges(ring, cornerCount);
+        ImmutableArray<ImmutableArray<PlanePoint>> edges = FortificationOutline.Edges(ring, cornerCount);
         if (edges.IsEmpty)
         {
             return [];
@@ -121,6 +121,32 @@ public static class FortificationWalls
         }
 
         return samples.MoveToImmutable();
+    }
+
+    /// <summary>Gives a level 4 wall of a regular hexagon as seen from above.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flat drawings of a wall, in the legend and the documentation pictures, take the same shape as the map's.</para>
+    /// <para>When to use: When a flat wall is drawn. The caller scales the points.</para>
+    /// <para>Expected outcome: Each straight run of the curtain wall and of each bastion as four corners, round a hexagon with corners on the X axis and its middle at the origin.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="radius">The hexagon's radius in world units.</param>
+    public static ImmutableArray<ImmutableArray<PlanePoint>> TopView(double radius)
+    {
+        PlanePoint[] ring = [.. Enumerable.Range(0, 6).Select(side => new PlanePoint(radius * Math.Cos(side * Math.PI / 3.0), radius * Math.Sin(side * Math.PI / 3.0)))];
+        ImmutableArray<ImmutableArray<PlanePoint>>.Builder pieces = ImmutableArray.CreateBuilder<ImmutableArray<PlanePoint>>();
+        foreach (WallPart part in Parts(ring, 6, FortificationOutline.MaxLevel))
+        {
+            WallBand band = Band(part);
+            int count = part.Line.Length;
+            for (int index = 0; index < (part.Closed ? count : count - 1); index++)
+            {
+                int next = (index + 1) % count;
+                pieces.Add([band.Inner[index], band.Inner[next], band.Outer[next], band.Outer[index]]);
+            }
+        }
+
+        return pieces.ToImmutable();
     }
 
     /// <summary>Gives the number of corners of a cell.</summary>

@@ -3,23 +3,23 @@ using AgentWars.Presentation.Map;
 
 namespace AgentWars.Presentation.Board;
 
-/// <summary>Works out the inward ticks that mark a fortified hex.</summary>
+/// <summary>The fortification level of a hex, and the corners of its outline.</summary>
 /// <remarks>
-/// <para>Purpose: Ports the reference's <c>fortificationTickGeometry.ts</c>, so a fortified hex shows the same ticks.</para>
-/// <para>When to use: When the mark layer builds a hex's ticks, from the hex's boundary points in a plane.</para>
-/// <para>Expected outcome: A count of ticks per edge from the share that is fortified, and the tick segments for a boundary. Points grow right and down, as on a screen, so a clockwise ring has a positive area.</para>
+/// <para>Purpose: The level and the edge finder port the reference's <c>fortificationTickGeometry.ts</c>, so a hex has the level that the reference draws as ticks on each edge, and <see cref="FortificationWalls"/> stands its walls on the same corners.</para>
+/// <para>When to use: When the marks of a board are made, and when a wall's parts are worked out from a hex's boundary points in a plane.</para>
+/// <para>Expected outcome: A level from the share that is fortified, and the edges of a boundary. Points grow right and down, as on a screen, so a clockwise ring has a positive area.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-public static class FortificationTicks
+public static class FortificationOutline
 {
-    /// <summary>The most ticks that one edge shows.</summary>
+    /// <summary>The highest fortification level.</summary>
     /// <remarks>
-    /// <para>Purpose: A fully fortified hex uses this many on every side.</para>
+    /// <para>Purpose: A fully fortified hex has it.</para>
     /// <para>When to use: When clamping a share.</para>
     /// <para>Expected outcome: 4.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int MaxPerEdge = 4;
+    public const int MaxLevel = 4;
 
     /// <summary>The distance below which two boundary points are one corner.</summary>
     /// <remarks>
@@ -30,16 +30,16 @@ public static class FortificationTicks
     /// </remarks>
     public const double DuplicateDistance = 0.5;
 
-    /// <summary>Gives the number of ticks on each edge of a partly fortified hex.</summary>
+    /// <summary>Gives the fortification level of a partly fortified hex.</summary>
     /// <remarks>
-    /// <para>Purpose: One tick at 1 to 25 percent of the intact city, two at 26 to 50, three at 51 to 75 and four above.</para>
-    /// <para>When to use: Once per fortified hex when the board is built.</para>
-    /// <para>Expected outcome: 0 when nothing is fortified, else a value from 1 to 4.</para>
+    /// <para>Purpose: 1 at 1 to 25 percent of the intact city, 2 at 26 to 50, 3 at 51 to 75 and 4 above.</para>
+    /// <para>When to use: When a board's marks are made.</para>
+    /// <para>Expected outcome: 0 to <see cref="MaxLevel"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="fortified">How many of the hex's city cells are fortified.</param>
     /// <param name="intactCityCells">How many city cells the hex had at the start.</param>
-    public static int PerEdge(int fortified, int intactCityCells)
+    public static int Level(int fortified, int intactCityCells)
     {
         if (fortified <= 0)
         {
@@ -47,8 +47,8 @@ public static class FortificationTicks
         }
 
         int intact = Math.Max(intactCityCells, fortified);
-        int ticks = (int)Math.Ceiling((double)MaxPerEdge * fortified / intact);
-        return Math.Min(MaxPerEdge, Math.Max(1, ticks));
+        int level = (int)Math.Ceiling((double)MaxLevel * fortified / intact);
+        return Math.Min(MaxLevel, Math.Max(1, level));
     }
 
     /// <summary>Splits a boundary into the edges between its sharpest corners.</summary>
@@ -115,56 +115,6 @@ public static class FortificationTicks
         }
 
         return edges.ToImmutable();
-    }
-
-    /// <summary>Places the ticks along every edge of a boundary.</summary>
-    /// <remarks>
-    /// <para>Purpose: Evenly spaced ticks on each edge, each pointing toward the middle of the corners.</para>
-    /// <para>When to use: When the mark layer builds the ticks of one fortified hex.</para>
-    /// <para>Expected outcome: One segment for each tick of each edge, or none when the count is 0.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="points">The boundary ring.</param>
-    /// <param name="cornerCount">How many corners the hex has.</param>
-    /// <param name="ticksPerEdge">Ticks on each edge, clamped to 0 to 4.</param>
-    /// <param name="tickLength">The length of each tick, in the plane's units.</param>
-    public static ImmutableArray<TickSegment> Segments(IEnumerable<PlanePoint> points, int cornerCount, int ticksPerEdge, double tickLength)
-    {
-        int tickCount = Math.Min(MaxPerEdge, Math.Max(0, ticksPerEdge));
-        if (tickCount == 0)
-        {
-            return [];
-        }
-
-        ImmutableArray<ImmutableArray<PlanePoint>> edges = Edges(points, cornerCount);
-        if (edges.IsEmpty)
-        {
-            return [];
-        }
-
-        PlanePoint center = new(edges.Average(edge => edge[0].X), edges.Average(edge => edge[0].Y));
-        ImmutableArray<TickSegment>.Builder segments = ImmutableArray.CreateBuilder<TickSegment>();
-        foreach (ImmutableArray<PlanePoint> edge in edges)
-        {
-            double length = PolylineLength(edge);
-            if (length <= 0)
-            {
-                continue;
-            }
-
-            for (int tick = 1; tick <= tickCount; tick++)
-            {
-                if (PointAlong(edge, length * tick / (tickCount + 1)) is not { } at)
-                {
-                    continue;
-                }
-
-                PlanePoint inward = InwardNormal(at.Dx, at.Dy, at.Point, center);
-                segments.Add(new TickSegment(at.Point, new PlanePoint(at.Point.X + (inward.X * tickLength), at.Point.Y + (inward.Y * tickLength))));
-            }
-        }
-
-        return segments.ToImmutable();
     }
 
     /// <summary>Drops points that repeat their neighbor.</summary>
@@ -247,76 +197,4 @@ public static class FortificationTicks
     /// <param name="to">The other point.</param>
     private static double Distance(PlanePoint from, PlanePoint to) => Math.Sqrt(Math.Pow(to.X - from.X, 2) + Math.Pow(to.Y - from.Y, 2));
 
-    /// <summary>Gives the length of a polyline.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ticks are spread by the share of an edge's length.</para>
-    /// <para>When to use: By <see cref="Segments"/>.</para>
-    /// <para>Expected outcome: The sum of the segment lengths.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="points">The polyline.</param>
-    private static double PolylineLength(ImmutableArray<PlanePoint> points)
-    {
-        double length = 0;
-        for (int index = 1; index < points.Length; index++)
-        {
-            length += Distance(points[index - 1], points[index]);
-        }
-
-        return length;
-    }
-
-    /// <summary>Finds the point at a distance along a polyline, with the direction of its segment.</summary>
-    /// <remarks>
-    /// <para>Purpose: A tick starts at a share of its edge's length.</para>
-    /// <para>When to use: By <see cref="Segments"/>.</para>
-    /// <para>Expected outcome: The point and the segment's direction, or null when the polyline has no length.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="points">The polyline.</param>
-    /// <param name="distanceAlong">The distance from its start.</param>
-    private static (PlanePoint Point, double Dx, double Dy)? PointAlong(ImmutableArray<PlanePoint> points, double distanceAlong)
-    {
-        double remaining = distanceAlong;
-        for (int index = 1; index < points.Length; index++)
-        {
-            PlanePoint from = points[index - 1];
-            PlanePoint to = points[index];
-            double span = Distance(from, to);
-            if (span <= 0)
-            {
-                continue;
-            }
-
-            if (remaining <= span || index == points.Length - 1)
-            {
-                double share = Math.Min(1, remaining / span);
-                return (new PlanePoint(from.X + ((to.X - from.X) * share), from.Y + ((to.Y - from.Y) * share)), to.X - from.X, to.Y - from.Y);
-            }
-
-            remaining -= span;
-        }
-
-        return null;
-    }
-
-    /// <summary>Gives the unit normal of a segment that points toward a center.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ticks point inward.</para>
-    /// <para>When to use: By <see cref="Segments"/>.</para>
-    /// <para>Expected outcome: A unit vector on the center's side of the segment.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="dx">The segment's horizontal direction.</param>
-    /// <param name="dy">The segment's vertical direction.</param>
-    /// <param name="origin">A point on the segment.</param>
-    /// <param name="center">The point that the normal should face.</param>
-    private static PlanePoint InwardNormal(double dx, double dy, PlanePoint origin, PlanePoint center)
-    {
-        double span = Math.Sqrt((dx * dx) + (dy * dy));
-        span = span == 0 ? 1 : span;
-        double x = -dy / span;
-        double y = dx / span;
-        return (x * (center.X - origin.X)) + (y * (center.Y - origin.Y)) < 0 ? new PlanePoint(-x, -y) : new PlanePoint(x, y);
-    }
 }

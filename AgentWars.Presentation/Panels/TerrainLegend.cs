@@ -31,6 +31,6 @@ public static class TerrainLegend
         new("Arctic", TipIcon.SwatchArctic),
         new("Urban", TipIcon.SwatchUrban),
         new("Rubble", TipIcon.SwatchRubble),
-        new("Fortified", TipIcon.SwatchUrban, Ticks: true),
+        new("Fortified", TipIcon.SwatchUrban, Wall: true),
     ];
 }

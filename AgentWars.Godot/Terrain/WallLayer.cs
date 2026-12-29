@@ -52,7 +52,7 @@ internal sealed class WallLayer : IGroundLayer
 
     /// <summary>Shows walls that the caller worked out.</summary>
     /// <remarks>
-    /// <para>Purpose: A battle has no <see cref="MapBoard"/>, so its scene gives the rows of <c>BattleGround.Ticks</c> directly. The layer builds only the columns whose rows changed.</para>
+    /// <para>Purpose: A battle has no <see cref="MapBoard"/>, so its scene gives the rows of <c>BattleGround.Walls</c> directly. The layer builds only the columns whose rows changed.</para>
     /// <para>When to use: When a battle opens and when a view changes a fortified cell.</para>
     /// <para>Expected outcome: The walls of the rows are drawn.</para>
     /// <para>Exceptions: None.</para>
@@ -89,7 +89,7 @@ internal sealed class WallLayer : IGroundLayer
         Dictionary<int, List<HexMarks>> wanted = [];
         foreach (HexMarks marks in _marks)
         {
-            if (marks.TicksPerEdge <= 0)
+            if (marks.FortificationLevel <= 0)
             {
                 continue;
             }
@@ -144,15 +144,15 @@ internal sealed class WallLayer : IGroundLayer
         Dictionary<RgbColor, List<Vector3>> sides = [];
         foreach (HexMarks marks in list)
         {
-            if (!sides.TryGetValue(marks.TickColor, out List<Vector3>? colored))
+            if (!sides.TryGetValue(marks.WallColor, out List<Vector3>? colored))
             {
                 colored = [];
-                sides[marks.TickColor] = colored;
+                sides[marks.WallColor] = colored;
             }
 
             WorldPoint center = frame.WorldAt(HexGrid.Center(marks.Cell));
             PlanePoint[] ring = [.. HexGrid.Boundary(marks.Cell).Select(point => Aligned(frame.WorldAt(point), center, frame.WorldWidth))];
-            foreach (WallPart part in FortificationWalls.Parts(ring, FortificationWalls.CornerCount(marks.Cell), marks.TicksPerEdge))
+            foreach (WallPart part in FortificationWalls.Parts(ring, FortificationWalls.CornerCount(marks.Cell), marks.FortificationLevel))
             {
                 WallSolid solid = WallMesh.Of(part, ground.HeightAt);
                 caps.AddRange(solid.Caps.Select(ToVector));

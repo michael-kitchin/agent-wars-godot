@@ -24,10 +24,10 @@ public static class LegendHatch
     /// <param name="height">The chip's height.</param>
     /// <param name="step">The space between two lines along the chip's edge.</param>
     /// <returns>The segments.</returns>
-    public static ImmutableArray<TickSegment> Lines(double width, double height, double step)
+    public static ImmutableArray<PlaneSegment> Lines(double width, double height, double step)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(step);
-        ImmutableArray<TickSegment>.Builder lines = ImmutableArray.CreateBuilder<TickSegment>();
+        ImmutableArray<PlaneSegment>.Builder lines = ImmutableArray.CreateBuilder<PlaneSegment>();
         for (double offset = -height; offset < width; offset += step)
         {
             // Both lines of an offset run x = offset + t for t from 0 to the height, so one cut fits both.
@@ -38,8 +38,8 @@ public static class LegendHatch
                 continue;
             }
 
-            lines.Add(new TickSegment(new PlanePoint(offset + first, height - first), new PlanePoint(offset + last, height - last)));
-            lines.Add(new TickSegment(new PlanePoint(offset + first, first), new PlanePoint(offset + last, last)));
+            lines.Add(new PlaneSegment(new PlanePoint(offset + first, height - first), new PlanePoint(offset + last, height - last)));
+            lines.Add(new PlaneSegment(new PlanePoint(offset + first, first), new PlanePoint(offset + last, last)));
         }
 
         return lines.ToImmutable();

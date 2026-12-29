@@ -38,12 +38,12 @@ public sealed class LegendHatchTests
         var lines = LegendHatch.Lines(18, 12, 4);
 
         // The first offset, -12, only touches the corner, so the first lines are those of offset -8.
-        Assert.Equal(new TickSegment(new(0, 4), new(4, 0)), lines[0]);
-        Assert.Equal(new TickSegment(new(0, 8), new(4, 12)), lines[1]);
+        Assert.Equal(new PlaneSegment(new(0, 4), new(4, 0)), lines[0]);
+        Assert.Equal(new PlaneSegment(new(0, 8), new(4, 12)), lines[1]);
 
         // Offset 8 starts inside and is cut at the right edge after 10 px.
-        Assert.Contains(new TickSegment(new(8, 12), new(18, 2)), lines);
-        Assert.Contains(new TickSegment(new(8, 0), new(18, 10)), lines);
+        Assert.Contains(new PlaneSegment(new(8, 12), new(18, 2)), lines);
+        Assert.Contains(new PlaneSegment(new(8, 0), new(18, 10)), lines);
     }
 
     /// <summary>A line keeps the spacing of the hatch: offsets four apart.</summary>

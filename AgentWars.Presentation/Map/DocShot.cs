@@ -117,7 +117,7 @@ public enum DocShot
     /// <summary>The build popup with two rows queued.</summary>
     UnitBuilding,
 
-    /// <summary>A hex whose queue has fortified it, with the ticks of its fortifications.</summary>
+    /// <summary>A hex whose queue has fortified it, with the wall of its fortifications.</summary>
     FortificationMap,
 
     /// <summary>The Hire tab of the build popup with a raise ordered.</summary>
