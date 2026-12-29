@@ -13,33 +13,36 @@ public static class MapDrawOrder
     public const int HeatShimmer = -30;
 
     /// <summary>State borders.</summary>
-    public const int StateBorders = -22;
+    public const int StateBorders = -23;
 
     /// <summary>Disputed state borders.</summary>
-    public const int DisputedStateBorders = -21;
+    public const int DisputedStateBorders = -22;
 
     /// <summary>National borders.</summary>
-    public const int NationalBorders = -20;
+    public const int NationalBorders = -21;
 
     /// <summary>Disputed national borders.</summary>
-    public const int DisputedNationalBorders = -19;
+    public const int DisputedNationalBorders = -20;
 
     /// <summary>Roads.</summary>
-    public const int Roads = -18;
+    public const int Roads = -19;
 
     /// <summary>Railways.</summary>
-    public const int Railways = -17;
+    public const int Railways = -18;
 
     /// <summary>The lower cloud sheet, over the ground lines, which the cloud hazes with the ground.</summary>
-    public const int LowerCloudSheet = -16;
+    public const int LowerCloudSheet = -17;
 
     /// <summary>The upper cloud sheet.</summary>
-    public const int UpperCloudSheet = -15;
+    public const int UpperCloudSheet = -16;
 
     /// <summary>The fortification walls, solid models that draw as if the cloud were not there, under the disks, the names and the coins.</summary>
-    public const int FortificationWalls = -14;
+    public const int FortificationWalls = -15;
 
-    /// <summary>The fill of the airport, seaport and city disks, over the cloud and under the selection ring.</summary>
+    /// <summary>The black rims of the city and rubble disks, under their fill, so that a disk shows its own color.</summary>
+    public const int InfraDiskRims = -14;
+
+    /// <summary>The fill of the city and rubble disks, over the cloud and under the selection ring.</summary>
     public const int InfraDisks = -13;
 
     /// <summary>The gold selection ring on the ground under a selected stack.</summary>
@@ -51,7 +54,7 @@ public static class MapDrawOrder
     /// </remarks>
     public const int SelectionRings = -12;
 
-    /// <summary>The glyphs and the rims of the airport, seaport and city marks.</summary>
+    /// <summary>The glyphs of the airport and seaport marks.</summary>
     public const int InfraMarks = -11;
 
     /// <summary>The halos of place and city names.</summary>
@@ -112,6 +115,16 @@ public static class MapDrawOrder
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The coastline has no draw order number."),
     };
 
+    /// <summary>Gives the priority of one of a city or rubble mark's two disks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rim is a larger disk under the fill. Drawn after it, its black would cover the fill and darken its color.</para>
+    /// <para>When to use: When a disk material is made.</para>
+    /// <para>Expected outcome: <see cref="InfraDiskRims"/> for the rim, <see cref="InfraDisks"/> for the fill.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rim">Whether this is the rim.</param>
+    public static int OfDisk(bool rim) => rim ? InfraDiskRims : InfraDisks;
+
     /// <summary>Tells whether a kind of ground line lies over the territory border.</summary>
     /// <remarks>
     /// <para>Purpose: The user's choice: where a national border meets a side's territory border, the national border stays over it, while the hex edge, the home dashes and the selection ring stay over the national border. Every other line lies under all the hex marks.</para>
@@ -133,7 +146,7 @@ public static class MapDrawOrder
     public static IReadOnlyList<int> All { get; } =
     [
         HeatShimmer, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
-        LowerCloudSheet, UpperCloudSheet, FortificationWalls, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        LowerCloudSheet, UpperCloudSheet, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
         PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }

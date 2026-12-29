@@ -99,6 +99,14 @@ public sealed class MapDrawOrderTests
         Assert.Equal([GroundLineKind.NationalBorder, GroundLineKind.DisputedNationalBorder], over.Order());
     }
 
+    /// <summary>A disk's black rim is drawn before its fill, so the fill keeps its own color.</summary>
+    [Fact]
+    public void TheDiskRimLiesUnderItsFill()
+    {
+        Assert.True(MapDrawOrder.OfDisk(rim: true) < MapDrawOrder.OfDisk(rim: false), "The rim would cover the fill.");
+        Assert.True(MapDrawOrder.FortificationWalls < MapDrawOrder.OfDisk(rim: true));
+    }
+
     /// <summary>The weather's places keep the cloud under everything a player reads.</summary>
     /// <remarks>
     /// <para>Purpose: The shimmer lowest, the clouds over the ground lines and under the disks and the selection ring, and the particles over the pieces and under the orders.</para>

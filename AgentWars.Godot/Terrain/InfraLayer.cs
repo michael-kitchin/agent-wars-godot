@@ -585,7 +585,7 @@ internal sealed class InfraLayer : IGroundLayer, ILookSwitchLayer
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
                 // The fill is drawn with the transparent parts too, after the clouds, so that a whole disk stays crisp.
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                RenderPriority = rim ? MapDrawOrder.InfraMarks : MapDrawOrder.InfraDisks,
+                RenderPriority = MapDrawOrder.OfDisk(rim),
             };
             _disks[(kind, rim)] = material;
         }
