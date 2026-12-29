@@ -60,6 +60,24 @@ public sealed class BattleHeaderModelTests
         Assert.Equal("Beat 2 (28 left) · Tactical planning", BattleHeaderModel.Create(Input(date: "")).Status);
     }
 
+    /// <summary>The weather's word is split off the end of the status, so its icon can stand before it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference draws the weather's icon just before its word, at the end of the status line.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The part before the icon ends in " · ", and with no weather it is the whole rest of the status.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheWeatherWordIsSplitOffForItsIcon()
+    {
+        BattleHeaderModel rain = BattleHeaderModel.Create(Input(weather: "Rain"));
+        Assert.Equal((" · Tactical planning · April, Year 1 · ", "Rain", "rain"), (rain.AfterBeforeWeather, rain.WeatherWord, rain.WeatherIcon));
+        Assert.Equal(rain.AfterBeatsLeft, rain.AfterBeforeWeather + rain.WeatherWord);
+
+        BattleHeaderModel clear = BattleHeaderModel.Create(Input());
+        Assert.Equal((" · Tactical planning · April, Year 1", null, null), (clear.AfterBeforeWeather, clear.WeatherWord, clear.WeatherIcon));
+    }
+
     /// <summary>A battle that has ended shows no quiet count.</summary>
     [Fact]
     public void AnEndedBattleShowsNoQuietCount() =>
