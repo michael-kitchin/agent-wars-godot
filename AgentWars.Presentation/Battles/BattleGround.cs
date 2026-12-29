@@ -130,8 +130,7 @@ public static class BattleGround
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                HintStep step = HintKinds.BattleBlockStep(levels.GetValueOrDefault(cell.Cell));
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot with { Height = step.HeightShare, Width = step.WidthShare }, HintKinds.BattleBlockScale), HintKind.Block);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Blocks(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Block);
             }
         }
 
@@ -142,23 +141,25 @@ public static class BattleGround
     /// <remarks>
     /// <para>Purpose: A cell that lost its city shows broken pieces where it showed a block, as the world map does. A named cell keeps its disk and gets no piece, and so do an airport and a seaport, as for blocks.</para>
     /// <para>When to use: When a view arrives, beside <see cref="UrbanSpots"/>.</para>
-    /// <para>Expected outcome: A cluster of pieces for each rubble cell that gets one, placed as the blocks are and as high as <see cref="HintKinds.RubbleHeightShare"/> of them.</para>
+    /// <para>Expected outcome: A cluster of pieces for each rubble cell that gets one, placed as the blocks are, at a heap's height with the step of the cell's level.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="view">The view.</param>
     /// <param name="surface">The surface that the pieces stand on.</param>
     /// <param name="named">The cells that have a city name.</param>
-    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named)
+    /// <param name="levels">The level of each urban cell of the whole map (<see cref="TerrainLevels.OfUrban"/>).</param>
+    public static ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> RubbleSpots(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
         foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Of(spot, HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare), HintKind.Rubble);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Heaps(spot, levels.GetValueOrDefault(cell.Cell)), HintKind.Rubble);
             }
         }
 

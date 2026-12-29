@@ -46,7 +46,9 @@ public sealed class HintKindsTests
         {
             (double low, double high) = HintKinds.SizeOf(kind);
             Assert.InRange(low, 1e-6, high);
-            Assert.All(Enum.GetValues<HintLevel>(), level => Assert.True(high * HintKinds.HeightShare(kind) * HintKinds.StepOf(kind, level).HeightShare < PieceGeometry.Lift - 1.0, $"{kind} {level}"));
+            // A block's height is its band's, not its size.
+            double tallest = kind == HintKind.Block ? UrbanHeights.WorldTop : high;
+            Assert.All(Enum.GetValues<HintLevel>(), level => Assert.True(tallest * HintKinds.HeightShare(kind) * HintKinds.StepOf(kind, level).HeightShare < PieceGeometry.Lift - 1.0, $"{kind} {level}"));
             Assert.True(HintKinds.ShownUntil(kind) > 0.0);
         }
 
@@ -54,29 +56,26 @@ public sealed class HintKindsTests
         Assert.InRange(Math.Round(most * HintKinds.StepOf(HintKind.Tree, HintLevel.High).CountShare), most + 1, 52);
     }
 
-    /// <summary>Each level rises above the one below it, but rubble lies the same everywhere.</summary>
+    /// <summary>Each level rises above the one below it, and a block rises by its band.</summary>
     /// <remarks>
     /// <para>Purpose: The levels must be visible.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Height rises with the level for every kind but rubble, and count and width never fall.</para>
+    /// <para>Expected outcome: Height rises with the level for every kind but a block, whose height is its band's, and count and width never fall.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void StepsRiseForEveryKindButRubble()
+    public void StepsRiseForEveryKind()
     {
         foreach (HintKind kind in Enum.GetValues<HintKind>())
         {
             HintStep low = HintKinds.StepOf(kind, HintLevel.Low);
             HintStep medium = HintKinds.StepOf(kind, HintLevel.Medium);
             HintStep high = HintKinds.StepOf(kind, HintLevel.High);
-            if (kind == HintKind.Rubble)
+            if (kind != HintKind.Block)
             {
-                Assert.Equal(low, medium);
-                Assert.Equal(low, high);
-                continue;
+                Assert.True(low.HeightShare < medium.HeightShare && medium.HeightShare < high.HeightShare, $"{kind}");
             }
 
-            Assert.True(low.HeightShare < medium.HeightShare && medium.HeightShare < high.HeightShare, $"{kind}");
             Assert.True(low.CountShare <= medium.CountShare && medium.CountShare <= high.CountShare, $"{kind}");
             Assert.True(low.WidthShare <= medium.WidthShare && medium.WidthShare <= high.WidthShare, $"{kind}");
         }
@@ -107,17 +106,14 @@ public sealed class HintKindsTests
     /// <remarks>
     /// <para>Purpose: A battle's blocks are larger than the world map's.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The tallest block of a cluster at the high level ends at least 0.7 units under the lift, so a slope under high relief still leaves room, and the levels rise.</para>
+    /// <para>Expected outcome: The tallest block of the high band ends at least 0.7 units under the lift, so a slope under high relief still leaves room.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void ABattlesBlockStaysUnderThePieces()
     {
         Assert.Equal(1.2, HintKinds.BlockWidth * HintKinds.BattleBlockScale, 9);
-        double tallest = HintKinds.SizeOf(HintKind.Block).High * HintKinds.BattleBlockScale * HintKinds.BattleBlockStep(HintLevel.High).HeightShare;
-        Assert.True(tallest < PieceGeometry.Lift - 0.7);
-        Assert.True(HintKinds.BattleBlockStep(HintLevel.Low).HeightShare < HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare);
-        Assert.True(HintKinds.BattleBlockStep(HintLevel.Medium).HeightShare < HintKinds.BattleBlockStep(HintLevel.High).HeightShare);
+        Assert.True(UrbanHeights.Block(HintLevel.High, 1.0, UrbanHeights.BattleTop) < PieceGeometry.Lift - 0.7);
     }
 
     /// <summary>A deciduous tree is as large as an evergreen and takes the same color.</summary>

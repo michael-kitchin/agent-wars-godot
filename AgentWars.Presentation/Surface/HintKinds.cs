@@ -117,33 +117,22 @@ public static class HintKinds
     /// <param name="level">The level of the hex or cell.</param>
     public static HintStep StepOf(HintKind kind, HintLevel level) => (kind, level) switch
     {
-        (HintKind.Rubble, _) => new(1.0, 1.0, 1.0),
-        (HintKind.Block, HintLevel.Low) => new(1.0, 0.8, 0.85),
-        (HintKind.Block, HintLevel.Medium) => new(1.0, 1.5, 1.0),
-        (HintKind.Block, _) => new(1.0, 2.4, 1.2),
+        (HintKind.Rubble, HintLevel.Low) => new(1.0, 0.8, 0.85),
+        (HintKind.Rubble, HintLevel.Medium) => new(1.0, 1.0, 1.0),
+        (HintKind.Rubble, _) => new(1.0, 1.25, 1.2),
+
+        // A block's height comes from its band (UrbanHeights), so only its width steps here.
+        (HintKind.Block, HintLevel.Low) => new(1.0, 1.0, 0.85),
+        (HintKind.Block, HintLevel.Medium) => new(1.0, 1.0, 1.0),
+        (HintKind.Block, _) => new(1.0, 1.0, 1.2),
         (_, HintLevel.Low) => new(0.7, 0.8, 1.0),
         (_, HintLevel.Medium) => new(1.0, 1.25, 1.0),
         _ => new(1.3, 1.7, 1.0),
     };
 
-    /// <summary>What a level does to a battle's blocks.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle's block is <see cref="BattleBlockScale"/> times as large, so the world map's heights would reach the pieces. Its levels rise less.</para>
-    /// <para>When to use: When a battle's city is placed.</para>
-    /// <para>Expected outcome: The factors. The tallest block at the high level ends about three quarters of a unit under a hovering piece on flat ground, which leaves room for a slope under high relief.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="level">The level of the cell.</param>
-    public static HintStep BattleBlockStep(HintLevel level) => level switch
-    {
-        HintLevel.Low => new(1.0, 0.65, 0.85),
-        HintLevel.Medium => new(1.0, 0.95, 1.0),
-        _ => new(1.0, 1.15, 1.2),
-    };
-
     /// <summary>Gives the range of a hint's main size in world units.</summary>
     /// <remarks>
-    /// <para>Purpose: The main size is the height of a tree, grass tuft, reed or block, the length of a dune and the width of a rock or ice floe.</para>
+    /// <para>Purpose: The main size is the height of a tree, grass tuft or reed, the length of a dune and the width of a rock or ice floe. A block's height comes from its band (<see cref="UrbanHeights"/>), and a battle's heap takes its height from a block's size.</para>
     /// <para>When to use: By the placement, for each spot's scale.</para>
     /// <para>Expected outcome: A positive range with the low end at most the high end.</para>
     /// <para>Exceptions: None.</para>

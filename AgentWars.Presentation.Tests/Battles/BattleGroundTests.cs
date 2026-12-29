@@ -155,7 +155,7 @@ public sealed class BattleGroundTests
         HashSet<HexCell> named = [BattleSamples.Cells[1]];
         MapSurface surface = FlatSurface();
 
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
 
         Assert.Equal([BattleSamples.Cells[0]], pieces.Keys);
@@ -163,25 +163,30 @@ public sealed class BattleGroundTests
         Assert.True(pieces[BattleSamples.Cells[0]].Max(spot => spot.Scale) < blocks[BattleSamples.Cells[3]].Max(spot => spot.Scale));
     }
 
-    /// <summary>A battle's blocks take the step of their cell's level, and a cell with no level is low.</summary>
+    /// <summary>A battle's blocks and heaps take their cell's level, and a cell with no level is low.</summary>
     /// <remarks>
-    /// <para>Purpose: A battle's city rises toward its middle as on the world map, with the battle's own smaller steps.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Every block of a high cell has the high step's factors, and every block of a cell that the levels leave out has the low step's.</para>
+    /// <para>Purpose: A battle's city rises toward its middle as on the world map.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Every high block stands above every medium and low one, and a high cell's heap is 1.25 times as tall as the same heap at medium.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void BattleBlocksTakeTheirCellsLevel()
+    public void BattleBlocksAndHeapsTakeTheirCellsLevel()
     {
         BattleView view = With(Cell(0) with { Urban = true }, Cell(3) with { Urban = true });
         var levels = new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[3]] = HintLevel.High };
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, FlatSurface(), new HashSet<HexCell>(), levels);
 
-        HintStep high = HintKinds.BattleBlockStep(HintLevel.High);
-        HintStep low = HintKinds.BattleBlockStep(HintLevel.Low);
-        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.Equal((high.HeightShare, high.WidthShare), (block.Height, block.Width)));
-        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.Equal((low.HeightShare, low.WidthShare), (block.Height, block.Width)));
+        double medium = UrbanHeights.Block(HintLevel.Medium, 0.0, UrbanHeights.BattleTop);
+        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.True(block.Scale * block.Height > medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
+        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
+
+        BattleView fallen = With(Cell(0) with { Urban = true, Rubble = true });
+        HintSpot HeapAt(HintLevel level) => BattleGround.RubbleSpots(fallen, FlatSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[0]] = level })[BattleSamples.Cells[0]][0];
+        HintSpot high = HeapAt(HintLevel.High);
+        HintSpot middle = HeapAt(HintLevel.Medium);
+        Assert.Equal(1.25 * middle.Scale * middle.Height, high.Scale * high.Height, 9);
     }
 
     /// <summary>A city on a shore keeps only the blocks of its cluster that stand on land.</summary>
@@ -269,7 +274,7 @@ public sealed class BattleGroundTests
         BattleView view = With(Cell(0), Cell(1) with { Urban = true, Rubble = true });
         MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[1], 0.0, 3.0);
 
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> heaps = BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>());
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> heaps = BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>());
 
         Assert.DoesNotContain(BattleSamples.Cells[1], heaps.Keys);
         Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
@@ -290,7 +295,7 @@ public sealed class BattleGroundTests
         MapSurface surface = FlatSurface();
 
         Assert.Empty(BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>()));
-        Assert.Empty(BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>()));
+        Assert.Empty(BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>()));
         Assert.Contains(BattleSamples.Cells[1], BattleGround.WetCells(view, surface, new HashSet<HexCell>()));
     }
 

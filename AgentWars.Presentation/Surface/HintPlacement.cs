@@ -127,7 +127,7 @@ public static class HintPlacement
         string text = $"{tacticalCell}:{HintKind.Block}";
         double yaw = Unit(text, 0, 2) * 2.0 * Math.PI;
         double widest = HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare;
-        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, HintKinds.BlockWidth, HintKind.Rubble))
+        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, widest, HintKind.Rubble))
         {
             return null;
         }

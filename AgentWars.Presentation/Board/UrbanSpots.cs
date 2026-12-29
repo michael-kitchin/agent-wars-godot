@@ -18,8 +18,8 @@ public sealed class UrbanSpots
     /// <summary>The most blocks that stand in one hex.</summary>
     public const int MostPerHex = 24;
 
-    /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its spot or null.</summary>
-    private readonly Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>> _cells;
+    /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its block's spot or null.</summary>
+    private readonly Dictionary<HexCell, ImmutableArray<UrbanCell>> _cells;
 
     /// <summary>Makes the list.</summary>
     /// <remarks>
@@ -29,7 +29,7 @@ public sealed class UrbanSpots
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The cells of each hex.</param>
-    private UrbanSpots(Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>> cells) => _cells = cells;
+    private UrbanSpots(Dictionary<HexCell, ImmutableArray<UrbanCell>> cells) => _cells = cells;
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
@@ -44,13 +44,13 @@ public sealed class UrbanSpots
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(surface);
-        var cells = new Dictionary<HexCell, ImmutableArray<(HexCell Cell, HintSpot? Spot)>>();
+        var cells = new Dictionary<HexCell, ImmutableArray<UrbanCell>>();
         double free = HintPlacement.FreeRadius;
         IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             WorldPoint coin = surface.Frame.WorldAt(HexGrid.Center(hex.Cell));
-            ImmutableArray<(HexCell Cell, HintSpot? Spot)>.Builder list = ImmutableArray.CreateBuilder<(HexCell Cell, HintSpot? Spot)>();
+            ImmutableArray<UrbanCell>.Builder list = ImmutableArray.CreateBuilder<UrbanCell>();
             foreach (HexCell cell in map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Order())
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -58,9 +58,9 @@ public sealed class UrbanSpots
                     continue;
                 }
 
-                HintStep step = HintKinds.StepOf(HintKind.Block, levels[cell]);
+                HintLevel level = levels[cell];
                 HintSpot? spot = tactical.Terrain == TerrainKind.Water ? null : Spot(surface, cell, map.CityNames.ContainsKey(cell), coin, free);
-                list.Add((cell, spot is null ? null : spot with { Height = step.HeightShare, Width = step.WidthShare }));
+                list.Add(new UrbanCell(cell, level, spot is null ? null : Block(spot, cell, level)));
             }
 
             if (list.Count > 0)
@@ -70,6 +70,38 @@ public sealed class UrbanSpots
         }
 
         return new UrbanSpots(cells);
+    }
+
+    /// <summary>Gives a spot the height and width of a block of its level.</summary>
+    /// <remarks>
+    /// <para>Purpose: A block's height is in its band (<see cref="UrbanHeights"/>), spread by the cell's hash, and its width follows its level.</para>
+    /// <para>When to use: When the blocks are prepared.</para>
+    /// <para>Expected outcome: The spot with its scale as the height in world units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="spot">The placed spot.</param>
+    /// <param name="cell">The cell.</param>
+    /// <param name="level">The cell's level.</param>
+    private static HintSpot Block(HintSpot spot, HexCell cell, HintLevel level) =>
+        spot with { Scale = UrbanHeights.Block(level, HintPlacement.Unit($"{cell}:{HintKind.Block}", 0, 3), UrbanHeights.WorldTop), Width = HintKinds.StepOf(HintKind.Block, level).WidthShare };
+
+    /// <summary>Makes the heap that lies where a block stood.</summary>
+    /// <remarks>
+    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, and lies where and as wide as the block did.</para>
+    /// <para>When to use: For each lost cell that has a spot.</para>
+    /// <para>Expected outcome: The heap's spot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="block">The block's spot.</param>
+    /// <param name="entry">The lost cell.</param>
+    private static HintSpot Heap(HintSpot block, UrbanCell entry)
+    {
+        (double low, double high) = HintKinds.SizeOf(HintKind.Rubble);
+        return block with
+        {
+            Scale = low + (HintPlacement.Unit($"{entry.Cell}:{HintKind.Block}", 0, 3) * (high - low)),
+            Height = HintKinds.StepOf(HintKind.Rubble, entry.Level).HeightShare,
+        };
     }
 
     /// <summary>Places the block of one urban cell.</summary>
@@ -110,7 +142,7 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Standing(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<(HexCell Cell, HintSpot? Spot)> list)
+        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
             ? [.. list.Skip(Math.Max(0, lost)).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex)]
             : [];
 
@@ -118,13 +150,13 @@ public sealed class UrbanSpots
     /// <remarks>
     /// <para>Purpose: Takes exactly the first <paramref name="lost"/> entries of the hex's list, null spots included, where <see cref="Standing"/> skips them, so the two split the one list at the same place, and then drops the entries that get no spot.</para>
     /// <para>When to use: For each explored hex of each view, beside <see cref="Standing"/>.</para>
-    /// <para>Expected outcome: At most <see cref="MostPerHex"/> spots, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies at the middle of its cell, with the height of a block cut to <see cref="HintKinds.RubbleHeightShare"/>.</para>
+    /// <para>Expected outcome: At most <see cref="MostPerHex"/> spots, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies where its cell's block stood, as wide as it, with a heap's own height and the step of the cell's level.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Fallen(HexCell hex, int lost) =>
-        [.. LostEntries(hex, lost).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex).Select(spot => spot with { Scale = spot.Scale * HintKinds.RubbleHeightShare, Height = 1.0, Width = 1.0 })];
+        [.. LostEntries(hex, lost).Where(entry => entry.Spot is not null).Take(MostPerHex).Select(entry => Heap(entry.Spot!, entry))];
 
     /// <summary>Gives the cells that carry a piece of rubble in a hex.</summary>
     /// <remarks>
@@ -140,6 +172,12 @@ public sealed class UrbanSpots
     /// <summary>Gives the first entries of a hex's list, the cells that lost their city.</summary>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
-    private IEnumerable<(HexCell Cell, HintSpot? Spot)> LostEntries(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<(HexCell Cell, HintSpot? Spot)> list) ? list.Take(Math.Max(0, lost)) : [];
+    private IEnumerable<UrbanCell> LostEntries(HexCell hex, int lost) =>
+        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list) ? list.Take(Math.Max(0, lost)) : [];
+
+    /// <summary>One urban cell of a hex.</summary>
+    /// <param name="Cell">The cell.</param>
+    /// <param name="Level">The cell's level, from the map's start data.</param>
+    /// <param name="Spot">The block's spot, or null when the cell takes none.</param>
+    private readonly record struct UrbanCell(HexCell Cell, HintLevel Level, HintSpot? Spot);
 }
