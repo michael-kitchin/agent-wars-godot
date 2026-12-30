@@ -2,6 +2,7 @@ using AgentWars.Core.Battles;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 
@@ -56,8 +57,8 @@ public sealed class BattleRangesTests
             new(Id(UnitType.Armor, 1), beta, cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 1),
         ];
 
-        Assert.Equal(8, BattleRanges.SubUnitCountForOwner(units, alpha));
-        Assert.Equal(4, BattleRanges.SubUnitCountForOwner(units, beta));
-        Assert.Equal(0, BattleRanges.SubUnitCountForOwner(units, Owner.Neutral));
+        Assert.Equal(8, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, alpha));
+        Assert.Equal(4, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, beta));
+        Assert.Equal(0, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, Owner.Neutral));
     }
 }

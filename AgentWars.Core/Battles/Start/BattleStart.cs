@@ -6,6 +6,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles.Start;
@@ -174,7 +175,7 @@ public static class BattleStart
         int skipped = 0;
         foreach (MatchUnit parent in parents)
         {
-            int count = BattleRanges.SubUnitCount(parent.Id.Type);
+            int count = BattleStrength.SubUnits(input.State.Settings, parent);
             if (count <= 0)
             {
                 continue;

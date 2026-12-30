@@ -201,6 +201,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 The rules of §12 are the reference's. These are the places where the port differs on purpose, and none of them changes a result that the recorded battles compare:
 
+- **Damaged units (step losses).** With step losses on, a damaged parent brings fewer sub-units (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
 - **No clock in the battle id.** The id is `tb-{hex}-{turn}-{n}`. The reference adds a time stamp.
 - **One battle from planning per human per turn.** A human who has fought a battle cannot start another from planning in the same turn, and a battle from the list counts for the turn that it opens in. The reference lets a human start one again after an exit. The list is not limited by this: a human picks at most one hex each time, and a hex that the human left during planning can be offered again when that turn resolves, as in the reference.
 - **A beat refused as it resolves.** The host refuses a beat as it plays it only for a reason that no dice decide, such as a boarding that is wrong before the beat or a bad row of a human party of a two-party battle. A refused beat changes nothing and draws no die. The host takes the refused party's orders back and sends that human the refusal text, which the client shows as a toast. A refusal at commit is answered with its reason.
@@ -986,6 +987,17 @@ Strategic units entering the tactical battle are decomposed into sub-units on th
 | Naval | 4 | 3 | 10 |
 | Missile | 1 | 0 (does not march or fire) | — |
 
+**With step losses on (a rule of the port),** a damaged parent brings fewer sub-units (`BattleStrength` in `AgentWars.Core/Strength/`). The count goes by the hits it has left, and the counts of an AI-only offer use the same table:
+
+| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
+| --- | --- | --- | --- |
+| Infantry | — | 8 | 4 |
+| Armor and naval | 4 | 3 | 2 |
+| Air | — | 3 | 2 |
+| Missile | — | — | 1 |
+
+A sub-unit still falls to one hit.
+
 Sub-units inherit their parent's unit type for combat resolution. Each sub-unit fights as one unit in the A&A-style dice system (same attack/defense values as the strategic parent). A missile sub-unit is one unit, placed on its birth cell when that cell is in the battle core and passable (urban or rubble, otherwise a generic passable cell). It does not move or fire, and a consult whose only remaining sub-units are missiles is not called. Standing orders do **not** move sub-units during a beat; they can still generate DEFEND fire. A missile's order stays `hold_fire`.
 
 ### 12.3 Entry-side injection
@@ -1091,7 +1103,15 @@ A tactical battle ends in one of these ways:
 
 After a **human voluntary exit**, and after an AI-only leave that still has a sub-unit on both the lead seat and the other seat, each strategic parent is destroyed when `survivors * 2 < baseline`, where baseline is the count placed at battle start (or the theoretical multiplication count on legacy snapshots). **Exact half survives.** Fewer than half is destroyed. The two-party pass is `endTacticalBattleSessionForTwoPartyVoluntaryExit`. It covers the header control, the quiet ending, the commander-exit ending, and the beat-limit ending. It skips when either party already has no sub-unit.
 
-Strategic units remain binary — alive or dead. There are no partial-strength units.
+With step losses off, strategic units remain binary, alive or dead, as in the reference.
+
+**With step losses on (a rule of the port),** the less-than-half pass does not run. Every way a battle ends, including elimination and mutual loss, instead sets the steps of each parent that has a sub-unit left:
+
+- A parent with no sub-unit left was destroyed during the beats, as before.
+- A parent that lost none keeps its hits left.
+- Otherwise let the sub-units not lost be the count for the hits it entered with, less the placed sub-units it lost. A sub-unit that found no room was never lost. The parent's hits left are the most, no more than it entered with, for which the table's count one level lower is smaller than the sub-units not lost.
+
+So an armor unit that entered at full strength keeps 3 hits with all 4 sub-units, has 2 with 3, and has 1 with 2 or 1. A battle wears a unit down and never removes it while a sub-unit survives.
 
 On annihilation, the empty side's parents are already gone with their last sub-units; the surviving side's parents remain.
 

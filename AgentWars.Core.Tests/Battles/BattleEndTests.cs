@@ -87,6 +87,20 @@ public sealed class BattleEndTests
         return (Battling(world, new BattleParties(world.Human, world.Ai, BattleShape.WithHuman), [(parent, left(baseline)), (foe, BattleRanges.SubUnitCount(foe.Type))], withBaseline), parent, baseline);
     }
 
+    /// <summary>With step losses a voluntary exit removes no parent that still has a survivor, and wears it down instead.</summary>
+    [Fact]
+    public void WithStepLossesAnExitWearsAParentDownAndRemovesNone()
+    {
+        BattleWorld world = BattleWorld.Start();
+        (MatchState state, MatchUnit parent, _) = HumanBattle(world, _ => 1);
+        state = state with { Settings = state.Settings with { StepLosses = true } };
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        Assert.Empty(ended.Destroyed);
+        Assert.Equal(AgentWars.Core.Strength.UnitStrength.MaxHits(state.Settings, parent.Type) - 1, ended.State.Units.Single(unit => unit.Id == parent.Id).StepsLost);
+    }
+
     /// <summary>Ending when there is no battle leaves the match as it is.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's first case.</para>
