@@ -419,10 +419,22 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 ### Tooltips, Map Modes, and the Legend
 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
-- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
+- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with. Your own units' tips end with their service record.
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
 - **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icon of every hex (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
+
+### A Unit's Service
+
+The unit tip ends with a **Service** section: the unit's rank and time served, what the rank gives, its fights, kills and hits, how it was hired and, by its type, how far it has been from home, its drops, landings and sorties, and its honors (named cities it helped capture, or bombed). You read your own units' records while a match runs, and every unit's once it ends or when you only watch.
+
+- **Kills are shared:** every unit on the side that hit a destroyed unit gets the kill.
+- **Rank comes from fights under fire:** Seasoned at 2, Veteran at 5, Old Guard at 10.
+- **Rank has two benefits,** with step losses on: Veteran and Old Guard infantry and armor never lose a step to the weather, and Old Guard units are repaired at half price. Rank changes no roll.
+
+With step losses on, the stack list marks each unit's damage: a green check for none, one red cross for one step and two for two or more.
+
+The map lays a street grid under every city, stands taller blocks with stepped tops in the densest ones, and lights the tall blocks with slow red and white lights.
 
 ### Charts
 
@@ -559,7 +571,7 @@ Each piece, on the global map and across the 23 regional maps. In a regional gam
 - **Prices with step losses:** the prices above are the ones with Step losses off. With it on, as a new match has it, infantry, naval and air cost half as much again, armor costs twice as much and a missile costs the same, and the same goes for the unit price of a raised mercenary. A city can raise mercenaries worth three times its production each turn instead of twice.
 - **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
 - **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
-- **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The stack list, the unit tip and the Forces tab show a damaged unit's hits left, such as 2/3.
+- **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The unit tip and the Forces tab show a damaged unit's hits left, such as 2/3, and the stack list marks the damage.
 - **Regional maps:** those ranges run from the cheapest map to the dearest. The new-game screen shows the chosen map's own prices and Advanced size, and [region-vs-region.md](region-vs-region.md) lists every map's.
 - **Advanced mercenaries:** with the tech bonus on, a mercenary born in an Advanced city costs about twice the upkeep: infantry ¤10, armor ¤20, air ¤30, naval ¤50.
 
@@ -762,5 +774,5 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 - **Playback blocks orders:** while a turn plays back, you can pan, zoom, and read tooltips, but not give orders.
 - **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
 - **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
-- **Weather wears units down:** with step losses and the weather bonus on, infantry and armor that end a turn in rain, snow or heat that they were not born to can lose a step, though weather never destroys a unit. A city that your side controls shelters them. The hex tip gives the odds, and the stack list marks your units at risk.
+- **Weather wears units down:** with step losses and the weather bonus on, infantry and armor that end a turn in rain, snow or heat that they were not born to can lose a step, though weather never destroys a unit. A city that your side controls shelters them, and Veteran and Old Guard units never lose a step to it. The hex tip gives the odds, and the stack list marks your units at risk.
 - **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).
