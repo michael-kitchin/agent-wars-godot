@@ -45,8 +45,9 @@ public static class UnitStatusTable
         bool showBonus = assessments.Any(a => a.Unit?["originBonusHere"] is JsonArray || UnitAssessment.Text(a.Unit, "techLevel") is "basic" or "advanced");
         bool showWeather = assessments.Any(a => a.Unit?["weatherTags"] is JsonArray);
         bool showStrength = assessments.Any(a => a.Unit?["hitsLeft"] is not null);
-        string header = $"| Unit ID | Type | Hex |{(showBonus ? " Bonus |" : string.Empty)}{(showWeather ? " Weather |" : string.Empty)}{(showStrength ? " Strength |" : string.Empty)} Nearest enemy + distance | Threat severity | Action needed |";
-        string separator = $"|---------|------|-----|{(showBonus ? "-------|" : string.Empty)}{(showWeather ? "---------|" : string.Empty)}{(showStrength ? "----------|" : string.Empty)}---------------------------|-----------------|---------------|";
+        bool showRank = assessments.Any(a => a.Unit?["rank"] is not null);
+        string header = $"| Unit ID | Type | Hex |{(showBonus ? " Bonus |" : string.Empty)}{(showWeather ? " Weather |" : string.Empty)}{(showStrength ? " Strength |" : string.Empty)}{(showRank ? " Rank |" : string.Empty)} Nearest enemy + distance | Threat severity | Action needed |";
+        string separator = $"|---------|------|-----|{(showBonus ? "-------|" : string.Empty)}{(showWeather ? "---------|" : string.Empty)}{(showStrength ? "----------|" : string.Empty)}{(showRank ? "------|" : string.Empty)}---------------------------|-----------------|---------------|";
         if (assessments.Count == 0)
         {
             return $"{header}\n{separator}\n(No AI units)";
@@ -63,7 +64,8 @@ public static class UnitStatusTable
             string bonusCell = showBonus ? $" {BonusCell(a, bonuses)} |" : string.Empty;
             string weatherCell = showWeather ? $" {WeatherCell(a)} |" : string.Empty;
             string strengthCell = showStrength ? $" {StrengthCell(a)} |" : string.Empty;
-            lines.Add($"| {a.UnitId} | {type} | {position} |{bonusCell}{weatherCell}{strengthCell} {Nearest(a)} | {Severity(a)} | {actionCell} |");
+            string rankCell = showRank ? $" {UnitAssessment.Text(a.Unit, "rank") ?? Dash} |" : string.Empty;
+            lines.Add($"| {a.UnitId} | {type} | {position} |{bonusCell}{weatherCell}{strengthCell}{rankCell} {Nearest(a)} | {Severity(a)} | {actionCell} |");
         }
 
         return string.Join('\n', lines);

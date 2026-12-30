@@ -1,6 +1,7 @@
 using System.Globalization;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Service;
 using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
@@ -59,6 +60,28 @@ public static class StrengthRuleText
             ? $"Step losses are on. A damaged unit brought fewer sub-units into this battle: {BattleCounts()}. A sub-unit still falls to one hit. "
                 + $"After the battle each unit keeps the damage that its lost sub-units stand for, and no unit is removed while one of its sub-units survives."
             : null;
+    }
+
+    /// <summary>Writes what rank is and what it gives.</summary>
+    /// <remarks>
+    /// <para>Purpose: A commander learns the two benefits of its experienced units. The numbers come from the rank rules.</para>
+    /// <para>When to use: With the casualty and weather rules.</para>
+    /// <para>Expected outcome: One paragraph, or null with step losses off.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for null gates.</para>
+    /// </remarks>
+    /// <param name="gates">The match's settings and map.</param>
+    public static string? Rank(RuleTextGates gates)
+    {
+        ArgumentNullException.ThrowIfNull(gates);
+        if (!gates.Settings.StepLosses)
+        {
+            return null;
+        }
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"Units earn rank from fights in which they were under fire: Seasoned at {ServiceRanks.SeasonedAt}, Veteran at {ServiceRanks.VeteranAt}, Old Guard at {ServiceRanks.OldGuardAt}. "
+            + $"Veteran and Old Guard infantry and armor never lose a step to the weather. Old Guard units are repaired for half price, rounded up. Rank changes no roll.");
     }
 
     /// <summary>The rule of weather attrition.</summary>

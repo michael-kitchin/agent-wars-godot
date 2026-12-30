@@ -8,10 +8,13 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Core.Strength;
 using AgentWars.Core.Tests.Combat;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Strength;
@@ -141,10 +144,36 @@ public sealed class StrengthAiTests
         Assert.Contains($"on {threshold} or lower", attrition, StringComparison.Ordinal);
         Assert.Contains($"at least {rules.NavalMinUrbanCells} intact city cells", attrition, StringComparison.Ordinal);
 
+        string rank = StrengthRuleText.Rank(gates)!;
+        Assert.Contains("Seasoned at 2, Veteran at 5, Old Guard at 10", rank, StringComparison.Ordinal);
+
         RuleTextGates off = gates with { Settings = PlainSettings.Off };
         Assert.Null(StrengthRuleText.StepLosses(off));
         Assert.Null(StrengthRuleText.BattleStepLosses(off));
         Assert.Null(StrengthRuleText.Attrition(off));
+        Assert.Null(StrengthRuleText.Rank(off));
+    }
+
+    /// <summary>A commander reads the rank of its own units only, and only with step losses on.</summary>
+    [Fact]
+    public void RankReachesOnlyTheCommandersOwnUnits()
+    {
+        ConsultWorkspace workspace = Workspace(true);
+        MatchUnit mine = workspace.State.Units.First(unit => unit.Owner == Owner.Of(workspace.Seat) && unit.Type != UnitType.Missile);
+        MatchUnit enemy = workspace.State.Units.First(unit => unit.Owner.Seat is not null && unit.Owner != mine.Owner && unit.Type != UnitType.Missile);
+        var records = workspace.State.ServiceRecords
+            .SetItem(mine.Id, new ServiceRecord { FightsUnderFire = 5 })
+            .SetItem(enemy.Id, new ServiceRecord { FightsUnderFire = 10 });
+        var ranked = new ConsultWorkspace(workspace.Map, ConsultPreparation.Prepare(workspace.Map, workspace.State with { ServiceRecords = records, Settings = workspace.State.Settings with { FogOfWar = false } }, workspace.Seat, true), workspace.Seat);
+        string Assess(ConsultWorkspace from, MatchUnit unit) => AssessUnitTool.Run(JsonNode.Parse($$"""{"unitId":"{{StoredText.Of(unit.Id)}}"}"""), from).ToJsonString();
+        string Table(ConsultWorkspace from) => UnitStatusTable.Build(UnitAssessments.For(from), false, from.State.Settings.Bonuses, null, new HashSet<string>());
+
+        Assert.Contains("\"rank\":\"Veteran\"", Assess(ranked, mine), StringComparison.Ordinal);
+        Assert.DoesNotContain("\"rank\"", Assess(ranked, enemy), StringComparison.Ordinal);
+        Assert.Contains("| Rank |", Table(ranked), StringComparison.Ordinal);
+        Assert.Contains("| Veteran |", Table(ranked), StringComparison.Ordinal);
+        Assert.DoesNotContain("Old Guard", Table(ranked), StringComparison.Ordinal);
+        Assert.DoesNotContain("Rank", Table(Workspace(false)), StringComparison.Ordinal);
     }
 
     /// <summary>Unit Status has a Strength column only with the option on.</summary>

@@ -110,10 +110,10 @@ public static class RulesTool
     /// <param name="battle">True for the battle forms.</param>
     private static string? TextOf(string topic, RuleTextGates gates, bool battle) => battle ? BattleTextOf(topic, gates) : topic switch
     {
-        "weather" => With(EnvironmentRuleText.Weather(gates.Bonuses.Weather, true), StrengthRuleText.Attrition(gates)),
+        "weather" => With(With(EnvironmentRuleText.Weather(gates.Bonuses.Weather, true), StrengthRuleText.Attrition(gates)), StrengthRuleText.Rank(gates)),
         "movement" => GameRuleText.MovementBudget(true),
         "line-of-sight" => GameRuleText.RangedReach(),
-        "casualties" => With(GameRuleText.CasualtySort(true), StrengthRuleText.StepLosses(gates)),
+        "casualties" => With(With(GameRuleText.CasualtySort(true), StrengthRuleText.StepLosses(gates)), StrengthRuleText.Rank(gates)),
         "stacking" => GameRuleText.DestinationOccupancy(),
         "naval" => GameRuleText.NavalClause().Trim(),
         "air" => AirRuleText.Build(gates),

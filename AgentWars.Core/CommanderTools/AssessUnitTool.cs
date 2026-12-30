@@ -10,6 +10,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Movement;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Terrain;
@@ -143,6 +144,11 @@ public static class AssessUnitTool
         UnitBonusFields.AddOrigin(self, unit, map, bonuses);
         UnitBonusFields.AddTech(self, unit, map, bonuses);
         UnitBonusFields.AddStrength(self, unit, workspace.State.Settings);
+        if (workspace.State.Settings.StepLosses && unit.Type != UnitType.Missile && unit.Owner == Owner.Of(workspace.View.Seat))
+        {
+            self["rank"] = ServiceRanks.Word(ServiceRanks.Of(ServiceLookup.Of(workspace.State, unit.Id).FightsUnderFire));
+        }
+
         if (bonuses.Weather == BonusLevel.Off)
         {
             return self;
