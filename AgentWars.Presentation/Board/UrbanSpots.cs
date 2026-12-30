@@ -15,7 +15,7 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public sealed class UrbanSpots
 {
-    /// <summary>The most blocks that stand in one hex.</summary>
+    /// <summary>The most cells of one hex that show blocks, or heaps, which is up to twice as many blocks.</summary>
     public const int MostPerHex = 24;
 
     /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its blocks' spots, none for a cell that takes none.</summary>
@@ -53,6 +53,7 @@ public sealed class UrbanSpots
             StreetLattice? lattice = StreetLattice.For(map, frame, hex.Cell, children, StreetSizes.WorldSpacingShare);
             var ground = new HexGround(surface, hex.Cell, frame.WorldAt(HexGrid.Center(hex.Cell)), lattice);
             ImmutableArray<UrbanCell>.Builder urban = ImmutableArray.CreateBuilder<UrbanCell>();
+            HashSet<HexCell> doubled = UrbanDensity.ExtraLowCells(hex.Cell, children.Where(cell => levels.TryGetValue(cell, out HintLevel found) && found == HintLevel.Low));
             foreach (HexCell cell in children)
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -62,7 +63,7 @@ public sealed class UrbanSpots
 
                 HintLevel level = levels[cell];
                 bool open = tactical.Terrain != TerrainKind.Water && !map.CityNames.ContainsKey(cell) && Math.Abs(HexGrid.Center(cell).Latitude) < frame.Projection.MaxAbsLatitude - 0.01;
-                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level) : []));
+                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level, UrbanDensity.BlocksOf(level, doubled.Contains(cell))) : []));
             }
 
             if (urban.Count > 0)
@@ -76,7 +77,7 @@ public sealed class UrbanSpots
 
     /// <summary>Stands a cell's blocks in squares of the hex's streets.</summary>
     /// <remarks>
-    /// <para>Purpose: One block in each square that it takes, shrunk to <see cref="StreetSizes.BlockFit"/> of the square where its level's width is wider.</para>
+    /// <para>Purpose: One block in each square that it takes, shrunk to <see cref="StreetSizes.BlockFit"/> of the square where its level's width is wider. The first block takes a height of the cell's level and every added one a low height (<see cref="UrbanDensity"/>).</para>
     /// <para>When to use: For each urban cell that may hold blocks.</para>
     /// <para>Expected outcome: The blocks, fewer when the cell has too few clear squares.</para>
     /// <para>Exceptions: None.</para>
@@ -84,7 +85,8 @@ public sealed class UrbanSpots
     /// <param name="ground">The hex.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="level">The cell's level.</param>
-    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level)
+    /// <param name="count">How many blocks the cell takes.</param>
+    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level, int count)
     {
         if (ground.Lattice is not { } lattice)
         {
@@ -96,14 +98,14 @@ public sealed class UrbanSpots
         foreach (WorldPoint square in lattice.SquaresIn(cell))
         {
             int index = blocks.Count;
-            if (index == 1)
+            if (index == count)
             {
                 break;
             }
 
             if (Stands(ground, cell, square, side, index))
             {
-                blocks.Add(Block(new BlockPlace(square, lattice.Yaw, side), cell, level, index));
+                blocks.Add(Block(new BlockPlace(square, lattice.Yaw, side), cell, index == 0 ? level : HintLevel.Low, index));
             }
         }
 
@@ -236,7 +238,7 @@ public sealed class UrbanSpots
 
     /// <summary>Gives the blocks that stand in a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the first 24 cells that have any.</para>
+    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the first 24 cells that have any, so a hex of dense cells shows up to twice that many blocks.</para>
     /// <para>When to use: For each explored hex of each view.</para>
     /// <para>Expected outcome: The blocks of at most <see cref="MostPerHex"/> cells, empty for a hex that is not in the list.</para>
     /// <para>Exceptions: None.</para>

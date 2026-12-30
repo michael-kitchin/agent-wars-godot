@@ -117,7 +117,7 @@ public sealed class UrbanSpotsTests
         }
     }
 
-    /// <summary>No block stands on a named, airport or seaport cell, and a hex holds at most 24.</summary>
+    /// <summary>No block stands on a named, airport or seaport cell, and a hex shows the blocks of at most 24 cells.</summary>
     /// <remarks>
     /// <para>Purpose: The disks and marks of the close view stay readable.</para>
     /// <para>When to use: Runs with the tests.</para>
@@ -134,7 +134,7 @@ public sealed class UrbanSpotsTests
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             ImmutableArray<HintSpot> standing = spots.Standing(hex.Cell, 0);
-            Assert.True(standing.Length <= UrbanSpots.MostPerHex);
+            Assert.True(standing.Length <= 2 * UrbanSpots.MostPerHex);
             total += standing.Length;
             HexCell[] blocked = [.. map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Where(cell => map.CityNames.ContainsKey(cell) || (map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && (tactical.IsAirport || tactical.IsSeaport || !tactical.IsUrban)))];
             Assert.All(standing, spot => Assert.DoesNotContain(blocked, cell => IsOn(surface, spot, cell)));
@@ -291,7 +291,7 @@ public sealed class UrbanSpotsTests
             ImmutableArray<HexCell> cells = spots.FallenCells(hex.Cell, lost);
 
             Assert.Equal(fallen.Length, cells.Length);
-            Assert.True(fallen.Length <= UrbanSpots.MostPerHex);
+            Assert.True(cells.Distinct().Count() <= UrbanSpots.MostPerHex);
             Assert.All(spots.Standing(hex.Cell, lost), block => Assert.DoesNotContain(cells, cell => IsOn(surface, block, cell)));
             for (int index = 0; index < fallen.Length; index++)
             {
@@ -323,7 +323,7 @@ public sealed class UrbanSpotsTests
         IReadOnlyDictionary<HexCell, UrbanBlocks> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
 
         Assert.NotEmpty(hit[hex.Cell].Fallen);
-        Assert.Equal(spots.FallenCells(hex.Cell, all).Length, changes.PieceCells.Count);
+        Assert.Equal(spots.FallenCells(hex.Cell, all).Distinct().Count(), changes.PieceCells.Count);
         Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }
 
@@ -350,8 +350,10 @@ public sealed class UrbanSpotsTests
             for (int index = 0; index < standing.Length; index++)
             {
                 HintLevel level = levels[cells[index]];
+                bool added = index > 0 && cells[index - 1] == cells[index];
+                HintLevel tall = added ? HintLevel.Low : level;
                 double height = standing[index].Scale * standing[index].Height;
-                Assert.InRange(height, UrbanHeights.Block(level, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(level, 1.0, UrbanHeights.WorldTop));
+                Assert.InRange(height, UrbanHeights.Block(tall, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(tall, 1.0, UrbanHeights.WorldTop));
                 // A block is shrunk to fit its street square, and its heap is as wide as it.
                 double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
                 Assert.InRange(standing[index].Width, 0.4 * share, share + 1e-9);
@@ -360,11 +362,37 @@ public sealed class UrbanSpotsTests
                 Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.InRange(heaps[index].StretchZ, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.Equal(standing[index].Width, heaps[index].Width);
-                Assert.Equal(level == HintLevel.High ? HintMeshData.SteppedVariant : 0, standing[index].Variant);
+                Assert.Equal(tall == HintLevel.High ? HintMeshData.SteppedVariant : 0, standing[index].Variant);
                 seen.Add(level);
             }
         }
 
         Assert.Equal([HintLevel.Low, HintLevel.Medium, HintLevel.High], seen.Order());
+    }
+
+    /// <summary>Low cells have half as many blocks again, and medium and high cells twice as many.</summary>
+    /// <remarks>
+    /// <para>Purpose: A denser city has more blocks and heaps.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: No cell has over two blocks, the low cells average about one and a half and the others about two, a little under where a cell has too few squares, and a hex's heaps match its blocks.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void DenserCellsTakeMoreBlocks()
+    {
+        GameMap map = _maps.Map("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
+        IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
+        List<(HintLevel Level, int Count)> found = [];
+        foreach (HexCell hex in map.Hexes.Keys.Where(spots.Has))
+        {
+            ImmutableArray<HexCell> cells = spots.FallenCells(hex, int.MaxValue);
+            found.AddRange(cells.GroupBy(cell => cell).Select(group => (levels[group.Key], group.Count())));
+            Assert.Equal(spots.Standing(hex, 0).Length, spots.Fallen(hex, int.MaxValue).Length);
+        }
+
+        Assert.All(found, item => Assert.InRange(item.Count, 1, 2));
+        Assert.InRange(found.Where(item => item.Level == HintLevel.Low).Average(item => item.Count), 1.3, 1.55);
+        Assert.InRange(found.Where(item => item.Level != HintLevel.Low).Average(item => item.Count), 1.8, 2.0);
     }
 }
