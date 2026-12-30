@@ -24,7 +24,7 @@ public sealed class BattleCityClusterTests
     {
         var spot = new HintSpot(new WorldPoint(10.0, -4.0), 0.3, 0.5, 0.02);
 
-        var blocks = BattleCityCluster.Blocks(spot, BattleSamples.Cells[0], HintLevel.High);
+        var blocks = BattleCityCluster.Blocks(spot, BattleSamples.Cells[0], HintLevel.High, 0.0);
 
         Assert.Equal(BattleCityCluster.Count, blocks.Length);
         Assert.All(blocks, block =>
@@ -35,6 +35,22 @@ public sealed class BattleCityClusterTests
             Assert.Equal(0.02, block.Shade);
         });
         Assert.True(blocks.Select(block => block.Scale).Distinct().Count() > 1);
+    }
+
+    /// <summary>All six blocks take the battle hex's turn, and each is a rectangle.</summary>
+    [Fact]
+    public void BlocksShareTheCityTurn()
+    {
+        var spot = new HintSpot(new WorldPoint(0.0, 0.0), 0.3, 0.5, 0.0);
+        foreach (var cell in BattleSamples.Cells)
+        {
+            var blocks = BattleCityCluster.Blocks(spot, cell, HintLevel.Medium, 1.25);
+            Assert.All(blocks, block =>
+            {
+                Assert.Equal(1.25, block.Yaw);
+                Assert.Equal(1.0, Math.Max(block.StretchX, block.StretchZ));
+            });
+        }
     }
 
     /// <summary>The six places stay on the ring, and the hash deals them differently in different cells.</summary>
@@ -51,7 +67,7 @@ public sealed class BattleCityClusterTests
         HashSet<string> deals = [];
         foreach (var cell in BattleSamples.Cells)
         {
-            var blocks = BattleCityCluster.Blocks(spot, cell, HintLevel.Low);
+            var blocks = BattleCityCluster.Blocks(spot, cell, HintLevel.Low, 0.0);
             Assert.All(blocks, block =>
             {
                 double away = Math.Sqrt(Math.Pow(block.Point.X, 2) + Math.Pow(block.Point.Z, 2));

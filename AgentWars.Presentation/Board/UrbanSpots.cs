@@ -74,19 +74,24 @@ public sealed class UrbanSpots
             }
         }
 
-        ImmutableDictionary<HexCell, SlotSquare> squares = UrbanSlots.Choose(sites, (site, square) => Stands(surface, coins[site.Hex], square), frame.Wraps ? frame.WorldWidth : 0.0);
+        ImmutableDictionary<HexCell, SlotSquare> squares = UrbanSlots.Choose(sites, (site, square) => Stands(surface, coins[site.Hex], site.Cell, square), frame.Wraps ? frame.WorldWidth : 0.0);
         return new UrbanSpots(listed.ToDictionary(item => item.Hex, item => item.Cells.Select(entry => new UrbanCell(entry.Cell, entry.Level, squares.TryGetValue(entry.Cell, out SlotSquare square) ? Block(square, entry.Cell, entry.Level) : null)).ToImmutableArray()));
     }
 
     /// <summary>Says whether a block, and the heap that would replace it, may stand on a square.</summary>
     /// <param name="surface">The surface, for water.</param>
     /// <param name="coin">The coin of the cell's hex.</param>
+    /// <param name="cell">The cell, whose hash turns its heap.</param>
     /// <param name="square">The square.</param>
-    /// <returns>True when it is clear of the coin and both models are dry at its turn and width.</returns>
-    private static bool Stands(MapSurface surface, WorldPoint coin, SlotSquare square) =>
+    /// <returns>True when it is clear of the coin, the block is dry at its turn and the heap at the heap's own.</returns>
+    private static bool Stands(MapSurface surface, WorldPoint coin, HexCell cell, SlotSquare square) =>
         Math.Sqrt(Math.Pow(square.Center.X - coin.X, 2) + Math.Pow(square.Center.Z - coin.Z, 2)) >= HintPlacement.FreeRadius
         && HintPlacement.IsDry(surface, square.Center, square.Yaw, square.Side, HintKind.Block)
-        && HintPlacement.IsDry(surface, square.Center, square.Yaw, square.Side, HintKind.Rubble);
+        && HintPlacement.IsDry(surface, square.Center, HeapYaw(cell), square.Side, HintKind.Rubble);
+
+    /// <summary>Gives the turn of a cell's heap, which keeps its own and not the city's.</summary>
+    /// <param name="cell">The cell.</param>
+    private static double HeapYaw(HexCell cell) => HintPlacement.Unit($"{cell}:{HintKind.Block}", 0, 2) * 2.0 * Math.PI;
 
     /// <summary>Makes the block of a chosen square, with the height of its level and the shade of its cell.</summary>
     /// <remarks>
@@ -101,15 +106,16 @@ public sealed class UrbanSpots
     private static HintSpot Block(SlotSquare square, HexCell cell, HintLevel level)
     {
         string text = $"{cell}:{HintKind.Block}";
-        return new HintSpot(square.Center, square.Yaw, UrbanHeights.Block(level, HintPlacement.Unit(text, 0, 3), UrbanHeights.WorldTop), ((2.0 * HintPlacement.Unit(text, 0, 4)) - 1.0) * 0.08)
+        var block = new HintSpot(square.Center, square.Yaw, UrbanHeights.Block(level, HintPlacement.Unit(text, 0, 3), UrbanHeights.WorldTop), ((2.0 * HintPlacement.Unit(text, 0, 4)) - 1.0) * 0.08)
         {
             Width = square.Side / HintKinds.BlockWidth,
         };
+        return UrbanFootprint.Apply(block, cell);
     }
 
     /// <summary>Makes the heap that lies where a block stood.</summary>
     /// <remarks>
-    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, lies where and as wide as the block did, and takes a shape and squash of its cell (<see cref="HintPlacement.ShapeHeap"/>).</para>
+    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, lies where and as wide as the block did, at a turn of its own, and takes a shape and squash of its cell (<see cref="HintPlacement.ShapeHeap"/>).</para>
     /// <para>When to use: For each lost cell that has a spot.</para>
     /// <para>Expected outcome: The heap's spot.</para>
     /// <para>Exceptions: None.</para>
@@ -121,6 +127,9 @@ public sealed class UrbanSpots
         (double low, double high) = HintKinds.SizeOf(HintKind.Rubble);
         HintSpot heap = block with
         {
+            Yaw = HeapYaw(entry.Cell),
+            StretchX = 1.0,
+            StretchZ = 1.0,
             Scale = low + (HintPlacement.Unit($"{entry.Cell}:{HintKind.Block}", 0, 3) * (high - low)),
             Height = HintKinds.StepOf(HintKind.Rubble, entry.Level).HeightShare,
         };

@@ -126,11 +126,12 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
+        double cityYaw = Board.CityTurn.YawOf(view.Hex, surface.Frame);
         foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
             if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Blocks(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Block);
+                spots[cell.Cell] = Dry(surface, BattleCityCluster.Blocks(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell), cityYaw), HintKind.Block);
             }
         }
 

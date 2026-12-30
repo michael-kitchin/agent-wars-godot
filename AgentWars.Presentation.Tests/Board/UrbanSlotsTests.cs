@@ -24,7 +24,7 @@ public sealed class UrbanSlotsTests
     /// <param name="width">The block's side.</param>
     /// <param name="inradius">The inradius.</param>
     private static SlotSite Site(int index, double x, double z, double width = 0.3, double inradius = 1.0) =>
-        new(Cells[index], Cells[0], new WorldPoint(x, z)) { Width = width, Inradius = inradius, Border = false, LatticeTurn = 0.0 };
+        new(Cells[index], Cells[0], new WorldPoint(x, z)) { Width = width, FallbackWidth = width, Inradius = inradius, Border = false, CityTurn = 0.0 };
 
     /// <summary>Squares side by side, corner to corner and across the 180th meridian.</summary>
     [Fact]

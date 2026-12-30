@@ -19,14 +19,17 @@ public sealed record SlotSite(HexCell Cell, HexCell Hex, WorldPoint Center)
     /// <summary>The side of the cell's block, in world units, already narrowed where cells are close.</summary>
     public required double Width { get; init; }
 
+    /// <summary>The side of the block that the cell takes at its middle when no slot is clear, which is narrow enough to touch no other middle block at any turns (<see cref="UrbanSlots.FallbackShare"/>).</summary>
+    public required double FallbackWidth { get; init; }
+
     /// <summary>The mean distance from the cell's middle to the middles of its edges, in world units.</summary>
     public required double Inradius { get; init; }
 
     /// <summary>Whether a neighbor lies outside the strategic hex, so that the block stays at the middle.</summary>
     public required bool Border { get; init; }
 
-    /// <summary>The turn that lines a square up with the cell's neighbors, in radians.</summary>
-    public required double LatticeTurn { get; init; }
+    /// <summary>The yaw of the hex's city turn (<see cref="CityTurn"/>), which every block of the hex takes.</summary>
+    public required double CityTurn { get; init; }
 }
 
 /// <summary>A block's square on the ground.</summary>
@@ -41,17 +44,20 @@ public sealed record SlotSite(HexCell Cell, HexCell Hex, WorldPoint Center)
 /// <param name="Side">The side's length in world units.</param>
 public readonly record struct SlotSquare(WorldPoint Center, double Yaw, double Side);
 
-/// <summary>Where each urban block of a map stands: one of thirteen slots in its own cell, with a turn, both chosen by a hash.</summary>
+/// <summary>Where each urban block of a map stands: one of thirteen slots in its own cell, chosen by a hash, at its hex's city turn.</summary>
 /// <remarks>
-/// <para>Purpose: Blocks at the middle of their cells stood in a lattice. Each now takes the middle, one of six slots at a quarter of the inradius or one of six at half, and one of six turns, in an order from a hash of the H3 text, so that no two blocks' squares overlap, within a hex or across hexes. A cell whose neighbors are outside its hex keeps the middle, so no block moves toward another hex. A cell that finds no clear candidate takes its middle at the turn that lines up with the cells, which every cell holds in reserve until it chooses. The width is capped at <see cref="NearShare"/> of the distance to the nearest neighbor, at which these fallbacks never overlap.</para>
+/// <para>Purpose: Blocks at the middle of their cells stood in a lattice. Each now takes the middle, one of six slots at a quarter of the inradius or one of six at half, at the city turn of its hex (<see cref="CityTurn"/>), in an order from a hash of the H3 text, so that no two blocks' squares overlap, within a hex or across hexes. A cell whose neighbors are outside its hex keeps the middle, so no block moves toward another hex. A cell that finds no clear candidate takes its middle at the city turn, which every cell holds in reserve until it chooses. The width is capped at <see cref="NearShare"/> of the distance to the nearest neighbor, and a fallback is capped at <see cref="FallbackShare"/> of it, at which fallbacks never overlap whatever their turns.</para>
 /// <para>When to use: Once for a whole map, because cells of neighboring hexes can collide.</para>
 /// <para>Expected outcome: The same squares for the same input.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class UrbanSlots
 {
-    /// <summary>The most of the distance to a cell's nearest neighbor that its block's side may take, at which center squares lined up with the lattice do not overlap.</summary>
+    /// <summary>The most of the distance to a cell's nearest neighbor that its block's side may take.</summary>
     public const double NearShare = 0.76;
+
+    /// <summary>The most of that distance that a block at its cell's middle may take when no slot is clear: the square root of one half, at which two squares whose middles are that distance apart cannot overlap at any turns.</summary>
+    public static readonly double FallbackShare = Math.Sqrt(0.5);
 
     /// <summary>The distance of the inner slots from the middle, as a share of the inradius.</summary>
     public const double InnerSlotShare = 0.25;
@@ -64,9 +70,6 @@ public static class UrbanSlots
 
     /// <summary>The number of slots of a cell: the middle, six inner and six outer.</summary>
     public const int Slots = 13;
-
-    /// <summary>The number of turns that a block tries, 15 degrees apart, which cover a square's quarter turn.</summary>
-    public const int Turns = 6;
 
     /// <summary>Gives the side of a block, narrowed where cells are close.</summary>
     /// <param name="full">The side of its level.</param>
@@ -91,8 +94,6 @@ public static class UrbanSlots
         double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
         WorldPoint center = frame.WorldAt(HexGrid.Center(cell));
         double nearest = double.PositiveInfinity;
-        double sine = 0.0;
-        double cosine = 0.0;
         bool border = false;
         foreach (HexCell neighbor in HexGrid.Disk(cell, 1).Where(other => other != cell))
         {
@@ -100,9 +101,6 @@ public static class UrbanSlots
             double x = Short(at.X - center.X, wrap);
             double z = at.Z - center.Z;
             nearest = Math.Min(nearest, Math.Sqrt((x * x) + (z * z)));
-            double six = 6.0 * Math.Atan2(z, x);
-            sine += Math.Sin(six);
-            cosine += Math.Cos(six);
             border |= HexGrid.Parent(neighbor, hex.Resolution) != hex;
         }
 
@@ -116,8 +114,7 @@ public static class UrbanSlots
             return Math.Sqrt((x * x) + (z * z));
         });
 
-        // The client's turn takes +X toward -Z, so the lattice angle is turned the other way.
-        return new SlotSite(cell, hex, center) { Width = Width(full, nearest), Inradius = inradius, Border = border, LatticeTurn = -Math.Atan2(sine, cosine) / 6.0 };
+        return new SlotSite(cell, hex, center) { Width = Width(full, nearest), FallbackWidth = Math.Min(full, FallbackShare * nearest), Inradius = inradius, Border = border, CityTurn = Board.CityTurn.YawOf(hex, frame) };
     }
 
     /// <summary>Says whether two blocks' squares overlap.</summary>
@@ -169,7 +166,7 @@ public static class UrbanSlots
         var reserved = new Dictionary<HexCell, SlotSquare>();
         foreach (SlotSite site in sites)
         {
-            var fallback = new SlotSquare(site.Center, site.LatticeTurn, site.Width);
+            var fallback = new SlotSquare(site.Center, site.CityTurn, site.FallbackWidth);
             if (valid(site, fallback))
             {
                 reserved[site.Cell] = fallback;
@@ -203,16 +200,11 @@ public static class UrbanSlots
     /// <param name="worldWidth">The width of a world that wraps, or 0.</param>
     private static IEnumerable<SlotSquare> Candidates(SlotSite site, double worldWidth)
     {
-        double turn = HintPlacement.Unit($"{site.Cell}:{HintKind.Block}", 0, 2) * 2.0 * Math.PI;
         double rings = HintPlacement.Unit($"{site.Cell}:slot", 0, 2) * 2.0 * Math.PI;
         IEnumerable<int> slots = site.Border ? [0] : Enumerable.Range(0, Slots).OrderBy(slot => HintPlacement.Unit($"{site.Cell}:slot", slot, 1)).ThenBy(slot => slot);
         foreach (int slot in slots)
         {
-            WorldPoint point = SlotPoint(site, slot, rings, worldWidth);
-            for (int step = 0; step < Turns; step++)
-            {
-                yield return new SlotSquare(point, turn + (step * Math.PI / 12.0), site.Width);
-            }
+            yield return new SlotSquare(SlotPoint(site, slot, rings, worldWidth), site.CityTurn, site.Width);
         }
     }
 

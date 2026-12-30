@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Battles;
 /// <remarks>
 /// <para>Purpose: A city on the world map reads as many small blocks, one for each urban cell of a hex. A battle's cell is as wide as that hex, so it shows a cluster of blocks of the same build, a little larger, and not one large box that stands through the unit coins.</para>
 /// <para>When to use: By <see cref="BattleGround.UrbanSpots"/> and <see cref="BattleGround.RubbleSpots"/>.</para>
-/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each turned and sized differently, and each lower than a piece's underside. The ring leaves the cell's middle clear, where the unit's piece stands, and turns with the cell's own yaw, and a hash of the cell deals the six places to the blocks, so neighboring cities do not look alike.</para>
+/// <para>Expected outcome: <see cref="Count"/> spots in a ring around the cell's spot, each sized differently, the blocks at the city turn of the battle's hex and the heaps each at its own, and each lower than a piece's underside. The ring leaves the cell's middle clear, where the unit's piece stands, and turns with the cell's own yaw, and a hash of the cell deals the six places to the blocks, so neighboring cities do not look alike.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleCityCluster
@@ -35,15 +35,17 @@ public static class BattleCityCluster
     /// <param name="spot">The cell's spot, at its middle.</param>
     /// <param name="cell">The cell, whose hash spreads the heights.</param>
     /// <param name="level">The cell's level.</param>
-    public static ImmutableArray<HintSpot> Blocks(HintSpot spot, HexCell cell, HintLevel level)
+    /// <param name="cityYaw">The yaw of the battle hex's city turn (<see cref="Board.CityTurn.YawOf"/>).</param>
+    public static ImmutableArray<HintSpot> Blocks(HintSpot spot, HexCell cell, HintLevel level, double cityYaw)
     {
         ArgumentNullException.ThrowIfNull(spot);
         double width = HintKinds.StepOf(HintKind.Block, level).WidthShare;
-        return Ring(spot, cell, (index, place) => place with
+        return Ring(spot, cell, (index, place) => Board.UrbanFootprint.Apply(place with
         {
+            Yaw = cityYaw,
             Scale = UrbanHeights.Block(level, HintPlacement.Unit($"{cell}:{HintKind.Block}", index, 3), UrbanHeights.BattleTop),
             Width = width,
-        });
+        }, cell));
     }
 
     /// <summary>Gives the heaps of rubble of a cell.</summary>

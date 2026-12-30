@@ -132,13 +132,13 @@ public sealed class UrbanSlotsMapTests
         {
             Assert.All(spots.Fallen(hex, int.MaxValue), heap =>
             {
-                HashSet<(WorldPoint, double, double)> standing = [.. blocks.Where(block => block.Site.Hex == hex).Select(block => (block.Spot.Point, block.Spot.Yaw, block.Spot.Width))];
-                Assert.Contains((heap.Point, heap.Yaw, heap.Width), standing);
+                HashSet<(WorldPoint, double)> standing = [.. blocks.Where(block => block.Site.Hex == hex).Select(block => (block.Spot.Point, block.Spot.Width))];
+                Assert.Contains((heap.Point, heap.Width), standing);
             });
         }
     }
 
-    /// <summary>The center squares of a whole map, lined up with the lattice, never overlap.</summary>
+    /// <summary>The center squares of a whole map, at their city turns, never overlap.</summary>
     /// <remarks>
     /// <para>Purpose: A cell that finds no clear candidate takes its center square, so that guarantee must hold.</para>
     /// <para>When to use: Runs with the tests.</para>
@@ -153,7 +153,7 @@ public sealed class UrbanSlotsMapTests
     public void TheFallbackSquaresNeverOverlap(string mapId)
     {
         SurfaceFrame frame = _maps.MillerSurface(mapId).Frame;
-        List<SlotSquare> squares = [.. Sites(_maps.Map(mapId), frame).Values.SelectMany(sites => sites).Select(site => new SlotSquare(site.Center, site.LatticeTurn, site.Width))];
+        List<SlotSquare> squares = [.. Sites(_maps.Map(mapId), frame).Values.SelectMany(sites => sites).Select(site => new SlotSquare(site.Center, site.CityTurn, site.FallbackWidth))];
 
         Assert.Equal(0, Overlapping(squares));
     }
