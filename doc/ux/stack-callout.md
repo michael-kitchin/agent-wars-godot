@@ -15,7 +15,7 @@ It stays closed for a click on a hex that holds one unit only, a stationary sele
 ## Information Displayed
 
 - One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
-- With step losses on, the name of a damaged unit ends with its hits left out of the hits of its type, such as "2/3". A whole unit reads as before.
+- With step losses on, each row has a damage mark right after the name, before the attrition mark and the bonus icons: a green check for a unit that has lost no step, one red cross for one step lost and two red crosses for two or more. The mark has no tip and takes no click. The row's text is the name alone, and the numbers are in the Bonuses tip and the Forces tab. With step losses off, and in a battle's callout, there is no mark.
 - With step losses on and the weather bonus on, the viewer's own unit that may lose a step if it ends the turn in this hex has the icon of the weather after its name, with the tip "May lose a step to the weather if it ends the turn here." A unit in a city that shelters it, a unit with a birth bonus against that weather, a unit with one hit left and a unit aboard a carrier have no mark.
 - After each name stand the icons of the unit's bonuses, in the order tech, terrain, weather, by the rules of the Bonuses tip: only for a bonus that the match has on and the unit's birth has a fact for, and one weather icon for each weather tag of its birth hex. Rows of every side show them, and a unit with no birth record shows none. Resting on an icon shows the unit's Bonuses tip. The origin flag already shows the home area. The callout widens to hold the longest row.
 - The rows are also the layers of the hex's piece, the first row on top, and a selected unit's layer shows a gold band ([map-surface.md](map-surface.md)).
@@ -74,7 +74,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
 - **Bonus icons in the rows.** The reference shows a unit's bonuses only in its tip. Here each row also shows their icons (the owner's decision of December 26, 2026).
-- **Strength and the attrition mark** are not in the reference. They show step losses, which the user asked for.
+- **Strength, the damage marks and the attrition mark** are not in the reference. They show step losses, which the user asked for. The one cross and two crosses are the reference's own status pictures. The check is the port's own icon, drawn in the style of the reference's `arrow_up.svg`.
 
 ## Open Questions
 

@@ -42,3 +42,4 @@
 | Review the plan | Agent (sonnet) | Destroyed units carry no record in the birth facts. | Their records are removed, so an empty one would show a lost veteran as Green. |
 | Review the plan | Agent (sonnet) | Playback gives a seated player every record once the match has ended. | Everyone reads every record after the end, and playback frames carry no result to show that the match ended. |
 | Review the plan | Agent (sonnet) | A record leaves its zero and empty values out of messages. | Views and birth facts carry hundreds of records on one line limited to 1 MiB. |
+| Implement the plan | User | Accept the plan reviews' calls: an airport strike that destroys an enemy air unit is a kill, a Ready-list battle counts for the turn the review set, uncontrolled cities get gray lights, and seated players see every record in playback once the match has ended. | User choice |

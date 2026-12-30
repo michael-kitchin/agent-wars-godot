@@ -120,7 +120,7 @@ public sealed class StackCalloutModel
         return new StackCalloutModel(rows, [.. rows.Where(row => row.HasToggle).Select(row => row.Unit.Id)], selection);
     }
 
-    /// <summary>Adds the strength of damaged units and the mark of exposed ones.</summary>
+    /// <summary>Adds the damage mark of each unit and the weather mark of exposed ones.</summary>
     /// <remarks>
     /// <para>Purpose: The exposed test is the turn's own, asked of the state the view shows.</para>
     /// <para>When to use: With step losses on.</para>
@@ -137,7 +137,7 @@ public sealed class StackCalloutModel
         [
             .. Rows.Select(row => row with
             {
-                Text = StrengthText.After(row.Text, view.Settings, row.Unit.Id.Type, row.Unit.StepsLost),
+                DamageMark = DamageMarks.Of(view.Settings, row.Unit.StepsLost),
                 WeatherMark = exposed.TryGetValue(row.Unit.Id, out TipIcon icon) ? icon : null,
             }),
         ];

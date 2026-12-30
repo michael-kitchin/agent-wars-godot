@@ -98,6 +98,8 @@ public static class TipIcons
         TipIcon.Down => "arrow_down.svg",
         TipIcon.DoubleDown => "arrow_down_double.svg",
         TipIcon.Blocked => "x_mark.svg",
+        TipIcon.BlockedDouble => "x_mark_double.svg",
+        TipIcon.Check => "check_mark.svg",
         TipIcon.Road => "road.svg",
         TipIcon.Rail => "rail.svg",
         TipIcon.TechBasic => "tech_basic.svg",

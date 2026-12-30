@@ -7,7 +7,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>How a unit's strength reads.</summary>
 /// <remarks>
-/// <para>Purpose: The callout, the unit tip and the Forces tab write hits left the same way.</para>
+/// <para>Purpose: The unit tip and the Forces tab write hits left the same way.</para>
 /// <para>When to use: Wherever a unit's strength is shown.</para>
 /// <para>Expected outcome: Null with step losses off, so nothing new shows.</para>
 /// <para>Exceptions: None.</para>

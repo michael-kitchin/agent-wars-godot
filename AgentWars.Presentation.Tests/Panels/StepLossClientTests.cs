@@ -101,14 +101,41 @@ public sealed class StepLossClientTests
         CalloutRow whole = Row(map, state, unit);
         Assert.Equal(TipIcon.WeatherSnow, whole.WeatherMark);
         Assert.DoesNotContain("/", whole.Text, StringComparison.Ordinal);
+        Assert.Equal(TipIcon.Check, whole.DamageMark);
         CalloutRow worn = Row(map, damaged, unit);
-        Assert.EndsWith(" 1/2", worn.Text, StringComparison.Ordinal);
+        Assert.Equal(whole.Text, worn.Text);
+        Assert.Equal(TipIcon.Blocked, worn.DamageMark);
         Assert.Null(worn.WeatherMark);
 
         (GameMap plainMap, MatchState off, MatchUnit same) = Snowy(false);
         CalloutRow row = Row(plainMap, off, same);
         Assert.Null(row.WeatherMark);
         Assert.DoesNotContain("/", row.Text, StringComparison.Ordinal);
+        Assert.Equal(TipIcon.None, row.DamageMark);
+    }
+
+    /// <summary>A damaged enemy unit's row carries its mark.</summary>
+    [Fact]
+    public void TheCalloutMarksADamagedEnemy()
+    {
+        (GameMap map, MatchState state, MatchUnit unit) = Snowy(true);
+        MatchUnit enemy = state.Units.First(candidate => candidate.Owner == Owner.Of(new SeatId(2)) && candidate.Type == UnitType.Armor) with { Cell = unit.Cell, StepsLost = 2 };
+        MatchState seen = state with { Units = [.. state.Units.Select(row => row.Id == enemy.Id ? enemy : row)], Settings = state.Settings with { FogOfWar = false } };
+
+        Assert.Equal(TipIcon.BlockedDouble, Row(map, seen, enemy).DamageMark);
+    }
+
+    /// <summary>The mark follows the steps lost, and shows nothing with step losses off.</summary>
+    [Fact]
+    public void TheDamageMarkFollowsTheStepsLost()
+    {
+        var on = Snowy(true).State.Settings;
+        var off = on with { StepLosses = false };
+
+        Assert.Equal(
+            [TipIcon.Check, TipIcon.Blocked, TipIcon.BlockedDouble, TipIcon.BlockedDouble],
+            Enumerable.Range(0, 4).Select(lost => DamageMarks.Of(on, lost)));
+        Assert.All(Enumerable.Range(0, 4), lost => Assert.Equal(TipIcon.None, DamageMarks.Of(off, lost)));
     }
 
     /// <summary>The unit tip names strength, and the repair price of the viewer's damaged unit.</summary>

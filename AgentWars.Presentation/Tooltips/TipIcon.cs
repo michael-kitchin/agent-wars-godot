@@ -95,4 +95,10 @@ public enum TipIcon
 
     /// <summary>The missile picture.</summary>
     UnitMissile,
+
+    /// <summary>Two crosses: two or more steps lost.</summary>
+    BlockedDouble,
+
+    /// <summary>A check: a unit with no step lost.</summary>
+    Check,
 }
