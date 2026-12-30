@@ -37,5 +37,6 @@ internal static class ConfigGroups
         new TurnPlansConfig(),
         new ConsultBasisConfig(),
         new SightCueConfig(),
+        new ServiceRecordConfig(),
     ];
 }

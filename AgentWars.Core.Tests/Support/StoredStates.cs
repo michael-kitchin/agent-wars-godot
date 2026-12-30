@@ -17,6 +17,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Strength;
 using AgentWars.Core.Statistics;
@@ -361,10 +362,38 @@ public static class StoredStates
         SightCueMemory = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty.Add(new SeatId(2), [new UnitId(new SideCode(SeatKind.Ai, 1), UnitType.Infantry, 1), new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2)]).Add(new SeatId(5), []),
         Phase = MatchPhase.Ended,
         Result = new MatchResult(GameEndReason.TurnLimit, new SeatId(4)),
+        ServiceRecords = Records(),
         Diplomacy = Talk(),
         Relations = History(),
         Statistics = Statistics(),
     };
+
+    /// <summary>Two service records that set every member, each differently.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the coverage test two values for each member of a record.</para>
+    /// <para>When to use: By the samples.</para>
+    /// <para>Expected outcome: Records for three units, the last of them empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static ImmutableSortedDictionary<UnitId, ServiceRecord> Records()
+    {
+        var infantry = new UnitId(new SideCode(SeatKind.Ai, 2), UnitType.Infantry, 1);
+        var armor = new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 2);
+        return ImmutableSortedDictionary<UnitId, ServiceRecord>.Empty
+            .Add(infantry, new ServiceRecord
+            {
+                LastUnderFireTurn = 3, Fights = 4, FightsUnderFire = 2, Kills = 1, HitsTaken = 2, Farthest = 7, Drops = 1, UnitsLanded = 1, Sorties = 3, CityCellsDestroyed = 2, LastFoughtTurn = 5,
+                Honors = [HexCell.Parse("831f9dfffffffff"), HexCell.Parse("8329a2fffffffff")], Hire = HireOrigin.Raised, FormerSeats = [new SeatId(1), new SeatId(3)],
+                Aboard = new Boarding(armor, HexCell.Parse("831f9dfffffffff")), BattleTurn = 6,
+            })
+            .Add(armor, new ServiceRecord
+            {
+                LastUnderFireTurn = 8, Fights = 9, FightsUnderFire = 6, Kills = 5, HitsTaken = 1, Farthest = 2, Drops = 4, UnitsLanded = 3, Sorties = 1, CityCellsDestroyed = 7, LastFoughtTurn = 9,
+                Honors = [HexCell.Parse("8329a2fffffffff")], Hire = HireOrigin.HiredFromNeutral, FormerSeats = [new SeatId(4)],
+                Aboard = new Boarding(infantry, HexCell.Parse("8329a2fffffffff")), BattleTurn = 2,
+            })
+            .Add(new UnitId(new SideCode(SeatKind.Ai, 3), UnitType.Armor, 4), ServiceRecord.Empty);
+    }
 
     /// <summary>Messages, drafts and stances of every shape that the match file stores.</summary>
     /// <remarks>
