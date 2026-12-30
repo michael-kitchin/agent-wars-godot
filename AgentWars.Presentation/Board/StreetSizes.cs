@@ -20,8 +20,8 @@ public static class StreetSizes
     /// <summary>The line width as a share of the line spacing, which is 0.045 of the world map's cell spacing.</summary>
     public const double LineShare = 0.09;
 
-    /// <summary>The most of a street square's side that a block's side may take, which leaves a margin from the lines on each side of the block.</summary>
-    public const double BlockFit = 0.8;
+    /// <summary>The most of a street square's side that a block's side may take. It stays under one less <see cref="LineShare"/>, so a block never reaches the line on either side.</summary>
+    public const double BlockFit = 0.9;
 
     /// <summary>The height of the overlay above the ground as a share of the cell spacing.</summary>
     public const double LiftShare = 0.0726;

@@ -15,5 +15,11 @@ public sealed class StreetSizesTests
         Assert.Equal((RgbColor.FromHex("3A3C40"), 0.85), (StreetSizes.LineColor, StreetSizes.LineOpacity));
         Assert.Equal((RgbColor.FromHex("D9D3C6"), 0.32), (StreetSizes.TintColor, StreetSizes.TintOpacity));
         Assert.Equal(0.2, StreetSizes.BattleSpacingShare);
+        Assert.Equal(0.9, StreetSizes.BlockFit);
     }
+
+    /// <summary>The widest block a square allows stands clear of the lines on every side of it.</summary>
+    [Fact]
+    public void TheWidestBlockNeverReachesAStreetLine() =>
+        Assert.True(StreetSizes.BlockFit / 2.0 < 0.5 - (StreetSizes.LineShare / 2.0));
 }
