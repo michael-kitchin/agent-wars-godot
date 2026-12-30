@@ -29,6 +29,8 @@ internal sealed class UnitPiece
     /// <summary>The count tab and the marker tab.</summary>
     private readonly PieceTabs _tabs;
 
+    private readonly PieceCracks _cracks;
+
     /// <summary>The rod from the ground to the underside.</summary>
     private readonly MeshInstance3D? _stalk;
 
@@ -93,6 +95,7 @@ internal sealed class UnitPiece
         Head.AddChild(_symbol);
         Head.AddChild(_outline);
         _tabs = new PieceTabs(Head, kit);
+        _cracks = new PieceCracks(Head);
         if (grounded)
         {
             _shadow = GroundShadow(kit);
@@ -184,6 +187,11 @@ internal sealed class UnitPiece
         float top = (float)PieceGeometry.StackHeight(layers);
         _body.Mesh = kit.Layers(layers);
         _body.MaterialOverride = kit.Paint(look.Body, look.Alpha, PieceRim.Disc);
+        _body.Visible = !_cracks.Set(kit, look, layers);
+
+        // The bands follow their disks, so the next selection pass places them again.
+        _bands.ForEach(band => band.Visible = false);
+        _lit = 0;
         _ring.Position = new Vector3(0f, top + (float)PieceGeometry.RingGap, 0f);
         _symbol.Position = new Vector3(0f, top + (float)PieceGeometry.SymbolGap, 0f);
         _symbol.MaterialOverride = kit.SymbolOf(look.Symbol, look.Trim, look.Alpha, look.Mirror);
@@ -240,7 +248,7 @@ internal sealed class UnitPiece
             }
 
             MeshInstance3D band = _bands[used++];
-            band.Position = new Vector3(0f, (float)(layer * PieceGeometry.LayerThickness), 0f);
+            band.Position = _cracks.SlipOf(layer) + new Vector3(0f, (float)(layer * PieceGeometry.LayerThickness), 0f);
             band.Visible = true;
         }
 

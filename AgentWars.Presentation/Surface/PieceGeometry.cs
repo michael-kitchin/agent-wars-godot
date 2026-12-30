@@ -21,6 +21,9 @@ public static class PieceGeometry
     /// <summary>The most layers a piece shows. Its count tab still reads the true number.</summary>
     public const int MaxLayers = 20;
 
+    /// <summary>How far a heavily cracked disk below the top sits to the side.</summary>
+    public const double Slip = 0.09 * Radius;
+
     /// <summary>The radius of the gold band of a selected layer, just outside the rim so the two do not fight.</summary>
     public const double BandRadius = Radius * 1.01;
 

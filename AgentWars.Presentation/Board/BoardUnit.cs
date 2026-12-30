@@ -79,4 +79,13 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int StepsLost { get; init; }
+
+    /// <summary>How cracked the unit's disk is.</summary>
+    /// <remarks>
+    /// <para>Purpose: Set where the match's options are known.</para>
+    /// <para>When to use: By map pieces.</para>
+    /// <para>Expected outcome: None on the boards of battles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public CrackLevel Crack { get; init; }
 }

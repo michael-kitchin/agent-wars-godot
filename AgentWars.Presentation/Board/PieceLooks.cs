@@ -36,9 +36,10 @@ public static class PieceLooks
         ArgumentNullException.ThrowIfNull(pile);
         string symbol = pile.Units.Select(unit => unit.Type).Distinct().Skip(1).Any() ? UnitPictureNames.Mixed : UnitPictureNames.Of(pile.TopType);
         bool hired = pile.Units.Any(unit => unit.IsMercenary);
-        return pile.IsMixed
+        PieceLook look = pile.IsMixed
             ? Mixed(symbol, alpha, pile.Count, hired)
             : OfOwner(board, pile.TopOwner, symbol, alpha, pile.Count, hired);
+        return look with { Damage = PileDamage.Of(pile.Units) };
     }
 
     /// <summary>Gives the look of one owner's piece.</summary>
