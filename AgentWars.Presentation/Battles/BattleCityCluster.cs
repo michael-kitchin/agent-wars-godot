@@ -49,6 +49,29 @@ public static class BattleCityCluster
         }, cell));
     }
 
+    /// <summary>Gives the clearance lights of a battle map.</summary>
+    /// <remarks>
+    /// <para>Purpose: Up to <see cref="Board.CityLightLook.MostPerHex"/> lights on the whole map, on the tallest standing blocks of high cells, with ties broken by a hash of the block.</para>
+    /// <para>When to use: With the standing blocks of the battle (<see cref="BattleGround.UrbanSpots"/>), which hold no rubble.</para>
+    /// <para>Expected outcome: No light without a high block.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="standing">The blocks of each cell.</param>
+    public static ImmutableArray<Board.CityLight> Lights(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> standing)
+    {
+        ArgumentNullException.ThrowIfNull(standing);
+        return
+        [
+            .. standing.SelectMany(pair => pair.Value.Select((spot, index) => (Cell: pair.Key, Spot: spot, Text: $"{pair.Key}:light:{index}")))
+                .Where(block => block.Spot.Variant == HintMeshData.SteppedVariant)
+                .OrderByDescending(block => block.Spot.Scale * block.Spot.Height)
+                .ThenBy(block => HintPlacement.Unit(block.Text, 0, 0))
+                .ThenBy(block => block.Text, StringComparer.Ordinal)
+                .Take(Board.CityLightLook.MostPerHex)
+                .Select(block => Board.CityLightLook.On(block.Cell, block.Text, block.Spot)),
+        ];
+    }
+
     /// <summary>Gives the heaps of rubble of a cell.</summary>
     /// <remarks>
     /// <para>Purpose: A cell that lost its city shows heaps where the blocks stood, at a battle's own heap heights with the mild step of its level.</para>

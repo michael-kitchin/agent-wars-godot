@@ -268,6 +268,11 @@ public sealed class MapBoard : IUnitBoard
         return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain };
     }
 
+    /// <summary>Gives a hex's controller as this seat knows it.</summary>
+    /// <param name="cell">The hex.</param>
+    /// <returns>The controller, or null for a hex that no side controls or that the seat does not know.</returns>
+    public Owner? ControllerOf(HexCell cell) => _controllers.TryGetValue(cell, out Owner controller) ? controller : null;
+
     /// <summary>Lists the seats whose home holds each home hex.</summary>
     /// <remarks>
     /// <para>Purpose: The dashed home line shows whose home a hex is.</para>

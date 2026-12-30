@@ -179,6 +179,30 @@ public sealed class UrbanSpots
             ? [.. list.Skip(Math.Max(0, lost)).Select(entry => entry.Spot).OfType<HintSpot>().Take(MostPerHex)]
             : [];
 
+    /// <summary>Gives the clearance lights of a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> of the tallest standing high blocks carry a light, with ties broken by a hash of the cell. A lost block leaves the pick and the next tallest takes its place.</para>
+    /// <para>When to use: For each explored hex of each view, with the same <paramref name="lost"/> as <see cref="Standing"/>.</para>
+    /// <para>Expected outcome: No light for a hex without a high block.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    public ImmutableArray<CityLight> Lights(HexCell hex, int lost) =>
+        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
+            ?
+            [
+                .. list.Skip(Math.Max(0, lost))
+                    .Where(entry => entry.Spot is not null)
+                    .Take(MostPerHex)
+                    .Where(entry => entry.Level == HintLevel.High)
+                    .OrderByDescending(entry => entry.Spot!.Scale * entry.Spot.Height)
+                    .ThenBy(entry => HintPlacement.Unit($"{entry.Cell}:light", 0, 0))
+                    .Take(CityLightLook.MostPerHex)
+                    .Select(entry => CityLightLook.On(entry.Cell, $"{entry.Cell}:light", entry.Spot!)),
+            ]
+            : [];
+
     /// <summary>Gives the pieces of rubble that lie in a hex.</summary>
     /// <remarks>
     /// <para>Purpose: Takes exactly the first <paramref name="lost"/> entries of the hex's list, null spots included, where <see cref="Standing"/> skips them, so the two split the one list at the same place, and then drops the entries that get no spot.</para>
