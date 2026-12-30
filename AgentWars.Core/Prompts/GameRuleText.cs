@@ -229,7 +229,7 @@ public static class GameRuleText
                 extras.Add("requires airport");
             }
 
-            return string.Create(CultureInfo.InvariantCulture, $"{StoredText.Of(type)} cost {BuildRules.UnitCost(gates.Rules, type)} ({string.Join(" + ", extras)})");
+            return string.Create(CultureInfo.InvariantCulture, $"{StoredText.Of(type)} cost {BuildRules.UnitCost(gates.Rules, gates.Settings, type)} ({string.Join(" + ", extras)})");
         });
         return $"Rules: {string.Join(", ", parts)}. {FortificationRuleText.ProductionPart(gates)}. {MercenaryRuleText.CreditsProductionPart(gates)}.";
     }
@@ -303,13 +303,13 @@ public static class GameRuleText
     /// <para>Expected outcome: The paragraphs, or none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="level">How much of the rules prints.</param>
-    private static IEnumerable<string> MercenaryParagraphs(MercenaryRuleLevel level)
+    /// <param name="gates">The facts that choose how much of the rules prints, and the match's prices.</param>
+    private static IEnumerable<string> MercenaryParagraphs(RuleTextGates gates)
     {
-        string text = level switch
+        string text = gates.MercenaryRule switch
         {
-            MercenaryRuleLevel.Full => MercenaryRuleText.Full(),
-            MercenaryRuleLevel.Upkeep => MercenaryRuleText.UpkeepOnly(),
+            MercenaryRuleLevel.Full => MercenaryRuleText.Full(gates.Settings),
+            MercenaryRuleLevel.Upkeep => MercenaryRuleText.UpkeepOnly(gates.Settings),
             _ => string.Empty,
         };
         return text.Split("\n\n").Select(paragraph => paragraph.Trim()).Where(paragraph => paragraph.Length > 0);
@@ -346,7 +346,7 @@ public static class GameRuleText
             Subsection(SubsectionHeadings.Fortifications, fortification is null ? [] : [fortification]),
             Subsection(SubsectionHeadings.HoldingFire, gates.OrdersEnabled ? [HoldFire()] : []),
             Subsection(SubsectionHeadings.Production, gates.ProductionRules),
-            Subsection(SectionHeadings.Mercenaries, MercenaryParagraphs(gates.MercenaryRule)),
+            Subsection(SectionHeadings.Mercenaries, MercenaryParagraphs(gates)),
             Subsection(SubsectionHeadings.RuleLookup, gates.RulesPointer.Length > 0 ? [gates.RulesPointer] : []),
         ];
         StringBuilder text = new();

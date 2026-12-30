@@ -40,7 +40,7 @@ public sealed class HireOrdersTests
     private static (GameMap Map, MatchState State, HexCell Hex) Start(bool fog, int rooms, params SeatKind[] kinds)
     {
         (GameMap map, MatchState opening) = MercenaryFixture.Start(fog, kinds);
-        int urban = ((rooms * BuildRules.UnitCost(map.Profile.Rules, UnitType.Infantry)) + 1) / 2;
+        int urban = ((rooms * BuildRules.UnitCost(map.Profile.Rules, PlainSettings.Off, UnitType.Infantry)) + 1) / 2;
         HexCell hex = MercenaryFixture.OpenHex(map, opening);
         MatchState state = opening with { Infrastructure = opening.Infrastructure.SetItem(hex, new HexInfrastructure(urban, 0, 0)) };
         foreach (MatchSeat seat in state.Seats)
@@ -71,7 +71,7 @@ public sealed class HireOrdersTests
     public void PlacingReservesTheFeeAndRemovingReturnsIt()
     {
         (GameMap map, MatchState state, HexCell hex) = Start(false, 5, SeatKind.Human, SeatKind.Ai);
-        int fee = MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(UnitType.Infantry)) * 3;
+        int fee = MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, false)) * 3;
 
         HireResult placed = HireOrders.Place(map, state, One, Raise(hex, 3));
 
@@ -163,7 +163,7 @@ public sealed class HireOrdersTests
     public void AFillRaisesWhatFitsAndRefundsTheRest()
     {
         (GameMap map, MatchState state, HexCell hex) = Start(false, 4, SeatKind.Human, SeatKind.Ai);
-        int cost = BuildRules.UnitCost(map.Profile.Rules, UnitType.Infantry);
+        int cost = BuildRules.UnitCost(map.Profile.Rules, PlainSettings.Off, UnitType.Infantry);
         int room = 4;
         MatchState ordered = HireOrders.Place(map, state, One, Raise(hex, room)).State;
         MatchState shrunk = ordered with { Infrastructure = ordered.Infrastructure.SetItem(hex, new HexInfrastructure((cost + 1) / 2, 0, 0)) };
@@ -226,7 +226,7 @@ public sealed class HireOrdersTests
 
         RaiseOption infantry = Assert.Single(hire.RaiseOptions, option => option.Type == UnitType.Infantry);
         Assert.Equal(3, infantry.UnitCost);
-        Assert.Equal(MercenaryPrices.Upkeep(UnitType.Infantry), infantry.Fee);
+        Assert.Equal(MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, false), infantry.Fee);
         Assert.DoesNotContain(hire.RaiseOptions, option => option.Type == UnitType.Armor);
         Assert.Equal(capacity, hire.Capacity);
     }
@@ -245,7 +245,7 @@ public sealed class HireOrdersTests
         MatchUnit neutral = MercenaryFixture.Unit(state, Owner.Neutral, state.Seats[0].Code, UnitType.Infantry, hex, 70);
         MatchState withUnit = state with { Units = state.Units.Add(neutral) };
         var request = new HireRequest(HireKind.Rehire, hex, UnitType.Infantry, 1, neutral.Id);
-        int fee = MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(UnitType.Infantry));
+        int fee = MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, false));
 
         HireResult placed = HireOrders.Place(map, withUnit, One, request);
 

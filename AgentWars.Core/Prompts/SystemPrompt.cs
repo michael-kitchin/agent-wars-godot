@@ -273,7 +273,7 @@ public static class SystemPrompt
     {
         ImmutableArray<GateUnit> known = [.. view.Units.Select(unit => new GateUnit(unit.Type, unit.Owner.Seat == view.Seat))];
         bool fortified = view.State.FortifiedCells.Any(pair => pair.Value.Count > 0 && view.Perspective.KnowsFortifications(pair.Key));
-                RuleTextGates ruleGates = SituationGates.For(new CombatRuleGateInput { Rules = view.Map.Profile.Rules, Bonuses = view.State.Settings.Bonuses, Units = known, HasFortifiedHexes = fortified, HasAirUnits = hasAir, HasNavalUnits = hasNaval, HasMissileUnits = hasMissile, CanBuildNaval = capabilities.CanBuildNaval, CanBuildMissile = capabilities.CanBuildMissile, StandingOrdersIssuable = flags.OrdersEnabled, ProductionEnabled = flags.ProductionEnabled, RangedTargetHint = string.Empty });
+                RuleTextGates ruleGates = SituationGates.For(new CombatRuleGateInput { Rules = view.Map.Profile.Rules, Bonuses = view.State.Settings.Bonuses, Settings = view.State.Settings, Units = known, HasFortifiedHexes = fortified, HasAirUnits = hasAir, HasNavalUnits = hasNaval, HasMissileUnits = hasMissile, CanBuildNaval = capabilities.CanBuildNaval, CanBuildMissile = capabilities.CanBuildMissile, StandingOrdersIssuable = flags.OrdersEnabled, ProductionEnabled = flags.ProductionEnabled, RangedTargetHint = string.Empty });
         ruleGates = ruleGates with
         {
             NavalPlanRouteHint = hasNaval && flags.PlanningEnabled ? ToolPromptLines.NavalPlanRouteLandTargetHint.Trim() : string.Empty,

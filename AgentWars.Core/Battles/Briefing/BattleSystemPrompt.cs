@@ -128,6 +128,7 @@ public static class BattleSystemPrompt
         bool rosterKnown = units.Length > 0;
         return new RuleTextGates(input.Workspace.View.Map.Profile.Rules, view.Context.State.Settings.Bonuses)
         {
+            Settings = view.Context.State.Settings,
             HasAirUnits = hasAir,
             HasNavalUnits = hasNaval,
             HasMissileUnits = hasMissile,

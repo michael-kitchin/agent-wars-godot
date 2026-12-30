@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 using AgentWars.Core.Prompts;
 
 namespace AgentWars.Core.CommanderTools;
@@ -46,10 +47,12 @@ public static class RulesTool
     /// </remarks>
     /// <param name="arguments">The parsed arguments of the call.</param>
     /// <param name="rules">The rules of the loaded map.</param>
-    /// <param name="bonuses">The bonus levels of the match.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="battle">True to answer with the battle form of each rule.</param>
-    public static JsonObject Run(JsonNode? arguments, MapRules rules, MatchBonuses bonuses, bool battle = false)
+    public static JsonObject Run(JsonNode? arguments, MapRules rules, MatchSettings settings, bool battle = false)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        MatchBonuses bonuses = settings.Bonuses;
         GameLog.Debug("Answering a rules call");
         string error = $"Unknown topic. Topics: {string.Join(", ", Topics)}.";
         string? topic = arguments is JsonObject fields && fields["topic"] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
@@ -60,6 +63,7 @@ public static class RulesTool
 
         RuleTextGates gates = new(rules, bonuses with { Weather = bonuses.Weather == BonusLevel.Off ? BonusLevel.Low : bonuses.Weather })
         {
+            Settings = settings,
             HasAirUnits = true,
             HasNavalUnits = true,
             HasMissileUnits = true,
@@ -103,7 +107,7 @@ public static class RulesTool
         "air" => AirRuleText.Build(gates),
         "fortifications" => FortificationRuleText.Build(gates),
         "missiles" => MissileRuleText.Build(gates),
-        "mercenaries" => MercenaryRuleText.Full(),
+        "mercenaries" => MercenaryRuleText.Full(gates.Settings),
         "resolution" => GameRuleText.ResolutionOrder(),
         "combat-stats" => GameRuleText.CombatStatsLine(true),
         _ => null,
@@ -129,7 +133,7 @@ public static class RulesTool
         "air" => BattleRuleText.Air(gates),
         "fortifications" => BattleRuleText.Fortification(true, true),
         "missiles" => BattleRuleText.Missile(gates),
-        "mercenaries" => MercenaryRuleText.Full(),
+        "mercenaries" => MercenaryRuleText.Full(gates.Settings),
         "resolution" => BattleRuleText.ResolutionOrder(),
         "combat-stats" => BattleRuleText.CombatStatsLine(true, []),
         _ => null,

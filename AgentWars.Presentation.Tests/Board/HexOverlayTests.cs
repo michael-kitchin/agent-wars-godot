@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -8,8 +7,10 @@ using AgentWars.Core.State;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
 using AgentWars.Presentation.Tooltips;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Board;
 
@@ -231,7 +232,7 @@ public sealed class HexOverlayTests
         (HexTooltipContext context, MapBoard board) = Open(false);
         HexCell own = OwnCity(context);
         int capacity = context.State.Infrastructure[own].UrbanCells;
-        int cost = AgentWars.Core.Production.BuildRules.ItemCost(context.Map.Profile.Rules, QueueItem.Infantry);
+        int cost = AgentWars.Core.Production.BuildRules.ItemCost(context.Map.Profile.Rules, PlainSettings.Off, QueueItem.Infantry);
         HexTooltipContext queued = context with { State = context.State with { Production = context.State.Production.SetItem(own, new HexProduction([new QueueEntry(QueueItem.Infantry, 2)], 0, null)) } };
         int turns = Math.Max(1, (cost + capacity - 1) / capacity);
         Assert.Equal($"{ProductionLabels.Sign}{capacity} / {turns}t", Overlay(queued, board, InspectionLayers.Default, own)!.Label!.Text);

@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -6,7 +5,9 @@ using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Tests.Board;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Panels;
 
@@ -226,7 +227,7 @@ public sealed class GameMenuAndReadoutTipsTests
         Assert.Equal(view.Own.Units.Length, counts.Total);
         Assert.EndsWith($"Total: {counts.Total}", counts.Text, StringComparison.Ordinal);
         Assert.Equal(counts.Rows.Select(row => row.Count), SideUnitCounts.Of(map, view, new SeatId(1)).Rows.Select(row => row.Count));
-        int[] costs = [.. counts.Rows.Select(row => AgentWars.Core.Production.BuildRules.UnitCost(map.Profile.Rules, row.Type))];
+        int[] costs = [.. counts.Rows.Select(row => AgentWars.Core.Production.BuildRules.UnitCost(map.Profile.Rules, PlainSettings.Off, row.Type))];
         Assert.Equal(costs.Order(), costs);
         Assert.All(counts.Tip.Lines.Take(counts.Rows.Length), (line, index) => Assert.Equal(AgentWars.Presentation.Tooltips.TipIcons.ForType(counts.Rows[index].Type), line[0].Icon));
     }

@@ -26,3 +26,4 @@
 | Review the plan | Agent (sonnet) | The tactical battle estimates and odds stay as they are with step losses on. | They count sub-units, which still fall to one hit, so counting parent hits again would double them. |
 | Implement the plan | User | When the step-loss option is off in the match settings, unit build costs and mercenary hire costs stay exactly as they are today. | User choice |
 | Implement the plan | Agent (sonnet) | The test that pins the members of an enemy unit in a view now expects the steps lost after the flag code, although it is not one of the planned kinds of test edit. | The view must carry an enemy unit's damage, and the member list can only be met by naming the new member. |
+| Implement the plan | User | The test that lists what an enemy unit's view holds may be changed to expect the new lost-steps member, beyond the plan's allowed kinds of test edit. | User choice |

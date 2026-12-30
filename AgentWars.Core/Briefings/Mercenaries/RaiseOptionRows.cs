@@ -60,7 +60,7 @@ public static class RaiseOptionRows
                 continue;
             }
 
-            int used = own.HireOrders.Where(order => order.Kind == HireKind.Raise && order.Cell == cell).Sum(order => BuildRules.UnitCost(map.Profile.Rules, order.Type) * order.Count);
+            int used = own.HireOrders.Where(order => order.Kind == HireKind.Raise && order.Cell == cell).Sum(order => BuildRules.UnitCost(map.Profile.Rules, state.Settings, order.Type) * order.Count);
             int left = Math.Max(0, hire.Capacity - used);
             ImmutableArray<RaiseOption> options = [.. hire.RaiseOptions.Where(option => option.UnitCost <= left)];
             if (!options.IsEmpty)

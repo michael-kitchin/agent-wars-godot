@@ -118,7 +118,7 @@ public static class MercenaryTools
 
         IReadOnlyDictionary<UnitId, string> names = UnitDisplayNames.Lookup(state.Units);
         ImmutableArray<HireOrder> here = [.. own.HireOrders.Where(order => order.Cell == hex)];
-        int used = here.Where(order => order.Kind == HireKind.Raise).Sum(order => BuildRules.UnitCost(map.Profile.Rules, order.Type) * order.Count);
+        int used = here.Where(order => order.Kind == HireKind.Raise).Sum(order => BuildRules.UnitCost(map.Profile.Rules, state.Settings, order.Type) * order.Count);
         int capacityLeft = hire.Capacity - used;
         string? raiseBlocked = hire.RaiseBlocked;
         string? shortage = null;

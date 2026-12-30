@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Prompts;
@@ -26,6 +27,9 @@ public readonly record struct GateUnit(UnitType Type, bool Own);
 /// </remarks>
 public sealed record CombatRuleGateInput
 {
+    /// <summary>The options of the match.</summary>
+    public required MatchSettings Settings { get; init; }
+
     /// <summary>The rules of the loaded map.</summary>
     /// <remarks>
     /// <para>Purpose: Carries the map's ranges and costs into the rule gates, whose rule texts quote them.</para>
@@ -160,6 +164,7 @@ public static class SituationGates
         bool ownAir = input.Units.Any(unit => unit.Own && unit.Type == UnitType.Air);
         return new RuleTextGates(input.Rules, input.Bonuses)
         {
+            Settings = input.Settings,
             HasAirUnits = input.HasAirUnits,
             HasNavalUnits = input.HasNavalUnits,
             HasMissileUnits = input.HasMissileUnits,

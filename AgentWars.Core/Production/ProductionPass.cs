@@ -305,7 +305,7 @@ public static class ProductionPass
             {
                 if (run.Queue.Count == 0)
                 {
-                    if (!Refill(run, available, rules))
+                    if (!Refill(run, available, rules, _state.Settings))
                     {
                         break;
                     }
@@ -332,7 +332,8 @@ public static class ProductionPass
         /// <param name="run">The run of the hex.</param>
         /// <param name="available">What the hex can build.</param>
         /// <param name="rules">The rules of the map.</param>
-        private static bool Refill(HexRun run, ImmutableArray<QueueItem> available, MapRules rules)
+        /// <param name="settings">The options of the match.</param>
+        private static bool Refill(HexRun run, ImmutableArray<QueueItem> available, MapRules rules, MatchSettings settings)
         {
             if (run.Keep is not { } keep)
             {
@@ -345,7 +346,7 @@ public static class ProductionPass
                 return false;
             }
 
-            int cost = BuildRules.ItemCost(rules, keep);
+            int cost = BuildRules.ItemCost(rules, settings, keep);
             int count = cost <= 0 ? 1 : Math.Clamp(run.Points / cost, 1, BuildRules.MaxEntryCount);
             run.Queue.Add(new HexRunEntry(keep, count));
             return true;
@@ -364,7 +365,7 @@ public static class ProductionPass
         private bool SpendFirst(HexRun run, MapRules rules, Dictionary<UnitType, int> simulated)
         {
             HexRunEntry entry = run.Queue[0];
-            int cost = BuildRules.ItemCost(rules, entry.Item);
+            int cost = BuildRules.ItemCost(rules, _state.Settings, entry.Item);
             int built;
             switch (entry.Item)
             {

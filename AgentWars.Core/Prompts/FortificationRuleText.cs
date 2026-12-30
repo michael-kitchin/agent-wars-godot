@@ -48,6 +48,7 @@ public static class FortificationRuleText
     /// <param name="gates">The facts that give the loaded map's costs.</param>
     public static string ProductionPart(RuleTextGates gates)
     {
+        // A fortification keeps the map's unadjusted infantry price on purpose, also with step losses.
         int cost = gates.Rules.InfantryCost;
         GameLog.Trace("Writing the fortification production part, cost {0}", cost);
         return string.Create(CultureInfo.InvariantCulture, $"fortification cost {cost} per city cell (queue unitType \"fortification\", one cell per item)");

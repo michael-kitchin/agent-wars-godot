@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Prompts;
 
@@ -52,6 +53,15 @@ public enum MercenaryRuleLevel
 /// <param name="Bonuses">The bonus levels of the match.</param>
 public sealed record RuleTextGates(MapRules Rules, MatchBonuses Bonuses)
 {
+    /// <summary>The options of the match, which change prices.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the cost and upkeep texts quote what the match charges.</para>
+    /// <para>When to use: By the texts that name a price.</para>
+    /// <para>Expected outcome: The settings of the match that the prompt is for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchSettings Settings { get; init; }
+
     /// <summary>Whether the seat has an air unit.</summary>
     /// <remarks>
     /// <para>Purpose: Air employment and the air-strike wording apply only when a unit could use them.</para>

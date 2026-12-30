@@ -57,7 +57,7 @@ public static class SideTotals
         bool tech = view.Settings.Bonuses.Tech != BonusLevel.Off;
         return view.Own.Units
             .Where(unit => unit.IsMercenary && MercenaryPrices.IsHireable(unit.Id.Type))
-            .Sum(unit => MercenaryPrices.Upkeep(unit.Id.Type, tech && unit.BirthCell is { } cell && TechRules.IsAdvanced(map, cell)));
+            .Sum(unit => MercenaryPrices.Upkeep(view.Settings, unit.Id.Type, tech && unit.BirthCell is { } cell && TechRules.IsAdvanced(map, cell)));
     }
 
     /// <summary>Sums the credits that hire orders hold back.</summary>

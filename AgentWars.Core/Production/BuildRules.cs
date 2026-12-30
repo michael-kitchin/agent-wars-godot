@@ -4,6 +4,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Production;
@@ -35,19 +36,20 @@ public static class BuildRules
     /// </remarks>
     public const int MaxEntryCount = 99;
 
-    /// <summary>The cost of a unit on a map.</summary>
+    /// <summary>The cost of a unit on a map in a match.</summary>
     /// <remarks>
-    /// <para>Purpose: Reads the cost from the rules of the map being played.</para>
+    /// <para>Purpose: Reads the cost from the rules of the map being played and adjusts it for step losses.</para>
     /// <para>When to use: By production and by the hire rules.</para>
     /// <para>Expected outcome: The cost in production points or credits.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a unit type.</para>
     /// </remarks>
     /// <param name="rules">The rules of the map.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="type">The unit type.</param>
-    public static int UnitCost(MapRules rules, UnitType type)
+    public static int UnitCost(MapRules rules, MatchSettings settings, UnitType type)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        return type switch
+        int cost = type switch
         {
             UnitType.Infantry => rules.InfantryCost,
             UnitType.Armor => rules.ArmorCost,
@@ -56,6 +58,7 @@ public static class BuildRules
             UnitType.Missile => rules.MissileCost,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a unit type."),
         };
+        return StrengthPrices.Adjusted(settings, type, cost);
     }
 
     /// <summary>The fewest urban cells that a hex needs to build a unit.</summary>
@@ -83,17 +86,18 @@ public static class BuildRules
 
     /// <summary>The cost of one queue item on a map.</summary>
     /// <remarks>
-    /// <para>Purpose: A fortification and a Credits item each cost as much as infantry on the map being played.</para>
+    /// <para>Purpose: A fortification and a Credits item each cost as much as infantry on the map being played. Step losses do not change their price.</para>
     /// <para>When to use: By the production pass.</para>
     /// <para>Expected outcome: The cost in production points.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a queue item.</para>
     /// </remarks>
     /// <param name="rules">The rules of the map.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="item">The queue item.</param>
-    public static int ItemCost(MapRules rules, QueueItem item)
+    public static int ItemCost(MapRules rules, MatchSettings settings, QueueItem item)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        return UnitTypeOf(item) is { } type ? UnitCost(rules, type) : rules.InfantryCost;
+        return UnitTypeOf(item) is { } type ? UnitCost(rules, settings, type) : rules.InfantryCost;
     }
 
     /// <summary>The credits that one Credits item pays.</summary>

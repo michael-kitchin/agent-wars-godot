@@ -35,11 +35,11 @@ public static class HireFees
         bool techOn = state.Settings.Bonuses.Tech != BonusLevel.Off;
         if (order.Kind == HireKind.Raise)
         {
-            return MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(order.Type, techOn && TechRules.IsAdvanced(map, order.Cell))) * order.Count;
+            return MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(state.Settings, order.Type, techOn && TechRules.IsAdvanced(map, order.Cell))) * order.Count;
         }
 
         MatchUnit? unit = state.Units.FirstOrDefault(candidate => candidate.Id == order.NeutralUnit);
-        return unit is null ? 0 : MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(unit.Type, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
+        return unit is null ? 0 : MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(state.Settings, unit.Type, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
     }
 
     /// <summary>Adds up the upkeep of a seat's mercenaries.</summary>
@@ -59,6 +59,6 @@ public static class HireFees
         GameLog.Trace("Adding up the upkeep of {0}", seat);
         bool techOn = state.Settings.Bonuses.Tech != BonusLevel.Off;
         MatchUnit[] mercenaries = [.. state.Units.Where(unit => unit.IsMercenary && unit.Owner.Seat == seat)];
-        return (mercenaries.Where(unit => MercenaryPrices.IsHireable(unit.Type)).Sum(unit => MercenaryPrices.Upkeep(unit.Type, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell))), mercenaries.Length);
+        return (mercenaries.Where(unit => MercenaryPrices.IsHireable(unit.Type)).Sum(unit => MercenaryPrices.Upkeep(state.Settings, unit.Type, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell))), mercenaries.Length);
     }
 }

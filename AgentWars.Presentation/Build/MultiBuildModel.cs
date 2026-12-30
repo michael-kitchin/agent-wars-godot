@@ -98,8 +98,8 @@ public sealed class MultiBuildModel
         string queue = "(none)";
         if (!template.IsEmpty)
         {
-            int?[] turns = [.. hexes.Select((hex, index) => QueueMath.Turns(rules, [.. template.Where(entry => available[index].Contains(entry.Item))], production[index].StoredPoints, state.Infrastructure.GetValueOrDefault(hex).UrbanCells))];
-            string cost = BuildPopupTexts.Production(QueueMath.TotalCost(rules, template));
+            int?[] turns = [.. hexes.Select((hex, index) => QueueMath.Turns(rules, state.Settings, [.. template.Where(entry => available[index].Contains(entry.Item))], production[index].StoredPoints, state.Infrastructure.GetValueOrDefault(hex).UrbanCells))];
+            string cost = BuildPopupTexts.Production(QueueMath.TotalCost(rules, state.Settings, template));
             if (turns.Any(turn => turn is null))
             {
                 queue = $"{cost} / ? turns";

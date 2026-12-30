@@ -100,7 +100,7 @@ public static class ProductionLabels
             return amount + " / \u221et";
         }
 
-        int deficit = Math.Max(0, BuildRules.ItemCost(context.Map.Profile.Rules, next) - Math.Max(0, production.StoredPoints));
+        int deficit = Math.Max(0, BuildRules.ItemCost(context.Map.Profile.Rules, state.Settings, next) - Math.Max(0, production.StoredPoints));
         int turns = Math.Max(1, (deficit + capacity - 1) / capacity);
         return amount + " / " + turns.ToString("N0", CultureInfo.InvariantCulture) + "t";
     }

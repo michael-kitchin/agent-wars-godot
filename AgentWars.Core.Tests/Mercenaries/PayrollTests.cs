@@ -3,6 +3,7 @@ using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Mercenaries;
@@ -28,9 +29,9 @@ public sealed class PayrollTests
     {
         foreach (UnitType type in new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air })
         {
-            int cost = BuildRules.UnitCost(MapCatalog.Global.Rules, type);
-            Assert.Equal((int)Math.Ceiling(cost / 4.0), MercenaryPrices.Upkeep(type));
-            Assert.Equal((int)Math.Ceiling(cost * 2 / 4.0), MercenaryPrices.Upkeep(type, true));
+            int cost = BuildRules.UnitCost(MapCatalog.Global.Rules, PlainSettings.Off, type);
+            Assert.Equal((int)Math.Ceiling(cost / 4.0), MercenaryPrices.Upkeep(PlainSettings.Off, type, false));
+            Assert.Equal((int)Math.Ceiling(cost * 2 / 4.0), MercenaryPrices.Upkeep(PlainSettings.Off, type, true));
         }
 
         Assert.False(MercenaryPrices.IsHireable(UnitType.Missile));
@@ -60,9 +61,9 @@ public sealed class PayrollTests
     [Fact]
     public void RaiseCapacityIsTwiceTheUrbanCells()
     {
-        Assert.Equal(8, MercenaryPrices.RaiseCapacity(4, false));
-        Assert.Equal(0, MercenaryPrices.RaiseCapacity(4, true));
-        Assert.Equal(0, MercenaryPrices.RaiseCapacity(-2, false));
+        Assert.Equal(8, MercenaryPrices.RaiseCapacity(PlainSettings.Off, 4, false));
+        Assert.Equal(0, MercenaryPrices.RaiseCapacity(PlainSettings.Off, 4, true));
+        Assert.Equal(0, MercenaryPrices.RaiseCapacity(PlainSettings.Off, -2, false));
     }
 
     /// <summary>Enough credits desert nobody.</summary>

@@ -89,7 +89,7 @@ public sealed class UnitBonusTips
         bool advanced = TechRules.IsAdvanced(_map, own.BirthCell);
         var birth = new BirthFacts(own.BirthPlace, own.OriginCode, own.BirthTerrain, WeatherRules.TagsFor(_map, own.BirthCell), bonuses.Tech == BonusLevel.Off ? null : advanced);
         string? mercenary = own.IsMercenary && MercenaryPrices.IsHireable(unit.Type)
-            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
+            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(_view.Settings, unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
         return (new UnitIdentity(UnitLabels.Of(unit), formed, mercenary), birth);
@@ -126,7 +126,7 @@ public sealed class UnitBonusTips
     {
         if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _own.ContainsKey(record.Unit))
         {
-            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(record.Unit.Type, tech && record.Advanced)}/turn");
+            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(_view.Settings, record.Unit.Type, tech && record.Advanced)}/turn");
         }
 
         if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _view.OtherUnits.FirstOrDefault(other => other.Id == record.Unit) is { } seen && seen.Owner != Owner.Neutral)

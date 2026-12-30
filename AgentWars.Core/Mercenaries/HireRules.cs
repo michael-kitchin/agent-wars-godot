@@ -44,7 +44,7 @@ public static class HireRules
 
         HexInfrastructure infra = state.Infrastructure.GetValueOrDefault(hex);
         bool border = strategic.Role == HexRole.NeutralBorder;
-        int capacity = MercenaryPrices.RaiseCapacity(infra.UrbanCells, border);
+        int capacity = MercenaryPrices.RaiseCapacity(state.Settings, infra.UrbanCells, border);
         string? blocked = BlockedReason(state, seat, hex, view);
         if (blocked is not null)
         {
@@ -59,8 +59,8 @@ public static class HireRules
             .. BuildRules.AvailableItems(map, state, hex)
                 .Select(BuildRules.UnitTypeOf)
                 .OfType<UnitType>()
-                .Where(type => MercenaryPrices.IsHireable(type) && BuildRules.UnitCost(rules, type) <= capacity)
-                .Select(type => new RaiseOption(type, BuildRules.UnitCost(rules, type), MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(type, hexAdvanced)), MercenaryPrices.Upkeep(type, hexAdvanced))),
+                .Where(type => MercenaryPrices.IsHireable(type) && BuildRules.UnitCost(rules, state.Settings, type) <= capacity)
+                .Select(type => new RaiseOption(type, BuildRules.UnitCost(rules, state.Settings, type), MercenaryPrices.Fee(HireKind.Raise, MercenaryPrices.Upkeep(state.Settings, type, hexAdvanced)), MercenaryPrices.Upkeep(state.Settings, type, hexAdvanced))),
         ];
         IEnumerable<MatchUnit> here = (view?.Units ?? state.Units).Where(unit => unit.Cell == hex);
         int fortified = view is null || view.KnowsFortifications(hex) ? Fortifications.FortifiedCount(state, hex) : 0;
@@ -72,7 +72,7 @@ public static class HireRules
         ImmutableArray<RehireCandidate> rehires = fortifiedByOther
             ? []
             : [.. here.Where(unit => unit.Owner == Owner.Neutral && MercenaryPrices.IsHireable(unit.Type) && (view is not null || !IsLoadedOrCargo(state, unit)))
-                .Select(unit => RehireOf(unit, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)))];
+                .Select(unit => RehireOf(state.Settings, unit, techOn && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)))];
         return new HexHire(null, raiseBlocked, capacity, raiseBlocked is null ? options : [], rehires);
     }
 
@@ -94,10 +94,11 @@ public static class HireRules
     /// <para>Expected outcome: The candidate with its fee and upkeep.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="unit">The Neutral unit.</param>
     /// <param name="advanced">Whether its birth hex is advanced and the tech bonus is on.</param>
-    private static RehireCandidate RehireOf(MatchUnit unit, bool advanced) =>
-        new(unit.Id, unit.Type, MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(unit.Type, advanced)), MercenaryPrices.Upkeep(unit.Type, advanced));
+    private static RehireCandidate RehireOf(MatchSettings settings, MatchUnit unit, bool advanced) =>
+        new(unit.Id, unit.Type, MercenaryPrices.Fee(HireKind.Rehire, MercenaryPrices.Upkeep(settings, unit.Type, advanced)), MercenaryPrices.Upkeep(settings, unit.Type, advanced));
 
     /// <summary>Tells whether a seat has explored a hex or has it in its home.</summary>
     /// <remarks>

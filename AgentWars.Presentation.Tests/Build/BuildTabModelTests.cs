@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
@@ -11,8 +10,10 @@ using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Tests.Board;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
 using AgentWars.Presentation.Tooltips;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Build;
 
@@ -152,7 +153,7 @@ public sealed class BuildTabModelTests
     {
         (GameMap map, MatchView view, HexTooltipContext context) = Start();
         HexCell cell = BuildTabModel.Create(context, view, new HashSet<HexCell>()).Rows[0].Cell;
-        int cost = BuildRules.ItemCost(map.Profile.Rules, QueueItem.Infantry);
+        int cost = BuildRules.ItemCost(map.Profile.Rules, PlainSettings.Off, QueueItem.Infantry);
         BuildTabModel half = BuildTabModel.Create(Over(context, WithQueue(context.State, cell, cost / 2, new QueueEntry(QueueItem.Infantry, 1))), view, new HashSet<HexCell>());
         Assert.Equal((double)(cost / 2) / cost, half.Rows.Single(row => row.Cell == cell).Progress, 6);
         BuildTabModel over = BuildTabModel.Create(Over(context, WithQueue(context.State, cell, cost * 3, new QueueEntry(QueueItem.Infantry, 1))), view, new HashSet<HexCell>());

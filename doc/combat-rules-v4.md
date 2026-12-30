@@ -274,6 +274,18 @@ Attack and defense are hit numbers on a d20: 3 hits 15% of the time, 7 hits 35%,
 
   Examples: a hex with 5 urban hexes produces one infantry (cost 20) every 4 turns. A hex with 10 urban hexes and a seaport queues a naval unit (cost 100): it spawns on turn 10 when accumulated production first reaches 100. A seaport hex with only land around it (no water or coast in the hex or its neighbors) cannot build naval units or raise naval mercenaries. A naval item already queued there is still built, and Keep building does not refill naval there (`hasSeaAccess` in `src/shared/seaAccess.ts`).
 
+  With the **step losses** option on (`MatchSettings.StepLosses`, a rule of the port that the reference does not have), a unit costs more. Its build cost is the cost in the map's rules times a percent, rounded half up with integer math, `(cost * percent + 50) / 100`. `StrengthPrices` in `AgentWars.Core/Strength/` is the one source of the percents, and `BuildRules.UnitCost` applies them.
+
+  | Unit type | Percent | Global map, off to on |
+  |-----------|---------|-----------------------|
+  | Infantry | 150 | 20 to 30 |
+  | Armor | 200 | 40 to 80 |
+  | Naval | 150 | 100 to 150 |
+  | Air | 150 | 60 to 90 |
+  | Missile | 100 | 200 (unchanged) |
+
+  A fortification item and a credits item keep costing the map's unadjusted infantry cost, and the credits one credits item adds do not change. Urban minimums, the advanced threshold and unit caps do not change either. With the option off, every price is the one in the roster.
+
   The costs and urban minimums in the roster are the global map. `unitCostFor` and `buildMinimumUrbanCells` in `src/shared/gameRules.ts` read the active map. Infantry's urban minimum stays 1. On a regional map the costs, minimums, and strike size come from that map's manifest, and [region-vs-region.md](region-vs-region.md) (Costs and Limits) lists them.
 
   A fortification is a queue item, not a unit (`FORTIFICATION_QUEUE_ITEM`, `'fortification'`, in `src/shared/fortificationRules.ts`). It is not in `ALL_BUILD_UNIT_TYPES` and has no deployment cap. One item fortifies one intact city cell (`is_urban = 1` and `is_rubble = 0` and not already fortified). An airport-only or seaport-only cell cannot be fortified.
@@ -300,11 +312,11 @@ Each seat has one treasury (`res_s_treasury`), starting at 0. It is never negati
 
 Credits hire mercenaries. A mercenary is a seat-owned unit with `is_mercenary` set. Neutral is never a mercenary, and a missile is never one. Anyone who can see the unit can see the flag. The token draws `CREDITS_SYMBOL` (`MERCENARY_BADGE_TEXT`) at the token center. Birth-hex control does not change because a mercenary was raised there.
 
-Fees and upkeep come from `mercenaryReferenceCost` on `GLOBAL_GAME_MAP`, then `mercenaryUpkeepFor`: `ceil(reference × mercenaryTechMultiplier ÷ MERCENARY_UPKEEP_DIVISOR)`. The divisor is 4. The multiplier is `MERCENARY_ADVANCED_TECH_MULTIPLIER` (2) only when the tech bonus is on and the birth hex is advanced; otherwise it is 1. The same numbers apply on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30) credits per turn. A raise fee is one turn of that upkeep. A rehire fee is `MERCENARY_REHIRE_FEE_MULTIPLIER` (2) times upkeep. The fee is that unit's upkeep for the turn it is hired, so it pays no second upkeep the same turn.
+Fees and upkeep come from `mercenaryReferenceCost` on `GLOBAL_GAME_MAP`, then `mercenaryUpkeepFor`: `ceil(reference × mercenaryTechMultiplier ÷ MERCENARY_UPKEEP_DIVISOR)`. The divisor is 4. The multiplier is `MERCENARY_ADVANCED_TECH_MULTIPLIER` (2) only when the tech bonus is on and the birth hex is advanced; otherwise it is 1. The same numbers apply on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30) credits per turn. With step losses on, upkeep keeps the same formula and reads the adjusted global cost (§2), so it is infantry 8 (Advanced 15), armor 20 (40), naval 38 (75) and air 23 (45). The advanced cost is doubled before the quarter is rounded up. A raise fee is one turn of that upkeep. A rehire fee is `MERCENARY_REHIRE_FEE_MULTIPLIER` (2) times upkeep. The fee is that unit's upkeep for the turn it is hired, so it pays no second upkeep the same turn.
 
 A raise or a rehire is placed during planning and reserves its fee from the treasury. Removing the order refunds that fee. An order the end of the turn cannot fill refunds the reserved amount for the count that did not fill. An order stored with no reserved credits is still charged only for what fills. The human cannot place one during a tactical battle.
 
-A raise is allowed on an explored hex that is not another active seat's home, that holds no unit of another owner (Neutral included), and that is not fortified by anyone else. Capacity is production points, twice the hex's city cells (`MERCENARY_RAISE_CAPACITY_MULTIPLIER`), measured against the active map's `unitCostFor`. A raise whose production cost is above the capacity still left, or whose fee is above the balance, is refused (`hireShortageLabel`) and the treasury is unchanged.
+A raise is allowed on an explored hex that is not another active seat's home, that holds no unit of another owner (Neutral included), and that is not fortified by anyone else. Capacity is production points, twice the hex's city cells (`MERCENARY_RAISE_CAPACITY_MULTIPLIER`), measured against the active map's `unitCostFor`. With step losses on, capacity is three times the city cells, so that a hex can raise as many of the dearer units (`StrengthPrices.RaiseCapacityMultiplier`). A raise whose production cost is above the capacity still left, or whose fee is above the balance, is refused (`hireShortageLabel`) and the treasury is unchanged.
 
 A rehire names a Neutral unit the seat can see that is hireable, not embarked, not loaded, and not standing in a hex another owner has fortified. The seat judges occupancy on what it sees when it places the order, and the engine judges the true board when the turn ends.
 

@@ -1,7 +1,10 @@
 using System.Globalization;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
+using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Text;
 using AgentWars.Core.Units;
@@ -96,8 +99,9 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: The infantry cost of the loaded map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="gates">The facts that give the loaded map's costs.</param>
-    private static int CreditsItemCost(RuleTextGates gates) => gates.Rules.InfantryCost;
+    /// <param name="rules">The rules of the loaded map.</param>
+    // A credits item keeps the map's unadjusted infantry price on purpose, also with step losses.
+    private static int CreditsItemCost(MapRules rules) => rules.InfantryCost;
 
     /// <summary>Lists the upkeep of each hireable type.</summary>
     /// <remarks>
@@ -106,10 +110,10 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: Text such as <c>infantry 1 (Advanced 1), armor 2 (4), naval 4 (8), air 8 (16)</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static string UpkeepList() => string.Join(", ", new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air }.Select(type =>
+    private static string UpkeepList(MatchSettings settings) => string.Join(", ", new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air }.Select(type =>
     {
-        int basic = MercenaryPrices.Upkeep(type);
-        int advanced = MercenaryPrices.Upkeep(type, true);
+        int basic = MercenaryPrices.Upkeep(settings, type, false);
+        int advanced = MercenaryPrices.Upkeep(settings, type, true);
         string name = StoredText.Of(type);
         return type == UnitType.Infantry ? $"{name} {basic} (Advanced {advanced})" : $"{name} {basic} ({advanced})";
     }));
@@ -125,7 +129,7 @@ public static class MercenaryRuleText
     public static string CreditsProductionPart(RuleTextGates gates)
     {
         GameLog.Trace("Writing the credits production part");
-        return string.Create(CultureInfo.InvariantCulture, $"a credits item costs {CreditsItemCost(gates)} production points and adds {BuildRules.CreditsPerItem} credits to your treasury (queue unitType \"credits\")");
+        return string.Create(CultureInfo.InvariantCulture, $"a credits item costs {CreditsItemCost(gates.Rules)} production points and adds {BuildRules.CreditsPerItem} credits to your treasury (queue unitType \"credits\")");
     }
 
     /// <summary>Writes the advice on how many credits to queue.</summary>
@@ -136,9 +140,20 @@ public static class MercenaryRuleText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="gates">The facts that give the loaded map's costs.</param>
-    public static string CreditsCountGuidance(RuleTextGates gates)
+    public static string CreditsCountGuidance(RuleTextGates gates) => CreditsCountGuidance(gates.Rules);
+
+    /// <summary>Teaches a seat what a credits row adds, from a map's rules alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: A credits item keeps the map's unadjusted infantry price on purpose, so no match option changes this text.</para>
+    /// <para>When to use: By the coaching text, which holds no match settings.</para>
+    /// <para>Expected outcome: One paragraph.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="rules">The rules of the loaded map.</param>
+    public static string CreditsCountGuidance(MapRules rules)
     {
-        int cost = CreditsItemCost(gates);
+        ArgumentNullException.ThrowIfNull(rules);
+        int cost = CreditsItemCost(rules);
         GameLog.Trace("Writing the credits count guidance, cost {0}", cost);
         return string.Create(CultureInfo.InvariantCulture, $"A credits row adds {BuildRules.CreditsPerItem} credits for each {cost} production points it spends, and it stops when its count runs out. For steady income, give it a larger count, unless the {SectionHeadings.Mercenaries} section says your credits are more than you need. A city makes one production point per city cell each turn, so a count of 10 in a city with {cost} city cells lasts about 10 turns.");
     }
@@ -164,14 +179,15 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: Five paragraphs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static string Full()
+    public static string Full(MatchSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         GameLog.Trace("Writing the full mercenary rules");
         return string.Join(
             "\n\n",
-            "Credits hire mercenaries. Raise new units in an explored cell outside other sides' home regions that holds no units but yours and no fortifications but yours, up to twice the cell's production in unit cost each turn, or rehire a Neutral unit you can see.",
+            $"Credits hire mercenaries. Raise new units in an explored cell outside other sides' home regions that holds no units but yours and no fortifications but yours, up to {(StrengthPrices.RaiseCapacityMultiplier(settings) == 2 ? "twice" : "three times")} the cell's production in unit cost each turn, or rehire a Neutral unit you can see.",
             "Hired units arrive at the end of the turn and take orders the next turn. A raise costs one turn of upkeep and a rehire costs two. That fee is taken when the order is placed, returned when the order is removed, and returned for any count the end of the turn does not fill.",
-            $"After that each mercenary costs its upkeep every turn: {UpkeepList()} credits per turn. The Advanced figure applies when tech bonuses are on. Credits produced this turn arrive before upkeep is paid. If your treasury cannot pay, random mercenaries desert to Neutral. A rehired unit that shares its cell with other sides' units, Neutral included, fights them at the next resolution, and so does a deserter that shares a cell with your units. Mercenaries do not count toward unit caps.",
+            $"After that each mercenary costs its upkeep every turn: {UpkeepList(settings)} credits per turn. The Advanced figure applies when tech bonuses are on. Credits produced this turn arrive before upkeep is paid. If your treasury cannot pay, random mercenaries desert to Neutral. A rehired unit that shares its cell with other sides' units, Neutral included, fights them at the next resolution, and so does a deserter that shares a cell with your units. Mercenaries do not count toward unit caps.",
             "To fire a mercenary, add a dismiss_mercenary row to productionOrders. It turns Neutral at once, in its cell, with a defend order. Its upkeep stops, and any order you gave it this turn is dropped. You cannot fire a mercenary aboard a ship, or a ship with units aboard. While you can see a fired unit, you can rehire it for two turns of its upkeep.",
             "A fired unit left alone in a cell takes the cell for Neutral at the end of the turn unless the cell is fortified. One that shares a cell with your units fights them at the next resolution. Neutral-held home hexes count toward your knockout, and a city Neutral takes no longer counts as yours. A fire that would knock you out is refused. When a Firing Risk table appears under Mercenaries in your briefing, it names the home hexes where firing is dangerous.");
     }
@@ -183,10 +199,11 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: One paragraph.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static string UpkeepOnly()
+    public static string UpkeepOnly(MatchSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         GameLog.Trace("Writing the mercenary upkeep rule");
-        return $"Your mercenaries cost upkeep every turn: {UpkeepList()} credits per turn. The Advanced figure applies when tech bonuses are on. Credits produced this turn arrive before upkeep is paid. If your treasury cannot pay, random mercenaries desert to Neutral. A deserter that shares a cell with your units fights them at the next resolution.";
+        return $"Your mercenaries cost upkeep every turn: {UpkeepList(settings)} credits per turn. The Advanced figure applies when tech bonuses are on. Credits produced this turn arrive before upkeep is paid. If your treasury cannot pay, random mercenaries desert to Neutral. A deserter that shares a cell with your units fights them at the next resolution.";
     }
 
     /// <summary>Writes the line about the treasury and its upkeep.</summary>
