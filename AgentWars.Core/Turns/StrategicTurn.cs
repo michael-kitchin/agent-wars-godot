@@ -236,7 +236,8 @@ public static class StrategicTurn
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
         InvalidAirBase.Remove(ledger);
-        RepairResult repairs = UnitRepair.Run(map, ledger.State);
+        AttritionResult weathered = WeatherAttrition.Run(map, ledger.State, resolving.TurnNumber, random);
+        RepairResult repairs = UnitRepair.Run(map, weathered.State);
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, repairs.State, random, repairs.Spent);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);

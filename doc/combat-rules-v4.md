@@ -495,7 +495,7 @@ Using the **post-movement** positions:
 
 This order ensures: cargo is aboard before shooting; missile launches resolve first, then air strikes; ranged attacks resolve when targets are still where the player aimed; movement is applied only after ranged resolution; ferry validation uses post-movement ground truth. Casualties are applied immediately after each engagement.
 
-With step losses on, the end of the turn adds repair after control changes and the check of air bases, and before production (§2.2).
+With step losses on, the end of the turn adds weather attrition (§4.9) and then repair after control changes and the check of air bases, and before production (§2.2).
 
 Within each phase, process engagements in a **deterministic order** (attacker/defender hex H3 index ascending). With a single game seed, replay is deterministic. The head-on contact roll (§4.3) has its own seed and draws nothing from the combat RNG, so it never changes a combat die.
 
@@ -569,6 +569,25 @@ Penalties apply only to units that lack the tag. They never raise a printed stat
 - **Unchanged:** defense, melee dice, casualty order, and tactical ferry. A strategic ferry into snow is 2 hexes instead of 4 when the unit lacks the snow tag, at either level.
 
 `estimate_combat` uses the same attack thresholds. The turn line names the date whether or not this bonus is on. With the bonus on, the combat paragraph states the penalties for the chosen level.
+
+#### Weather attrition (step losses)
+
+This is a rule of the port; the reference has none. At the end of a turn, after control changes and before repair, when step losses are on and the weather bonus is Default or High, the weather of the turn being resolved can cost a unit a step (`AttritionRules` and `WeatherAttrition` in `AgentWars.Core/Strength/`). A unit rolls one d20 when all of these hold:
+
+- It is infantry or armor, and its owner is a seat. Neutral never rolls.
+- It is not carried by another unit.
+- It has more than one hit left, so weather never destroys a unit.
+- The weather in its hex is rain, snow or heat, and it has no birth tag for that weather.
+- It is not sheltered. A unit is sheltered when its owner controls the hex and the hex has at least as many intact city cells as the map's naval build minimum (`MapRules.NavalMinUrbanCells`, 10 on the global map).
+
+It loses one step when the face is at or below the threshold:
+
+| Weather Bonus | Global Map (a Turn Is a Month) | Regional Map (a Turn Is a Week) |
+| --- | --- | --- |
+| Default | 10 | 2 |
+| High | 20 | 5 |
+
+Units roll in order of unit ID as ordinal text, from a random sequence of their own that is opened only when a unit is exposed, so attrition never moves a combat die. A host can change the weather bonus during a match, and attrition reads the level in force when the turn resolves.
 
 #### Tech bonus (optional)
 
@@ -702,8 +721,8 @@ Before positions are read, `prepareNeutralTransportsForTurn` (the port's `Neutra
 11. Post-melee air unit check: if an airport hex is no longer owned by the
     air unit's player, the based air unit is destroyed, and infantry
     aboard it is destroyed with it.
-11a. Step losses on: control is resolved first, then repair in cities
-    (§2.2), before production.
+11a. Step losses on: control is resolved first, then weather attrition
+    (§4.9) and repair in cities (§2.2), before production.
 12. Production, then mercenary payroll and hires (§2.1), then the game-over
     check and knockouts, then clear pending orders, advance the turn, refresh
     fog, and set phase back to planning (strategic only). Production spends a

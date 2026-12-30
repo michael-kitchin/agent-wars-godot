@@ -80,4 +80,13 @@ public enum RandomPurpose
     /// <para>Exceptions: None.</para>
     /// </remarks>
     AgreementLimits,
+
+    /// <summary>The rolls of weather attrition.</summary>
+    /// <remarks>
+    /// <para>Purpose: Marks the generator that decides which units the weather wears down, apart from the combat dice.</para>
+    /// <para>When to use: At the end of a turn with step losses on and a unit exposed to the weather.</para>
+    /// <para>Expected outcome: A seeded stream, one for each turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    WeatherAttrition,
 }

@@ -679,6 +679,8 @@ The rest of this section is the rules. A unit gets up to two weather tags, for c
 
 Open ground is plains, desert, wetlands, arctic, or coastal. A slowed unit moves 1 hex on the strategic map. In a battle its budget is 2 points at Default or 1 at High, and no higher than the budget for the cell it starts on. An air unit pays its penalty once, when its base or its target has weather it isn't tagged for. Air ferry hops into snow are 2 hexes for an untagged unit.
 
+With **Step losses** on, weather also wears units down. At the end of a turn, infantry and armor without the matching tag that sit in rain, snow or heat roll a die, and may lose one step. The odds are 50% at Default and 100% at High on the global map, and 10% and 25% on a regional map, where a turn is a week. A unit with one hit left, a unit aboard a carrier, a Neutral unit, and a unit in a city its side controls that is big enough to build ships never roll. Weather never destroys a unit.
+
 The full bonus rules are in [combat-rules-v4.md](combat-rules-v4.md) §4.9.
 
 ## Battle Terrain and Roads

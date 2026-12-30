@@ -59,7 +59,7 @@ public sealed record RandomDrawLog(ImmutableArray<RandomSequence> Streams, Immut
     /// <para>Expected outcome: The stream.</para>
     /// </remarks>
     /// <param name="element">The stream object.</param>
-    /// <exception cref="FormatException">The purpose is not one of the eight known ones.</exception>
+    /// <exception cref="FormatException">The purpose is not one of the nine known ones.</exception>
     private static RandomSequence ReadStream(JsonElement element)
     {
         string name = element.GetProperty("purpose").GetString() ?? string.Empty;
