@@ -90,10 +90,10 @@ public sealed class FortificationCombatTests
         ledger.State = ledger.State with { FortifiedCells = ledger.State.FortifiedCells.SetItem(hex, [.. ledger.State.FortifiedCells[hex].Take(1)]) };
         (OrderFixture one, MatchUnit first) = fixture.WithOwn(hex, UnitType.Infantry, 71);
         (OrderFixture two, MatchUnit second) = one.WithOwn(hex, UnitType.Infantry, 72);
-        ImmutableArray<MatchUnit> removed = FortificationCombat.TakeHits(ledger, [first, second], 3);
+        ImmutableArray<MatchUnit> removed = FortificationCombat.TakeHits(ledger, [first, second], 3, new HitSource(hex, LossCause.Melee, null));
         Assert.Equal([first.Id, second.Id], removed.Select(unit => unit.Id));
         Assert.Equal(1, source.Draws);
-        Assert.Empty(FortificationCombat.TakeHits(ledger, [], 5));
+        Assert.Empty(FortificationCombat.TakeHits(ledger, [], 5, new HitSource(hex, LossCause.Melee, null)));
         Assert.Equal(1, source.Draws);
     }
 

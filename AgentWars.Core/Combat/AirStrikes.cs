@@ -100,10 +100,10 @@ internal static class AirStrikes
         List<MatchUnit> victims = [.. enemies.Where(unit => !Cargo.RidesInAir(state, unit))];
         if (hit && victims.Count > 0)
         {
-            MatchUnit victim = victims.OrderBy(unit => unit, Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type))).First();
+            MatchUnit victim = CombatHits.NextVictim(ledger, victims)!;
             if (!FortificationCombat.AbsorbHit(ledger, target, victim.Owner))
             {
-                CombatLosses.RemoveKeepingCargo(ledger, victim, target, LossCause.AirStrike, striker.Owner);
+                CombatHits.Apply(ledger, victim, new HitSource(target, LossCause.AirStrike, striker.Owner));
             }
         }
 

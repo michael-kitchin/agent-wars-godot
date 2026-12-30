@@ -102,17 +102,8 @@ internal static class Melee
             && DieRolling.Roll(ledger, ledger.MeleeDice, new RollSource(DieRollKind.Melee, unit.Owner, unit.Type, cell), RollNumbers.MeleeAttack(ledger, unit)));
         int defenseHits = defenders.Count(unit => CombatValues.RollsInCombat(unit.Type)
             && DieRolling.Roll(ledger, ledger.MeleeDice, new RollSource(DieRollKind.MeleeDefense, unit.Owner, unit.Type, cell), RollNumbers.MeleeDefense(ledger, unit)));
-        ImmutableArray<MatchUnit> defenderLosses = FortificationCombat.TakeHits(ledger, [.. defenders.OrderBy(unit => unit, RangedFire.CasualtyComparer)], attackHits);
-        ImmutableArray<MatchUnit> attackerLosses = FortificationCombat.TakeHits(ledger, [.. attackers.OrderBy(unit => unit, RangedFire.CasualtyComparer)], defenseHits);
-        foreach (MatchUnit lost in defenderLosses)
-        {
-            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, attackers[0].Owner, [.. attackers.Select(unit => unit.Id)]);
-        }
-
-        foreach (MatchUnit lost in attackerLosses)
-        {
-            CombatLosses.RemoveKeepingCargo(ledger, lost, cell, LossCause.Melee, defenders[0].Owner, [.. defenders.Select(unit => unit.Id)]);
-        }
+        FortificationCombat.TakeHits(ledger, [.. defenders.OrderBy(unit => unit, RangedFire.CasualtyComparer)], attackHits, new HitSource(cell, LossCause.Melee, attackers[0].Owner, [.. attackers.Select(unit => unit.Id)]));
+        FortificationCombat.TakeHits(ledger, [.. attackers.OrderBy(unit => unit, RangedFire.CasualtyComparer)], defenseHits, new HitSource(cell, LossCause.Melee, defenders[0].Owner, [.. defenders.Select(unit => unit.Id)]));
     }
 
     /// <summary>Resolves a hex with three or more owners.</summary>
@@ -140,7 +131,6 @@ internal static class Melee
         }
 
         Dictionary<Owner, List<MatchUnit>> remaining = sides.ToDictionary(side => side, side => (List<MatchUnit>)[.. here.Where(unit => unit.Owner == side).OrderBy(unit => unit, RangedFire.CasualtyComparer)]);
-        List<(MatchUnit Victim, Owner By)> removals = [];
         foreach (Owner side in sides)
         {
             int left = hits[side];
@@ -167,21 +157,18 @@ internal static class Melee
                     draw -= count;
                 }
 
-                MatchUnit victim = remaining[chosen][0];
+                MatchUnit victim = CombatHits.NextVictim(ledger, remaining[chosen])!;
                 left--;
                 if (FortificationCombat.AbsorbHit(ledger, victim.Cell, victim.Owner))
                 {
                     continue;
                 }
 
-                remaining[chosen].RemoveAt(0);
-                removals.Add((victim, side));
+                if (CombatHits.Apply(ledger, victim, new HitSource(cell, LossCause.Melee, side, [.. here.Where(unit => unit.Owner == side).Select(unit => unit.Id)])))
+                {
+                    remaining[chosen].Remove(victim);
+                }
             }
-        }
-
-        foreach ((MatchUnit victim, Owner by) in removals)
-        {
-            CombatLosses.RemoveKeepingCargo(ledger, victim, cell, LossCause.Melee, by, [.. here.Where(unit => unit.Owner == by).Select(unit => unit.Id)]);
         }
     }
 }

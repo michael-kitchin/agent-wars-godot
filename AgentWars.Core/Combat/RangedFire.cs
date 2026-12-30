@@ -124,15 +124,14 @@ internal static class RangedFire
         }
 
         List<MatchUnit> ordered = [.. defenders.OrderBy(unit => unit, CasualtyComparer)];
-        foreach (MatchUnit lost in FortificationCombat.TakeHits(ledger, ordered, attackerHits))
+        foreach (MatchUnit lost in FortificationCombat.TakeHits(ledger, ordered, attackerHits, new HitSource(target, LossCause.RangedAttack, owner, [.. attackers.Select(unit => unit.Id)])))
         {
             removed.Add(lost.Id);
-            CombatLosses.RemoveKeepingCargo(ledger, lost, lost.Cell, LossCause.RangedAttack, owner, [.. attackers.Select(unit => unit.Id)]);
         }
 
         foreach (Owner shooter in returnHits)
         {
-            MatchUnit? best = NextReturnVictim(attackers, removed);
+            MatchUnit? best = NextReturnVictim(ledger, attackers, removed);
             if (best is null)
             {
                 break;
@@ -143,8 +142,10 @@ internal static class RangedFire
                 continue;
             }
 
-            removed.Add(best.Id);
-            CombatLosses.RemoveKeepingCargo(ledger, best, best.Cell, LossCause.ReturnFire, shooter, [.. defenders.Select(unit => unit.Id)]);
+            if (CombatHits.Apply(ledger, best, new HitSource(best.Cell, LossCause.ReturnFire, shooter, [.. defenders.Select(unit => unit.Id)])))
+            {
+                removed.Add(best.Id);
+            }
         }
     }
 
@@ -231,14 +232,15 @@ internal static class RangedFire
 
     /// <summary>Picks the attacker that the next return hit falls on.</summary>
     /// <remarks>
-    /// <para>Purpose: The hit goes to the hex with the most attackers still alive, a tie to the lowest hex, and there to the first in casualty order.</para>
+    /// <para>Purpose: The hit goes to the hex with the most attackers still alive, a tie to the lowest hex, and there to the unit <see cref="CombatHits.NextVictim"/> picks.</para>
     /// <para>When to use: For each return hit.</para>
     /// <para>Expected outcome: The unit, or null when no attacker is left.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="ledger">The turn's ledger.</param>
     /// <param name="attackers">The attackers.</param>
     /// <param name="removed">The units lost so far.</param>
-    private static MatchUnit? NextReturnVictim(List<MatchUnit> attackers, HashSet<UnitId> removed)
+    private static MatchUnit? NextReturnVictim(CombatLedger ledger, List<MatchUnit> attackers, HashSet<UnitId> removed)
     {
         IGrouping<HexCell, MatchUnit>? best = attackers
             .Where(unit => !removed.Contains(unit.Id))
@@ -246,7 +248,7 @@ internal static class RangedFire
             .OrderByDescending(group => group.Count())
             .ThenBy(group => group.Key)
             .FirstOrDefault();
-        return best?.OrderBy(unit => unit, CasualtyComparer).First();
+        return best is null ? null : CombatHits.NextVictim(ledger, [.. best]);
     }
 
     /// <summary>Orders units the way casualties fall.</summary>

@@ -83,6 +83,15 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// </remarks>
     public List<UnitLoss> Losses { get; } = [];
 
+    /// <summary>Hits that cost a unit a step without destroying it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The turn report names damaged units.</para>
+    /// <para>When to use: Written by <see cref="CombatHits"/>.</para>
+    /// <para>Expected outcome: One row for each such hit, in the order of resolution. Empty without step losses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<UnitDamage> Damage { get; } = [];
+
     /// <summary>The infrastructure destroyed so far.</summary>
     /// <remarks>
     /// <para>Purpose: Reports read it.</para>
