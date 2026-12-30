@@ -140,6 +140,16 @@ public static class MapDrawOrder
     public static bool LiesOverTerritoryBorders(GroundLineKind kind) =>
         kind is GroundLineKind.NationalBorder or GroundLineKind.DisputedNationalBorder;
 
+    /// <summary>Tells whether a kind of ground line lies beneath the city blocks and rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's choice: roads and railways never cross the foot of a block, as the streets do not. Borders say where a side's land ends, so they stay over the blocks.</para>
+    /// <para>When to use: When a line material is made, to pick its shader.</para>
+    /// <para>Expected outcome: True for roads and railways.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static bool LiesUnderBlocks(GroundLineKind kind) => kind is GroundLineKind.Road or GroundLineKind.Railway;
+
     /// <summary>Gives every priority from the lowest to the highest.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test check that the order rises strictly.</para>

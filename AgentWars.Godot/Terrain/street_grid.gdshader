@@ -4,8 +4,8 @@
 // What to expect: the C# side gives each corner its place on the ground (VERTEX.xz), its grid coordinates (UV, where
 // 1 is one line spacing and a whole number lies on a line) and its height above the ground (UV2.x). The lines are
 // antialiased, never thinner than a pixel while they show, and fade out as the line spacing on screen gets small.
-// The tint stays at every distance. Water and the hex marks are taken out of both, and so is every pixel that a model
-// with sides has marked in the stencil buffer (hint_lined.gdshader), so the streets always run beneath the blocks and
+// The tint stays at every distance. Water and the hex marks are taken out of both, and so is every pixel that a block or a
+// heap has marked in the stencil buffer (hint_city.gdshader), so the streets always run beneath the blocks and
 // rubble. The depth lift alone would draw them over the lower part of a block, which is narrower than the lift.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;

@@ -5,21 +5,24 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Makes the material of each kind of ground line.</summary>
 /// <remarks>
-/// <para>Purpose: Every kind draws with the same shader and its own style and draw order. The material starts as a copy of the terrain's own numbers and textures, so the line reads the same ground, hex marks and relief as the terrain does.</para>
+/// <para>Purpose: Every kind draws with the same shader body and its own style and draw order, and roads and railways add a stencil test that leaves them beneath the city blocks (<see cref="MapDrawOrder.LiesUnderBlocks"/>). The material starts as a copy of the terrain's own numbers and textures, so the line reads the same ground, hex marks and relief as the terrain does.</para>
 /// <para>When to use: Once for each kind that a line layer draws, after the terrain's textures are set.</para>
 /// <para>Expected outcome: A material that follows the terrain's shared numbers through <see cref="TerrainView.RegisterLineMaterial"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal static class GroundLineMaterials
 {
-    /// <summary>The path of the line shader.</summary>
+    /// <summary>The path of the border shader.</summary>
     /// <remarks>
-    /// <para>Purpose: One shader serves every kind.</para>
+    /// <para>Purpose: The lines that blocks do not hide.</para>
     /// <para>When to use: By <see cref="Create"/>.</para>
     /// <para>Expected outcome: A path under <c>res://Terrain</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const string ShaderPath = "res://Terrain/ground_line.gdshader";
+
+    /// <summary>The path of the road and railway shader, which leaves out the pixels of blocks and rubble.</summary>
+    private const string UnderBlocksShaderPath = "res://Terrain/ground_line_under_blocks.gdshader";
 
     /// <summary>The uniforms that the line shader takes over from the terrain's material.</summary>
     /// <remarks>
@@ -45,7 +48,7 @@ internal static class GroundLineMaterials
     /// <param name="kind">The kind of line, which is not the coastline.</param>
     public static ShaderMaterial Create(TerrainView terrain, GroundLineKind kind)
     {
-        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(MapDrawOrder.LiesUnderBlocks(kind) ? UnderBlocksShaderPath : ShaderPath), RenderPriority = MapDrawOrder.Of(kind) };
         CopySurface(terrain, material);
         Style(material, kind);
         material.SetShaderParameter("over_territory", MapDrawOrder.LiesOverTerritoryBorders(kind));
