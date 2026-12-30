@@ -13,6 +13,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
@@ -236,6 +237,7 @@ public static class StrategicTurn
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
         InvalidAirBase.Remove(ledger);
+        ledger.State = ServiceTracker.Apply(map, resolving, ledger, changes);
         AttritionResult weathered = WeatherAttrition.Run(map, ledger.State, resolving.TurnNumber, random);
         RepairResult repairs = UnitRepair.Run(map, weathered.State);
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, repairs.State, random, repairs.Spent);

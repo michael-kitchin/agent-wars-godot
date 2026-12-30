@@ -84,6 +84,7 @@ The rules that change because a match may have several humans are in [multiplaye
 
 #### What a Player May Notice
 
+- **A service record.** The port keeps what each unit has done (section 15). The reference keeps no such record.
 - **Armor moves.** A human can make some armor moves that the reference refuses. The reference refuses a human's move when the straight line to the hex crosses a hex that armor cannot pass, even when its own screen offers that hex as a one-turn destination. Its AI commanders may go to any hex in that list. Here every seat gets the commanders' rule, so a listed hex is never refused (`MoveRules`), and no armor move that the reference accepts is refused.
 - **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
 - **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.
@@ -1191,3 +1192,19 @@ A loaded ship that is already on a landing hex unloads there: the cargo assignme
 The port does this in `NeutralTransports`, where `ChooseLanding` picks the landing. A loaded Neutral air unit unloads where it stands.
 
 Neutral infantry and armor take every empty hex they enter, including a hex they only pass through, except a hex that still has a fortification. A Neutral ship does not take a hex by sailing. Fortifications that were on a knocked-out seat's hex stay, and Neutral is then their owner.
+
+## 15. The Service Record
+
+The port keeps a record of what each unit has done. The reference has none. `MatchState.ServiceRecords` holds the records by unit ID, a unit with no entry has an empty one, and a missile has no service. `ServiceTracker` adds each resolved strategic turn to them, after control is resolved and the air units without a base are removed, and before weather attrition and repair. It draws no number. A destroyed unit's record goes with it.
+
+- **A fight** counts once per strategic turn, for a unit that did at least one of these: fired or was fired on in ranged fire, return fire included; took part in a melee; flew an air strike or an air drop; stood among the victims of an air strike on units.
+- **A fight under fire** is a fight in which the unit was fired on (a defender of ranged fire, or an attacker that return fire could reach or did hit), took part in a melee, flew a strike or a drop against a hex that held a unit able to fire anti-air at it, or stood among the victims of a strike on units. A unit gets at most one a turn.
+- **Not fights:** sieges, missile strikes, and counter-fire from a city, airport or seaport with no anti-air unit present.
+- **Kills.** For each enemy unit that ranged fire, return fire or melee destroys, every surviving unit of the side that hit gains one. The air unit whose strike destroyed a unit gains one, an enemy air unit lost with its airport included. Cargo lost with its carrier gives none.
+- **Hits taken** counts each combat hit that removed a step and left the unit alive. A step lost to weather is not a hit.
+- **Farthest** is the greatest straight-line distance, in strategic hexes, between the unit's hex at the end of a turn and its birth hex.
+- **Drops** counts each air drop in which the infantry landed.
+- **Sealift** counts, for a naval unit, each land unit that left it on a hex other than the one it boarded at. Units board and land in planning too, so each land unit's carriage is compared with where it boarded at the start of the resolution and again at its end. Air carriers are not counted, because drops have their own count.
+- **Sorties** counts each strike and each drop an air unit flew.
+- **City cells destroyed** counts the city cells its strikes destroyed.
+- **Honors** are named city hexes (`CityHexNames`), each earned once, newest first. Infantry and armor earn one when they stand on it, not aboard, at the end of a turn in which their side took control of it from another owner, Neutral included. An air unit earns one when its strike destroyed at least one city cell there.
