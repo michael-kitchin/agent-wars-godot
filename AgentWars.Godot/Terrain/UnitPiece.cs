@@ -29,6 +29,7 @@ internal sealed class UnitPiece
     /// <summary>The count tab and the marker tab.</summary>
     private readonly PieceTabs _tabs;
 
+    /// <summary>The cracks of damaged disks.</summary>
     private readonly PieceCracks _cracks;
 
     /// <summary>The rod from the ground to the underside.</summary>

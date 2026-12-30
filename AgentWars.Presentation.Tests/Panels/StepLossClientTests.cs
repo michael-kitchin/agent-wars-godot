@@ -5,6 +5,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -43,7 +44,7 @@ public sealed class StepLossClientTests
         MatchUnit unit = state.Units.First(candidate => candidate.Owner == Owner.Of(new SeatId(1)) && candidate.Type == UnitType.Infantry && candidate.Carrier is null);
         HexCell plain = map.Hexes.Keys.Order().First(cell => WeatherRules.TagsFor(map, cell).IsEmpty);
         (HexCell snowy, int month) = map.Hexes.Keys.Order()
-            .Where(cell => !state.Control.ContainsKey(cell))
+            .Where(cell => !state.Control.ContainsKey(cell) && map.Hexes[cell].Terrain != TerrainKind.Water)
             .SelectMany(cell => Enumerable.Range(1, 12).Select(month => (Cell: cell, Month: month)))
             .First(row => WeatherRules.StateAt(map, row.Cell, state.TurnNumber, row.Month) == WeatherState.Snow);
         MatchUnit moved = unit with { Cell = snowy, Origin = unit.Origin with { StrategicCell = plain } };
@@ -139,6 +140,9 @@ public sealed class StepLossClientTests
             Infrastructure = state.Infrastructure.SetItem(unit.Cell, new HexInfrastructure(map.Profile.Rules.NavalMinUrbanCells, 0, 0)),
         };
         Assert.Equal("Attrition: none here (city shelter)", Attrition(map, city, unit.Cell));
+        HexCell sea = map.Hexes.Keys.Order().First(cell => map.Hexes[cell].Terrain == TerrainKind.Water && WeatherRules.StateAt(map, cell, state.TurnNumber, state.Settings.Bonuses.StartMonth) != WeatherState.Mild);
+        MatchState seen = state with { Settings = state.Settings with { FogOfWar = false } };
+        Assert.Null(Attrition(map, seen, sea));
         (GameMap plainMap, MatchState off, MatchUnit same) = Snowy(false);
         Assert.Null(Attrition(plainMap, off, same.Cell));
     }

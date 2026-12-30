@@ -134,7 +134,7 @@ internal static class HexTooltipTerrain
     /// <remarks>
     /// <para>Purpose: Says before Ready what the weather here may cost, or that the viewer's city shelters.</para>
     /// <para>When to use: After the weather line.</para>
-    /// <para>Expected outcome: Null with step losses or the weather bonus off, in mild weather and on an unexplored hex.</para>
+    /// <para>Expected outcome: Null with step losses or the weather bonus off, in mild weather, on a water hex, where no unit that rolls can stand, and on an unexplored hex.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="context">The hex tip's facts.</param>
@@ -143,7 +143,7 @@ internal static class HexTooltipTerrain
     {
         ArgumentNullException.ThrowIfNull(context);
         MatchBonuses bonuses = context.State.Settings.Bonuses;
-        if (!context.State.Settings.StepLosses || bonuses.Weather == BonusLevel.Off || !context.IsExplored(cell))
+        if (!context.State.Settings.StepLosses || bonuses.Weather == BonusLevel.Off || !context.IsExplored(cell) || context.Map.Hexes.TryGetValue(cell, out StrategicHex? hex) && hex.Terrain == TerrainKind.Water)
         {
             return null;
         }

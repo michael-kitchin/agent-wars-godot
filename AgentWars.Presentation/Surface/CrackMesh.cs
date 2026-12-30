@@ -15,22 +15,85 @@ public static class CrackMesh
     /// <summary>How far above the top face a dark face crack lies, under the ring and the symbol.</summary>
     public const double FaceLift = 0.001 * PieceGeometry.Radius;
 
+    /// <summary>How far above the top face a pale face crack lies.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the pale edge beneath the dark line.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double PaleFaceLift = 0.0005 * PieceGeometry.Radius;
 
+    /// <summary>The radius of a dark wall crack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lays the line just outside the wall.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double DarkWall = 1.006 * PieceGeometry.Radius;
 
+    /// <summary>The radius of a pale wall crack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the pale edge beneath the dark line.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double PaleWall = 1.004 * PieceGeometry.Radius;
 
+    /// <summary>The unit of half width of a face crack, and the half width of a wall crack's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a crack thin beside the symbol.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double FaceHalfWidth = 0.0125 * PieceGeometry.Radius;
 
+    /// <summary>The unit of extra half width at the top of a wall crack.</summary>
+    /// <remarks>
+    /// <para>Purpose: Makes a wall crack a wedge that reads from a distance.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double WallHalfWidth = 0.034 * PieceGeometry.Radius;
 
+    /// <summary>How far the pale edge sits to one side of the dark line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a crack read on a dark side color.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double PaleShift = 0.014 * PieceGeometry.Radius;
 
+    /// <summary>The height where the wall of a disk ends.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a wall crack below the chamfer.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double WallTop = PieceGeometry.LayerThickness - PieceGeometry.Chamfer;
 
+    /// <summary>The lowest height a wall crack reaches.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a crack clear of the disk below.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: A length for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double WallFoot = 0.03 * PieceGeometry.Radius;
 
+    /// <summary>Half the angle of a chip in the rim, in radians.</summary>
+    /// <remarks>
+    /// <para>Purpose: Sizes the notches of a heavy crack.</para>
+    /// <para>When to use: When a crack mesh is made.</para>
+    /// <para>Expected outcome: An angle for every mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const double NotchAngle = 0.075;
 
     /// <summary>The dark or the pale mesh of a cracked disk.</summary>
@@ -109,8 +172,8 @@ public static class CrackMesh
     {
         double radius = PieceGeometry.Radius - PieceGeometry.Chamfer;
         double half = line.Width * FaceHalfWidth;
-        Strip(builder, line.Face, radius, half * 1.7, half * 0.5, shift, height);
-        Strip(builder, line.Branch, radius, half * 0.8, half * 0.4, shift, height);
+        Strip(builder, line.Face, radius, (half * 1.7, half * 0.5), shift, height);
+        Strip(builder, line.Branch, radius, (half * 0.8, half * 0.4), shift, height);
         if (line.Notch)
         {
             (double X, double Z) At(double angle, double share) => ((share * radius * Math.Cos(angle)) + shift, (share * radius * Math.Sin(angle)) + shift);
@@ -128,12 +191,12 @@ public static class CrackMesh
     /// <param name="builder">The mesh.</param>
     /// <param name="points">The points in shares of the radius.</param>
     /// <param name="radius">The radius.</param>
-    /// <param name="first">The half width at the start.</param>
-    /// <param name="last">The half width at the end.</param>
+    /// <param name="halfWidths">The half widths at the start and at the end.</param>
     /// <param name="shift">How far to the side.</param>
     /// <param name="height">Where it lies.</param>
-    private static void Strip(Builder builder, ImmutableArray<(double X, double Z)> points, double radius, double first, double last, double shift, double height)
+    private static void Strip(Builder builder, ImmutableArray<(double X, double Z)> points, double radius, (double First, double Last) halfWidths, double shift, double height)
     {
+        (double first, double last) = halfWidths;
         for (int index = 0; index + 1 < points.Length; index++)
         {
             (double X, double Z) a = ((points[index].X * radius) + shift, (points[index].Z * radius) + shift);
@@ -160,10 +223,31 @@ public static class CrackMesh
     /// </remarks>
     private sealed class Builder
     {
+        /// <summary>The vertices so far.</summary>
+        /// <remarks>
+        /// <para>Purpose: Holds the positions of the mesh.</para>
+        /// <para>When to use: As quads are added.</para>
+        /// <para>Expected outcome: Four for each quad.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         private readonly ImmutableArray<(double X, double Y, double Z)>.Builder _positions = ImmutableArray.CreateBuilder<(double X, double Y, double Z)>();
 
+        /// <summary>The normal of each vertex.</summary>
+        /// <remarks>
+        /// <para>Purpose: Lights the mesh and picks each triangle's winding.</para>
+        /// <para>When to use: As quads are added.</para>
+        /// <para>Expected outcome: One for each vertex.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         private readonly ImmutableArray<(double X, double Y, double Z)>.Builder _normals = ImmutableArray.CreateBuilder<(double X, double Y, double Z)>();
 
+        /// <summary>The corners of the triangles.</summary>
+        /// <remarks>
+        /// <para>Purpose: Joins the vertices.</para>
+        /// <para>When to use: As quads are added.</para>
+        /// <para>Expected outcome: Three for each triangle.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
         private readonly ImmutableArray<int>.Builder _indices = ImmutableArray.CreateBuilder<int>();
 
         /// <summary>The mesh.</summary>
@@ -190,7 +274,7 @@ public static class CrackMesh
         public void Flat(double height, (double X, double Z) a, (double X, double Z) b, (double X, double Z) c, (double X, double Z) e)
         {
             (double X, double Y, double Z) up = (0.0, 1.0, 0.0);
-            Add((a.X, height, a.Z), up, (b.X, height, b.Z), up, (c.X, height, c.Z), up, (e.X, height, e.Z), up);
+            Add(((a.X, height, a.Z), up), ((b.X, height, b.Z), up), ((c.X, height, c.Z), up), ((e.X, height, e.Z), up));
         }
 
         /// <summary>A quad on the wall, facing out.</summary>
@@ -209,7 +293,7 @@ public static class CrackMesh
         {
             (double X, double Y, double Z) At((double Angle, double Y) p) => (radius * Math.Cos(p.Angle), p.Y, radius * Math.Sin(p.Angle));
             (double X, double Y, double Z) Out((double Angle, double Y) p) => (Math.Cos(p.Angle), 0.0, Math.Sin(p.Angle));
-            Add(At(a), Out(a), At(b), Out(b), At(c), Out(c), At(e), Out(e));
+            Add((At(a), Out(a)), (At(b), Out(b)), (At(c), Out(c)), (At(e), Out(e)));
         }
 
         /// <summary>Adds four vertices as two triangles.</summary>
@@ -219,19 +303,19 @@ public static class CrackMesh
         /// <para>Expected outcome: Six indices.</para>
         /// <para>Exceptions: None.</para>
         /// </remarks>
-        /// <param name="a">A corner.</param>
-        /// <param name="an">Its normal.</param>
-        /// <param name="b">A corner.</param>
-        /// <param name="bn">Its normal.</param>
-        /// <param name="c">A corner.</param>
-        /// <param name="cn">Its normal.</param>
-        /// <param name="e">A corner.</param>
-        /// <param name="en">Its normal.</param>
-        private void Add((double X, double Y, double Z) a, (double X, double Y, double Z) an, (double X, double Y, double Z) b, (double X, double Y, double Z) bn, (double X, double Y, double Z) c, (double X, double Y, double Z) cn, (double X, double Y, double Z) e, (double X, double Y, double Z) en)
+        /// <param name="a">A corner and its normal.</param>
+        /// <param name="b">A corner and its normal.</param>
+        /// <param name="c">A corner and its normal.</param>
+        /// <param name="e">A corner and its normal.</param>
+        private void Add(
+            ((double X, double Y, double Z) At, (double X, double Y, double Z) Normal) a,
+            ((double X, double Y, double Z) At, (double X, double Y, double Z) Normal) b,
+            ((double X, double Y, double Z) At, (double X, double Y, double Z) Normal) c,
+            ((double X, double Y, double Z) At, (double X, double Y, double Z) Normal) e)
         {
             int start = _positions.Count;
-            _positions.AddRange(a, b, c, e);
-            _normals.AddRange(an, bn, cn, en);
+            _positions.AddRange(a.At, b.At, c.At, e.At);
+            _normals.AddRange(a.Normal, b.Normal, c.Normal, e.Normal);
             Triangle(start, start + 1, start + 2);
             Triangle(start, start + 2, start + 3);
         }

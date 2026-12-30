@@ -13,12 +13,40 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class PieceCracks
 {
+    /// <summary>The node the meshes hang from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The cracks move and scale with the piece.</para>
+    /// <para>When to use: When a mesh is made.</para>
+    /// <para>Expected outcome: The piece's head.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Node3D _head;
 
+    /// <summary>The meshes made so far.</summary>
+    /// <remarks>
+    /// <para>Purpose: A piece reuses them as its look changes.</para>
+    /// <para>When to use: By <see cref="Add"/>.</para>
+    /// <para>Expected outcome: Those past the used ones are hidden.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly List<MeshInstance3D> _meshes = [];
 
+    /// <summary>The damage drawn now.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives each layer its slip.</para>
+    /// <para>When to use: By <see cref="SlipOf"/>.</para>
+    /// <para>Expected outcome: Null for a whole piece.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private PileDamage? _damage;
 
+    /// <summary>How many meshes the look shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Counts through the pool.</para>
+    /// <para>When to use: While <see cref="Set"/> runs.</para>
+    /// <para>Expected outcome: At most the meshes made.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private int _used;
 
     /// <summary>Takes the node the piece scales.</summary>

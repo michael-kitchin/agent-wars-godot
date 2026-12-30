@@ -26,7 +26,7 @@ public static class HostLobbySetup
 
     /// <summary>Lists the game option rows.</summary>
     /// <remarks>
-    /// <para>Purpose: Victory, fog of war, agreements, and the bonuses that differ from the default.</para>
+    /// <para>Purpose: Victory, fog of war, step losses when they are on, agreements, and the bonuses that differ from the default.</para>
     /// <para>When to use: For the Game Options part of the column.</para>
     /// <para>Expected outcome: Victory names the turn limit when the rule has one, and agreements read "Off" when the AI commanders do not talk.</para>
     /// <para>Exceptions: None.</para>

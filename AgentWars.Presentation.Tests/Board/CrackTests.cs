@@ -18,6 +18,9 @@ namespace AgentWars.Presentation.Tests.Board;
 /// </remarks>
 public sealed class CrackTests
 {
+    /// <summary>The rounding allowed on a crack's reach.</summary>
+    private const double Slack = 1e-9;
+
     private static BoardUnit Unit(int number, CrackLevel crack) =>
         new(new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Armor, number), Owner.Of(new SeatId(1)), default(HexCell), number) { Crack = crack };
 
@@ -51,16 +54,20 @@ public sealed class CrackTests
         Assert.Null(PileDamage.Of([Unit(1, CrackLevel.None)]));
     }
 
-    /// <summary>A unit keeps its pattern and turn, and two units differ.</summary>
+    /// <summary>A unit keeps its pattern, turn and slip, and two units in one place differ.</summary>
     [Fact]
     public void APatternIsStableForAUnitAndDiffersBetweenUnits()
     {
-        LayerDamage first = PileDamage.Of([Unit(1, CrackLevel.Light)])!.Layers[0];
-        LayerDamage again = PileDamage.Of([Unit(1, CrackLevel.Light)])!.Layers[0];
-        LayerDamage other = PileDamage.Of([Unit(2, CrackLevel.Light)])!.Layers[0];
+        // The whole unit's name sorts first, so it takes the top disk and the damaged one lies below, where it slips.
+        static LayerDamage Below(int number) => PileDamage.Of([Unit(number, CrackLevel.Heavy), Unit(number + 10, CrackLevel.None)])!.Layers[0];
 
-        Assert.Equal(first, again);
+        LayerDamage first = Below(1);
+        LayerDamage other = Below(2);
+
+        Assert.Equal(0, first.Layer);
+        Assert.Equal(first, Below(1));
         Assert.NotEqual(first.TurnDegrees, other.TurnDegrees);
+        Assert.NotEqual((first.SlipX, first.SlipZ), (other.SlipX, other.SlipZ));
     }
 
     /// <summary>Only a heavily cracked disk below the top sits askew, by 0.09 of the radius.</summary>
@@ -91,8 +98,8 @@ public sealed class CrackTests
             ImmutableArray<CrackLine> heavy = CrackPatterns.Of(CrackLevel.Heavy, variant);
             Assert.InRange(light.Length, 2, 3);
             Assert.InRange(heavy.Length, 5, 6);
-            Assert.All(light, line => Assert.InRange(Reach(line), 0.29, 0.62));
-            Assert.All(heavy, line => Assert.InRange(Reach(line), 0.45, 1.01));
+            Assert.All(light, line => Assert.InRange(Reach(line), 0.3 - Slack, 0.6 + Slack));
+            Assert.All(heavy, line => Assert.InRange(Reach(line), 0.55 - Slack, 1.0 + Slack));
             Assert.Equal(CrackPatterns.Of(CrackLevel.Heavy, variant)[0].Face, heavy[0].Face);
             Assert.NotEmpty(CrackMesh.Of(CrackLevel.Heavy, variant, true, false).Indices);
             Assert.True(CrackMesh.Of(CrackLevel.Light, variant, true, false).Positions.Length > CrackMesh.Of(CrackLevel.Light, variant, false, false).Positions.Length);

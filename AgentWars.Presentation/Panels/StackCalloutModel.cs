@@ -132,7 +132,7 @@ public sealed class StackCalloutModel
     /// <param name="viewer">The viewing seat, or null.</param>
     private StackCalloutModel WithStrength(GameMap map, MatchView view, SeatId? viewer)
     {
-        Dictionary<UnitId, TipIcon> exposed = Exposed(map, view, viewer);
+        Dictionary<UnitId, TipIcon> exposed = Exposed(map, view, viewer, [.. Rows.Select(row => row.Unit.Id)]);
         ImmutableArray<CalloutRow> rows =
         [
             .. Rows.Select(row => row with
@@ -154,7 +154,8 @@ public sealed class StackCalloutModel
     /// <param name="map">The loaded map.</param>
     /// <param name="view">The seat's view.</param>
     /// <param name="viewer">The viewing seat, or null.</param>
-    private static Dictionary<UnitId, TipIcon> Exposed(GameMap map, MatchView view, SeatId? viewer)
+    /// <param name="shown">The units of the callout's rows, the only ones asked about.</param>
+    private static Dictionary<UnitId, TipIcon> Exposed(GameMap map, MatchView view, SeatId? viewer, HashSet<UnitId> shown)
     {
         if (viewer != view.Seat || view.Settings.Bonuses.Weather == BonusLevel.Off)
         {
@@ -163,7 +164,7 @@ public sealed class StackCalloutModel
 
         MatchState state = PlanningState.From(map, view);
         return state.Units
-            .Where(unit => unit.Owner.Seat == view.Seat && AttritionRules.IsExposed(map, state, unit, view.TurnNumber))
+            .Where(unit => shown.Contains(unit.Id) && unit.Owner.Seat == view.Seat && AttritionRules.IsExposed(map, state, unit, view.TurnNumber))
             .ToDictionary(unit => unit.Id, unit => HexTooltipTerrain.WeatherIcon(WeatherRules.StateAt(map, unit.Cell, view.TurnNumber, view.Settings.Bonuses.StartMonth)));
     }
 

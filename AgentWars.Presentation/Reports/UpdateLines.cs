@@ -85,7 +85,7 @@ public static class UpdateLines
     /// <remarks>
     /// <para>Purpose: One wording for the three lines.</para>
     /// <para>When to use: By <see cref="Strength"/>.</para>
-    /// <para>Expected outcome: Such as "2 units damaged: Armor 1 and Infantry 3."</para>
+    /// <para>Expected outcome: Such as "2 units damaged: 1st Armor and 3rd Infantry."</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="lines">The lines.</param>

@@ -49,7 +49,7 @@ public static class LobbyOptionTexts
     /// <para>Expected outcome: The sentence.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const string StepLossesTip = "Check this to make units take more than one hit to destroy. Units then cost more, and a damaged unit can be repaired in a city its side controls.";
+    public const string StepLossesTip = "Leave this checked to make units take more than one hit to destroy. Units then cost more, and a damaged unit can be repaired in a city its side controls.";
 
     /// <summary>The tip of the fog of war box.</summary>
     public const string FogTip = "Leave this checked to hide places and enemy units you have not seen. Uncheck it to show the whole map for the next match.";

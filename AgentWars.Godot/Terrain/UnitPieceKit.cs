@@ -27,6 +27,7 @@ internal sealed class UnitPieceKit
     /// <summary>The lit materials by color, opacity and draw priority.</summary>
     private readonly Dictionary<ModelPaint, ShaderMaterial> _paints = [];
 
+    /// <summary>The crack meshes by level, pattern, place and shade.</summary>
     private readonly Dictionary<(CrackLevel Level, int Variant, bool IsTop, bool Pale), ArrayMesh> _cracks = [];
 
     private readonly Dictionary<float, ShaderMaterial> _selectionPaints = [];
