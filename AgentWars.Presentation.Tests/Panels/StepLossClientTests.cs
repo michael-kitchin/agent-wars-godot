@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
@@ -153,6 +154,39 @@ public sealed class StepLossClientTests
         Assert.Contains("Strength: 1/2 (repair ", Tip(true, 1), StringComparison.Ordinal);
         Assert.DoesNotContain("Strength", Tip(false, 0), StringComparison.Ordinal);
     }
+
+    /// <summary>The strength line holds the numbers, the mark and, for the viewer's damaged unit, the price.</summary>
+    [Fact]
+    public void TheStrengthLineStandsTheMarkBeforeThePrice()
+    {
+        (GameMap map, MatchState state, MatchUnit unit) = Snowy(true);
+        MatchUnit enemy = state.Units.First(candidate => candidate.Owner == Owner.Of(new SeatId(2)) && candidate.Type == UnitType.Armor) with { Cell = unit.Cell, StepsLost = 2 };
+        MatchState seen = state with
+        {
+            Units = [.. state.Units.Select(row => row.Id == enemy.Id ? enemy : row.Id == unit.Id ? row with { StepsLost = 1 } : row)],
+            Settings = state.Settings with { FogOfWar = false },
+        };
+        var tips = new UnitBonusTips(map, OpeningMatch.ViewOf(map, seen, 1), UnitBirths.Of(map, seen, OpeningMatch.ViewOf(map, seen, 1), new Dictionary<UnitId, MatchUnit>(), new SeatId(1)));
+
+        ImmutableArray<TipRun> own = StrengthRuns(tips.For(unit.Id)!);
+        Assert.Equal(["Strength:", " ", "1/2", " ", string.Empty], own.Take(5).Select(run => run.Text));
+        Assert.Equal(TipIcon.Blocked, own[4].Icon);
+        Assert.StartsWith("(repair ", own[5].Text, StringComparison.Ordinal);
+
+        ImmutableArray<TipRun> other = StrengthRuns(tips.For(enemy.Id)!);
+        Assert.Equal(5, other.Length);
+        Assert.Equal("1/3", other[2].Text);
+        Assert.Equal(TipIcon.BlockedDouble, other[4].Icon);
+
+        (GameMap whole, MatchState untouched, MatchUnit fresh) = Snowy(true);
+        ImmutableArray<TipRun> full = StrengthRuns(new UnitBonusTips(whole, OpeningMatch.ViewOf(whole, untouched, 1)).For(fresh.Id)!);
+        Assert.Equal(5, full.Length);
+        Assert.Equal(TipIcon.Check, full[4].Icon);
+    }
+
+    /// <summary>The runs of a tip's strength line.</summary>
+    /// <param name="tip">The tip.</param>
+    private static ImmutableArray<TipRun> StrengthRuns(TipText tip) => Assert.Single(tip.Lines, line => line.Length > 0 && line[0].Text == "Strength:");
 
     /// <summary>The hex tip forecasts attrition, or says the city shelters.</summary>
     [Fact]

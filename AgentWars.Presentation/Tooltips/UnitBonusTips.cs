@@ -104,18 +104,29 @@ public sealed class UnitBonusTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    private string? StrengthOf(UnitId unit)
+    private StrengthLine? StrengthOf(UnitId unit)
     {
         if (_own.TryGetValue(unit, out OwnUnit? own))
         {
-            string? strength = StrengthText.Of(_view.Settings, unit.Type, own.StepsLost);
-            return strength is null || own.StepsLost == 0
-                ? strength
-                : string.Create(CultureInfo.InvariantCulture, $"{strength} (repair {StrengthPrices.RepairPrice(_map.Profile.Rules, _view.Settings, unit.Type)} points)");
+            int? price = own.StepsLost == 0 ? null : StrengthPrices.RepairPrice(_map.Profile.Rules, _view.Settings, unit.Type);
+            return LineOf(unit, own.StepsLost, price);
         }
 
-        return _view.OtherUnits.FirstOrDefault(other => other.Id == unit) is { } seen ? StrengthText.Of(_view.Settings, unit.Type, seen.StepsLost) : null;
+        return _view.OtherUnits.FirstOrDefault(other => other.Id == unit) is { } seen ? LineOf(unit, seen.StepsLost, null) : null;
     }
+
+    /// <summary>Makes a strength line from a unit's steps lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: The viewer's units and others' read the same numbers and mark.</para>
+    /// <para>When to use: By <see cref="StrengthOf"/>.</para>
+    /// <para>Expected outcome: Null with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="stepsLost">The steps lost.</param>
+    /// <param name="price">The repair price, or null.</param>
+    private StrengthLine? LineOf(UnitId unit, int stepsLost, int? price) =>
+        StrengthText.Of(_view.Settings, unit.Type, stepsLost) is { } numbers ? new StrengthLine(numbers, DamageMarks.Of(_view.Settings, stepsLost), price) : null;
 
     /// <summary>Describes a unit from the host's birth record.</summary>
     /// <remarks>

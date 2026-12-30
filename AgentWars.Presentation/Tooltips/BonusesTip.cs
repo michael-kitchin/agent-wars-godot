@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Terrain;
 
@@ -119,12 +120,31 @@ public static class BonusesTip
             lines.Add(HexTooltipLine.Labeled("Mercenary", identity.Mercenary.Trim()));
         }
 
-        if (!string.IsNullOrWhiteSpace(identity.Strength))
+        if (identity.Strength is { } strength)
         {
-            lines.Add(HexTooltipLine.Labeled("Strength", identity.Strength));
+            lines.Add(StrengthRow(strength));
         }
 
         return lines;
+    }
+
+    /// <summary>Writes the strength line.</summary>
+    /// <remarks>
+    /// <para>Purpose: "Strength: 2/3", the damage mark, then the repair price.</para>
+    /// <para>When to use: By <see cref="IdentityLines"/>.</para>
+    /// <para>Expected outcome: One line. The mark's picture draws a space after itself, so the price has none before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">The line's parts.</param>
+    private static ImmutableArray<TipRun> StrengthRow(StrengthLine strength)
+    {
+        List<TipRun> runs = [new TipRun(strength.Numbers), new TipRun(" "), new TipRun(string.Empty, Icon: strength.Mark)];
+        if (strength.RepairPrice is { } price)
+        {
+            runs.Add(new TipRun(string.Create(CultureInfo.InvariantCulture, $"(repair {price} points)")));
+        }
+
+        return HexTooltipLine.Labeled("Strength", runs);
     }
 
     /// <summary>Writes the rows under Bonuses.</summary>
