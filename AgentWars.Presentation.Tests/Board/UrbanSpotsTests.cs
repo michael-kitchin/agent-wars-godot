@@ -372,6 +372,7 @@ public sealed class UrbanSpotsTests
                 Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.InRange(heaps[index].StretchZ, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.Equal(standing[index].Width, heaps[index].Width);
+                Assert.Equal(level == HintLevel.High ? HintMeshData.SteppedVariant : 0, standing[index].Variant);
                 seen.Add(level);
             }
         }

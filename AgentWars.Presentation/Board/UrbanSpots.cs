@@ -109,6 +109,7 @@ public sealed class UrbanSpots
         var block = new HintSpot(square.Center, square.Yaw, UrbanHeights.Block(level, HintPlacement.Unit(text, 0, 3), UrbanHeights.WorldTop), ((2.0 * HintPlacement.Unit(text, 0, 4)) - 1.0) * 0.08)
         {
             Width = square.Side / HintKinds.BlockWidth,
+            Variant = level == HintLevel.High ? HintMeshData.SteppedVariant : 0,
         };
         return UrbanFootprint.Apply(block, cell);
     }

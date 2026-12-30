@@ -45,6 +45,7 @@ public static class BattleCityCluster
             Yaw = cityYaw,
             Scale = UrbanHeights.Block(level, HintPlacement.Unit($"{cell}:{HintKind.Block}", index, 3), UrbanHeights.BattleTop),
             Width = width,
+            Variant = level == HintLevel.High ? HintMeshData.SteppedVariant : 0,
         }, cell));
     }
 
