@@ -39,6 +39,15 @@ public sealed record CombatRuleGateInput
     /// </remarks>
     public required MapRules Rules { get; init; }
 
+    /// <summary>Gets the map ID, which sets the odds of weather attrition.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn is a month on the global map and a week on a regional one.</para>
+    /// <para>When to use: By the attrition rule.</para>
+    /// <para>Expected outcome: A map ID of the catalog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string MapId { get; init; }
+
     /// <summary>The bonus levels that the match was set up with.</summary>
     /// <remarks>
     /// <para>Purpose: Carries the tech and weather settings into the rule gates, whose rule texts depend on them.</para>
@@ -165,6 +174,7 @@ public static class SituationGates
         return new RuleTextGates(input.Rules, input.Bonuses)
         {
             Settings = input.Settings,
+            MapId = input.MapId,
             HasAirUnits = input.HasAirUnits,
             HasNavalUnits = input.HasNavalUnits,
             HasMissileUnits = input.HasMissileUnits,

@@ -30,7 +30,7 @@ public static class BattleRulesSections
         string? fortification = BattleRuleText.Fortification(false, gates.HasFortifiedCells);
         string[] sections =
         [
-            GameRuleText.Subsection(SubsectionHeadings.Combat, [BattleRuleText.CombatStatsLine(gates.HasAirUnits, gates.TacticalTypesPresent), GameRuleText.CasualtySort(gates.IncludeMissileCasualty), gates.ExtraCombatText]),
+            GameRuleText.Subsection(SubsectionHeadings.Combat, [BattleRuleText.CombatStatsLine(gates.HasAirUnits, gates.TacticalTypesPresent), GameRuleText.CasualtySort(gates.IncludeMissileCasualty), StrengthRuleText.BattleStepLosses(gates) ?? string.Empty, gates.ExtraCombatText]),
             GameRuleText.Subsection(SubsectionHeadings.Bonuses, [BattleRuleText.OriginBonus(gates) ?? string.Empty, TechRuleText.Build(gates.Rules, gates.Bonuses.Tech) ?? string.Empty]),
             GameRuleText.Subsection(SubsectionHeadings.Weather, weather is null ? [] : [weather]),
             GameRuleText.Subsection(SubsectionHeadings.TerrainCover, [EnvironmentRuleText.TerrainCover(true)]),

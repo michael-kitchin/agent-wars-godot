@@ -21,7 +21,7 @@ public sealed class OtherRuleTextTests
     /// <para>Expected outcome: Gates with every optional clause off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static RuleTextGates Gates() => new(MapCatalog.Global.Rules, MatchBonuses.Off) { Settings = PlainSettings.Off };
+    private static RuleTextGates Gates() => new(MapCatalog.Global.Rules, MatchBonuses.Off) { Settings = PlainSettings.Off, MapId = MapCatalog.GlobalId };
 
     /// <summary>Checks the air rule.</summary>
     /// <remarks>

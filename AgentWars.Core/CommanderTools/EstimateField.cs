@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Combat;
@@ -71,6 +72,15 @@ internal sealed record EstimateUnit(string Id, string TypeName, UnitType Type, O
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int Cover { get; init; }
+
+    /// <summary>Gets the hits the unit can still take.</summary>
+    /// <remarks>
+    /// <para>Purpose: With step losses a unit may take several hits.</para>
+    /// <para>When to use: When hits become units destroyed.</para>
+    /// <para>Expected outcome: 1 with step losses off and for a sub-unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int HitsLeft { get; init; } = 1;
 
     /// <summary>Gives the number the unit must roll under when it attacks.</summary>
     /// <remarks>
@@ -328,7 +338,7 @@ internal sealed class EstimateField
     /// </remarks>
     /// <param name="unit">The unit.</param>
     private EstimateUnit Convert(MatchUnit unit) =>
-        new(StoredText.Of(unit.Id), StoredText.Of(unit.Type), unit.Type, unit.Owner, unit.Cell, WeatherRules.TagsFor(Workspace.Map, unit.Origin.StrategicCell));
+        new(StoredText.Of(unit.Id), StoredText.Of(unit.Type), unit.Type, unit.Owner, unit.Cell, WeatherRules.TagsFor(Workspace.Map, unit.Origin.StrategicCell)) { HitsLeft = UnitStrength.HitsLeft(Workspace.State.Settings, unit) };
 
     /// <summary>Gives the weather on a hex this turn.</summary>
     /// <remarks>

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Combat;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -50,6 +52,56 @@ public static class UnitStrength
     {
         ArgumentNullException.ThrowIfNull(unit);
         return Math.Max(1, MaxHits(settings, unit.Type) - unit.StepsLost);
+    }
+
+    /// <summary>How many units each number of hits destroys, by the rule of who takes a hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Odds and estimates count hits left by the same rule as combat: a hit goes to the group with the most units alive, a tie to the lowest group, then to the lowest casualty order and the most hits left.</para>
+    /// <para>When to use: When an estimate turns a number of hits into units destroyed.</para>
+    /// <para>Expected outcome: Entry k holds the units destroyed by k hits, from 0 to the total hits left. With one hit for each unit, entry k is k.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">Each unit's group, such as the rank of its hex, its type and its hits left.</param>
+    public static ImmutableArray<int> DestroyedByHits(IReadOnlyList<(int Group, UnitType Type, int HitsLeft)> units)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        List<(int Group, UnitType Type, int HitsLeft)> alive = [.. units];
+        ImmutableArray<int>.Builder destroyed = ImmutableArray.CreateBuilder<int>();
+        destroyed.Add(0);
+        int gone = 0;
+        while (alive.Count > 0)
+        {
+            int group = alive.GroupBy(unit => unit.Group).OrderByDescending(held => held.Count()).ThenBy(held => held.Key).First().Key;
+            int victim = -1;
+            for (int index = 0; index < alive.Count; index++)
+            {
+                if (alive[index].Group != group)
+                {
+                    continue;
+                }
+
+                int order = victim < 0 ? -1 : CombatValues.CompareCasualtyOrder(alive[index].Type, alive[victim].Type);
+                if (order < 0 || (order == 0 && alive[index].HitsLeft > alive[victim].HitsLeft))
+                {
+                    victim = index;
+                }
+            }
+
+            (int Group, UnitType Type, int HitsLeft) hit = alive[victim];
+            if (hit.HitsLeft > 1)
+            {
+                alive[victim] = hit with { HitsLeft = hit.HitsLeft - 1 };
+            }
+            else
+            {
+                alive.RemoveAt(victim);
+                gone++;
+            }
+
+            destroyed.Add(gone);
+        }
+
+        return destroyed.ToImmutable();
     }
 
     /// <summary>Whether a unit has lost a step.</summary>

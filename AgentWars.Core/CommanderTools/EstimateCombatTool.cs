@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Consultations;
@@ -140,7 +141,7 @@ public static class EstimateCombatTool
         }
 
         int attackerCount = attackers.Combat.Length;
-        EngagementPrediction prediction = EngagementOdds.Predict(EngagementOdds.Chances(attackers.Combat.Select(unit => unit.AttackThreshold())), returnChances, attackerCount, defenders.Combat.Length, soak);
+        EngagementPrediction prediction = EngagementOdds.Predict(EngagementOdds.Chances(attackers.Combat.Select(unit => unit.AttackThreshold())), returnChances, (Ladder(attackers.Combat, true), Ladder(defenders.Combat, false)), soak);
         string lead = attackers.Combat.FirstOrDefault()?.TypeName ?? "attacker";
         int leadAttack = attackerCount > 0 ? attackers.Combat[0].AttackThreshold() : 0;
         double percent = ReferenceNumbers.Round(EngagementOdds.HitChance(leadAttack) * 100);
@@ -167,10 +168,9 @@ public static class EstimateCombatTool
         ImmutableArray<double> attackerDefense = EngagementOdds.Chances(attackers.Combat.Select(unit => unit.DefenseThreshold()));
         ImmutableArray<double> defenderAttack = EngagementOdds.Chances(defenders.Combat.Select(unit => unit.AttackThreshold()));
         ImmutableArray<double> defenderDefense = EngagementOdds.Chances(defenders.Combat.Select(unit => unit.DefenseThreshold()));
-        int attackerCount = attackers.Combat.Length;
-        int defenderCount = defenders.Combat.Length;
-        EngagementPrediction first = EngagementOdds.Predict(attackerAttack, defenderDefense, attackerCount, defenderCount, soak);
-        EngagementPrediction second = EngagementOdds.Predict(attackerDefense, defenderAttack, attackerCount, defenderCount, soak);
+        (ImmutableArray<int>, ImmutableArray<int>) ladders = (Ladder(attackers.Combat, false), Ladder(defenders.Combat, false));
+        EngagementPrediction first = EngagementOdds.Predict(attackerAttack, defenderDefense, ladders, soak);
+        EngagementPrediction second = EngagementOdds.Predict(attackerDefense, defenderAttack, ladders, soak);
         EngagementPrediction prediction = EngagementOdds.Average(first, second);
         var roles = new JsonObject { ["attackersRollAttack"] = Case(first), ["attackersRollDefense"] = Case(second) };
         string reasoning = "Melee roles are random: half the time the attackers roll attack values and the defenders roll defense values, "
@@ -187,6 +187,21 @@ public static class EstimateCombatTool
     /// </remarks>
     /// <param name="answer">The answer so far.</param>
     /// <param name="warnings">The warnings so far.</param>
+    /// <summary>The units of one side that each number of hits destroys.</summary>
+    /// <remarks>
+    /// <para>Purpose: Return fire on a ranged attack goes to the hex with the most attackers alive, so attackers are grouped by hex there.</para>
+    /// <para>When to use: Before a prediction.</para>
+    /// <para>Expected outcome: The ladder of the side.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The side's units.</param>
+    /// <param name="byHex">Whether the units stand in their own hexes.</param>
+    private static ImmutableArray<int> Ladder(ImmutableArray<EstimateUnit> units, bool byHex)
+    {
+        ImmutableArray<HexCell> hexes = [.. units.Select(unit => unit.Cell).Distinct().Order()];
+        return UnitStrength.DestroyedByHits([.. units.Select(unit => (byHex ? hexes.IndexOf(unit.Cell) : 0, unit.Type, unit.HitsLeft))]);
+    }
+
     internal static JsonObject Uncontested(JsonObject answer, List<string> warnings)
     {
         answer["defenderSummary"] = new JsonObject { ["units"] = new JsonArray(), ["totalUnits"] = 0, ["canReturnFire"] = false, ["returnFireDetails"] = null };

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Logging;
 
 namespace AgentWars.Core.CommanderTools;
@@ -150,8 +151,41 @@ internal static class EngagementOdds
     /// <param name="attackerCount">The number of attackers.</param>
     /// <param name="defenderCount">The number of defenders.</param>
     /// <param name="defenderSoak">The hits that fortifications absorb.</param>
-    public static EngagementPrediction Predict(IReadOnlyList<double> attackerChances, IReadOnlyList<double> defenderChances, int attackerCount, int defenderCount, int defenderSoak)
+    public static EngagementPrediction Predict(IReadOnlyList<double> attackerChances, IReadOnlyList<double> defenderChances, int attackerCount, int defenderCount, int defenderSoak) =>
+        Predict(attackerChances, defenderChances, (OneHitEach(attackerCount), OneHitEach(defenderCount)), defenderSoak);
+
+    /// <summary>The ladder of units that each fall to one hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The case with no step losses, where k hits destroy k units.</para>
+    /// <para>When to use: By the predictions that count units alone.</para>
+    /// <para>Expected outcome: Entry k is k, up to the count.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="count">The units.</param>
+    private static ImmutableArray<int> OneHitEach(int count) => [.. Enumerable.Range(0, Math.Max(count, 0) + 1)];
+
+    /// <summary>Predicts a fight between units that may take several hits.</summary>
+    /// <remarks>
+    /// <para>Purpose: A ladder says how many units each number of hits destroys, from <see cref="UnitStrength.DestroyedByHits"/>.</para>
+    /// <para>When to use: When an estimate knows the hits its units have left.</para>
+    /// <para>Expected outcome: Hits are capped at the hits left, and losses count the units destroyed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="attackerChances">The chance that each attacking die hits.</param>
+    /// <param name="defenderChances">The chance that each returning die hits.</param>
+    /// <param name="ladders">The attackers' and the defenders' units destroyed by each number of hits.</param>
+    /// <param name="defenderSoak">The hits that fortifications take first.</param>
+    public static EngagementPrediction Predict(IReadOnlyList<double> attackerChances, IReadOnlyList<double> defenderChances, (ImmutableArray<int> Attackers, ImmutableArray<int> Defenders) ladders, int defenderSoak)
     {
+        (ImmutableArray<int> attackers, ImmutableArray<int> defenders) = ladders;
+        int defenderTotal = defenders.Length - 1;
+        int attackerTotal = attackers.Length - 1;
+        int firstLoss = 1;
+        while (firstLoss < attackers.Length && attackers[firstLoss] == 0)
+        {
+            firstLoss++;
+        }
+
         double attackerHits = 0;
         double defenderLosses = 0;
         double eliminated = 0;
@@ -160,9 +194,9 @@ internal static class EngagementOdds
         for (int k = 0; k < hits.Length; k++)
         {
             double p = hits[k];
-            attackerHits += Math.Min(k, defenderCount) * p;
-            defenderLosses += Math.Min(Math.Max(k - defenderSoak, 0), defenderCount) * p;
-            if (k >= defenderCount + defenderSoak)
+            attackerHits += Math.Min(k, defenderTotal) * p;
+            defenderLosses += defenders[Math.Min(Math.Max(k - defenderSoak, 0), defenderTotal)] * p;
+            if (k >= defenderTotal + defenderSoak)
             {
                 eliminated += p;
             }
@@ -174,19 +208,21 @@ internal static class EngagementOdds
         }
 
         double attackerLosses = 0;
+        double returnHits = 0;
         double losesUnit = 0;
         double[] returned = PoissonBinomial(defenderChances);
         for (int k = 0; k < returned.Length; k++)
         {
             double p = returned[k];
-            attackerLosses += Math.Min(k, attackerCount) * p;
-            if (k >= 1)
+            returnHits += Math.Min(k, attackerTotal) * p;
+            attackerLosses += attackers[Math.Min(k, attackerTotal)] * p;
+            if (k >= firstLoss)
             {
                 losesUnit += p;
             }
         }
 
-        return new EngagementPrediction { AttackerHitsExpected = attackerHits, DefenderHitsExpected = attackerLosses, AttackerLossesExpected = attackerLosses, DefenderLossesExpected = defenderLosses, ProbabilityDefenderEliminated = eliminated, ProbabilityAttackerLosesUnit = losesUnit, ProbabilityAtLeastOneHit = atLeastOne };
+        return new EngagementPrediction { AttackerHitsExpected = attackerHits, DefenderHitsExpected = returnHits, AttackerLossesExpected = attackerLosses, DefenderLossesExpected = defenderLosses, ProbabilityDefenderEliminated = eliminated, ProbabilityAttackerLosesUnit = losesUnit, ProbabilityAtLeastOneHit = atLeastOne };
     }
 
     /// <summary>Averages two predictions.</summary>

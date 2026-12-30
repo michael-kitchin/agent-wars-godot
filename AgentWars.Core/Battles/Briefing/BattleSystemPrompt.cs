@@ -129,6 +129,7 @@ public static class BattleSystemPrompt
         return new RuleTextGates(input.Workspace.View.Map.Profile.Rules, view.Context.State.Settings.Bonuses)
         {
             Settings = view.Context.State.Settings,
+            MapId = input.Workspace.View.Map.Profile.Id,
             HasAirUnits = hasAir,
             HasNavalUnits = hasNaval,
             HasMissileUnits = hasMissile,

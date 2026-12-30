@@ -62,6 +62,15 @@ public sealed record RuleTextGates(MapRules Rules, MatchBonuses Bonuses)
     /// </remarks>
     public required MatchSettings Settings { get; init; }
 
+    /// <summary>Gets the map ID, which sets the odds of weather attrition.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn is a month on the global map and a week on a regional one.</para>
+    /// <para>When to use: By the attrition rule.</para>
+    /// <para>Expected outcome: A map ID of the catalog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string MapId { get; init; }
+
     /// <summary>Whether the seat has an air unit.</summary>
     /// <remarks>
     /// <para>Purpose: Air employment and the air-strike wording apply only when a unit could use them.</para>

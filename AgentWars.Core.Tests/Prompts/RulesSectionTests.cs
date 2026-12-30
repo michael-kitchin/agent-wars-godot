@@ -51,7 +51,7 @@ public sealed class RulesSectionTests
         string[] missiles = Paragraphs(rules, "Missiles");
         bool owned = missiles.Length > 0 && missiles[0].Contains("Launch it with a missileLaunches", StringComparison.Ordinal);
         string[] mercenaries = Paragraphs(rules, "Mercenaries");
-        RuleTextGates blank = new(map.Profile.Rules, state.Settings.Bonuses) { Settings = state.Settings };
+        RuleTextGates blank = new(map.Profile.Rules, state.Settings.Bonuses) { Settings = state.Settings, MapId = map.Profile.Id };
         bool production = Has("Production");
         return blank with
         {
