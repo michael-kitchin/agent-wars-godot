@@ -46,7 +46,7 @@ public static class AllSidesView
             new OwnView([], [], [], 0, [], null),
             [.. state.Control.Select(pair => new HexControl(pair.Key, pair.Value))],
             [.. state.FortifiedCells.Where(pair => pair.Value.Count > 0).Select(pair => new HexFortification(pair.Key, pair.Value.Count))],
-            [.. state.Units.Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode })],
+            [.. state.Units.Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode, StepsLost = unit.StepsLost })],
             [],
             [])
         {

@@ -35,8 +35,8 @@ public static class PlanningState
         ArgumentNullException.ThrowIfNull(view);
         ImmutableArray<MatchSeat> seats = [.. view.Seats.Select(summary => SeatOf(map, view, summary))];
         Owner viewer = Owner.Of(view.Seat);
-        IEnumerable<MatchUnit> own = view.Own.Units.Select(unit => new MatchUnit(unit.Id, viewer, unit.Cell, OriginAt(map, unit.BirthCell ?? unit.Cell), unit.DisplayOrder) { FormedTurn = unit.FormedTurn, IsMercenary = unit.IsMercenary, Carrier = unit.Carrier });
-        IEnumerable<MatchUnit> seen = view.OtherUnits.Select(unit => new MatchUnit(unit.Id, unit.Owner, unit.Cell, OriginAt(map, unit.Cell), unit.DisplayOrder));
+        IEnumerable<MatchUnit> own = view.Own.Units.Select(unit => new MatchUnit(unit.Id, viewer, unit.Cell, OriginAt(map, unit.BirthCell ?? unit.Cell), unit.DisplayOrder) { FormedTurn = unit.FormedTurn, IsMercenary = unit.IsMercenary, Carrier = unit.Carrier, StepsLost = unit.StepsLost });
+        IEnumerable<MatchUnit> seen = view.OtherUnits.Select(unit => new MatchUnit(unit.Id, unit.Owner, unit.Cell, OriginAt(map, unit.Cell), unit.DisplayOrder) { StepsLost = unit.StepsLost });
         ImmutableSortedDictionary<HexCell, HexInfrastructure> infrastructure = map.Hexes.ToImmutableSortedDictionary(pair => pair.Key, pair => pair.Value.Infrastructure);
         foreach (HexDamage damage in view.Damage)
         {

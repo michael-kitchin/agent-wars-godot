@@ -8,7 +8,7 @@ namespace AgentWars.Host.Protocol;
 
 /// <summary>The game options of a match that the lobby shows and the host player edits.</summary>
 /// <remarks>
-/// <para>Purpose: Carries what the solo new-game screen sets besides the seats (game size, starting month, victory, fog of war, bonuses and agreements), so that every guest reads it before the start and the host builds the match from it.</para>
+/// <para>Purpose: Carries what the solo new-game screen sets besides the seats (game size, starting month, victory, fog of war, step losses, bonuses and agreements), so that every guest reads it before the start and the host builds the match from it.</para>
 /// <para>When to use: In <see cref="LobbySettings.Setup"/>, in the lobby state and in the request that changes the options.</para>
 /// <para>Expected outcome: The host checks each value with <see cref="IsOffered"/> before it keeps it, and a saved match shows its own, which cannot change.</para>
 /// <para>Exceptions: None.</para>
@@ -24,6 +24,15 @@ namespace AgentWars.Host.Protocol;
 /// <param name="Agreements">What each kind of agreement allows.</param>
 public sealed record LobbyGameSetup(GameSize Size, int StartMonth, VictoryRule Rule, int? TurnLimit, bool FogOfWar, bool SightCues, MatchBonusLevels Bonuses, bool AiMessages, AgreementOptions Agreements)
 {
+    /// <summary>Whether units take more than one hit to destroy.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Step losses option, which the match keeps from its creation.</para>
+    /// <para>When to use: With the other options of the setup.</para>
+    /// <para>Expected outcome: False unless the host player turned it on, and the match's own value for a saved match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool StepLosses { get; init; }
+
     /// <summary>Reads the setup of a set of match settings.</summary>
     /// <remarks>
     /// <para>Purpose: A new lobby and a saved match show the options that the match has.</para>
@@ -45,7 +54,10 @@ public sealed record LobbyGameSetup(GameSize Size, int StartMonth, VictoryRule R
             settings.SightCues,
             new MatchBonusLevels(bonuses.Origin, bonuses.Terrain, bonuses.Weather, bonuses.Tech),
             settings.Diplomacy.AiMessages,
-            settings.Diplomacy.Agreements);
+            settings.Diplomacy.Agreements)
+        {
+            StepLosses = settings.StepLosses,
+        };
     }
 
     /// <summary>Tells whether every value is one that the match offers.</summary>
@@ -80,6 +92,7 @@ public sealed record LobbyGameSetup(GameSize Size, int StartMonth, VictoryRule R
             Victory = VictorySettings.ForRequest(Rule, TurnLimit),
             FogOfWar = FogOfWar,
             SightCues = FogOfWar && SightCues,
+            StepLosses = StepLosses,
             Bonuses = new MatchBonuses(Bonuses.Origin, Bonuses.Terrain, Bonuses.Weather, Bonuses.Tech, StartMonth),
             Diplomacy = settings.Diplomacy with { AiMessages = AiMessages, Agreements = Agreements },
         };

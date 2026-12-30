@@ -221,7 +221,7 @@ public sealed class UnitBirthsTests
 
         SeenUnit seen = view.OtherUnits.Single(unit => unit.Id == enemy.Id);
 
-        Assert.Equal(["Id", "Owner", "Cell", "DisplayOrder", "OriginCode"], typeof(SeenUnit).GetProperties().Select(property => property.Name).Where(name => name != "EqualityContract"));
+        Assert.Equal(["Id", "Owner", "Cell", "DisplayOrder", "OriginCode", "StepsLost"], typeof(SeenUnit).GetProperties().Select(property => property.Name).Where(name => name != "EqualityContract"));
         Assert.NotNull(seen);
         await Task.CompletedTask;
     }

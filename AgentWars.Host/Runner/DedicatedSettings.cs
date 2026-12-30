@@ -41,7 +41,7 @@ public sealed record DedicatedSettings
     /// <summary>The names of the console's options that the file takes, without their dashes.</summary>
     private static readonly string[] ConsoleNames =
     [
-        .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, "--sight-cues", "--full-detail", "--consult",
+        .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames, "--sight-cues", "--step-losses", "--full-detail", "--consult",
     ];
 
     /// <summary>The names that a match file fixes, so that a load refuses them.</summary>
@@ -88,6 +88,9 @@ public sealed record DedicatedSettings
 
     /// <summary>Whether the sight cue lines go to observers.</summary>
     public bool SightCues { get; init; } = true;
+
+    /// <summary>Whether units take more than one hit to destroy.</summary>
+    public bool StepLosses { get; init; }
 
     /// <summary>Whether the match file keeps every prompt, reply and draw.</summary>
     public bool FullDetail { get; init; }
@@ -456,6 +459,7 @@ public sealed record DedicatedSettings
             BattlesPicked = values.ContainsKey("--battles"),
             Humans = Checked("turn-timer", () => HumanOptions.Parse(values)),
             SightCues = Checked("sight-cues", () => SwitchOption.Parse(values, "--sight-cues", true)),
+            StepLosses = Checked("step-losses", () => SwitchOption.Parse(values, "--step-losses", false)),
             FullDetail = Checked("full-detail", () => SwitchOption.Parse(values, "--full-detail", false)),
             Consult = Checked("consult", () => ModelOptions.Parse(values, 0).Consult),
         };

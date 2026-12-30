@@ -40,7 +40,7 @@ internal static class DedicatedLobby
                 ? new LobbySeatSpec { Kind = LobbySeatKind.Human, FixedName = seat.Name, FixedHome = seat.Home, Home = seat.Home }
                 : new LobbySeatSpec { Kind = LobbySeatKind.Ai, FixedName = null, FixedHome = seat.Home, CommanderName = seat.Name ?? "Commander", Model = seat.Commander.Model, Home = seat.Home }),
         ];
-        MatchSettings match = MatchOpening.DefaultSettings with { Battles = settings.Battles, Humans = settings.Humans, SightCues = settings.SightCues, Diplomacy = settings.Diplomacy };
+        MatchSettings match = MatchOpening.DefaultSettings with { Battles = settings.Battles, Humans = settings.Humans, SightCues = settings.SightCues, StepLosses = settings.StepLosses, Diplomacy = settings.Diplomacy };
         var content = new LobbyContent(summary, seats, LobbyContents.SettingsOf(match), true, false)
         {
             BattlesPicked = settings.BattlesPicked,
