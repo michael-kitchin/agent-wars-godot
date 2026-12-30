@@ -95,6 +95,8 @@ public sealed class AirStrikesTests
         Assert.Equal(1 + perHit + 1, scene.Source.Draws);
         Assert.Equal([DieRollKind.AirStrike, DieRollKind.CounterFire], scene.Ledger.AirDice.Select(roll => roll.Kind));
         Assert.Equal(new InfrastructureLoss(scene.Target, StrikeTarget.Urban, perHit, 0, striker.Owner), Assert.Single(scene.Ledger.InfrastructureLosses));
+        Assert.Equal((striker.Id, scene.Target, perHit), Assert.Single(scene.Ledger.StrikeCityCells));
+        Assert.False(scene.Ledger.Fought[striker.Id]);
         Assert.Contains(scene.Ledger.State.Units, unit => unit.Id == striker.Id);
     }
 
@@ -171,6 +173,8 @@ public sealed class AirStrikesTests
         AirStrikes.Resolve(scene.Ledger, [new AirStrike(striker.Id, scene.Target, StrikeTarget.Units)]);
         Assert.Equal([DieRollKind.AirStrike, DieRollKind.AntiAir], scene.Ledger.AirDice.Select(roll => roll.Kind));
         Assert.Equal([armor.Id, striker.Id], scene.Ledger.Losses.Select(loss => loss.Unit));
+        Assert.Equal(striker.Id, scene.Ledger.StrikeKills[armor.Id]);
+        Assert.True(scene.Ledger.Fought[striker.Id] && scene.Ledger.Fought[armor.Id]);
         Assert.Equal(scene.Target, scene.Ledger.Losses[1].Cell);
     }
 

@@ -108,12 +108,15 @@ internal static class RangedFire
         }
 
         List<Owner> returnHits = [];
+        HashSet<HexCell> underFire = [];
         foreach (MatchUnit defender in defenders.Where(unit => CombatValues.RollsInCombat(unit.Type)))
         {
             bool canFire = CanReturnFire(ledger, defender, attackers.Select(unit => unit.Cell));
             if (canFire)
             {
                 RecordReturnFire(ledger, defender, attackers);
+                int reach = defender.Type == UnitType.Air ? CombatValues.AirStrikeRange : CombatValues.WeaponRange(defender.Type);
+                underFire.UnionWith(attackers.Select(unit => unit.Cell).Where(cell => HexRange.IsWithin(defender.Cell, cell, reach)));
             }
 
             if (canFire
@@ -137,6 +140,8 @@ internal static class RangedFire
                 break;
             }
 
+            underFire.Add(best.Cell);
+
             if (FortificationCombat.AbsorbHit(ledger, best.Cell, best.Owner))
             {
                 continue;
@@ -146,6 +151,17 @@ internal static class RangedFire
             {
                 removed.Add(best.Id);
             }
+        }
+
+        // For the service record. A siege, which returned above, is no fight.
+        foreach (MatchUnit defender in defenders)
+        {
+            ledger.NoteFight(defender.Id, true);
+        }
+
+        foreach (MatchUnit attacker in attackers)
+        {
+            ledger.NoteFight(attacker.Id, underFire.Contains(attacker.Cell));
         }
     }
 

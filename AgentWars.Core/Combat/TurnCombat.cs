@@ -118,6 +118,7 @@ internal static class TurnCombat
     {
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(battles);
+        ledger.LeftToBattle.UnionWith(battles);
         (HashSet<HexCell> fought, HashSet<UnitId> fighters) = Melee.Resolve(ledger, battles);
         List<HexCell> besieged = Sieges.Resolve(ledger, fought, battles, fighters);
         ledger.FoughtHexes = new HashSet<HexCell>([.. fought, .. besieged]);
