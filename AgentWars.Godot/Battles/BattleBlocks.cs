@@ -63,6 +63,7 @@ internal sealed class BattleBlocks
             scene.ShowBlocks(changed, HintKinds.BattleBlockScale);
         }
 
+        scene.Lights?.ShowBattle(BattleCityCluster.Lights(standing));
         infra.SetPieces(fallen.Keys.ToHashSet());
         infra.SetWet(BattleGround.WetCells(view, scene.Ground.Surface, ports));
     }

@@ -35,6 +35,8 @@ public sealed class CityLightTests
         Assert.Equal(0.46, CityLightLook.HaloSize(1.0), 9);
         Assert.Equal((1.0, 0.5, 0.0), (CityLightLook.Strength(7.0), CityLightLook.Strength(7.5), CityLightLook.Strength(8.0)));
 
+        Assert.Equal(0.4 + 0.045 * 3.0, CityLightLook.HeightAboveGround(new CityLight(default, 0.0, 0.4, 0.0, 5.0, 0.0), 3.0), 9);
+
         RgbColor lit = CityLightLook.ColorOf(RgbColor.FromHex("115E59"));
         Assert.Equal(127.5, (Math.Max(lit.R, Math.Max(lit.G, lit.B)) + Math.Min(lit.R, Math.Min(lit.G, lit.B))) / 2.0, 0.6);
         Assert.True(lit.G > lit.B && lit.B > lit.R);

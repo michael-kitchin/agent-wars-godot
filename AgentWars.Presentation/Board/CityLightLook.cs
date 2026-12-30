@@ -64,6 +64,16 @@ public static class CityLightLook
         return Floor + ((1.0 - Floor) * w * w);
     }
 
+    /// <summary>Gives a light's height above the ground.</summary>
+    /// <param name="light">The light, whose <see cref="CityLight.Top"/> is the roof as drawn.</param>
+    /// <param name="scale">The scene's block scale, which lifts the bead off the roof.</param>
+    /// <returns>The roof's height and the bead's lift.</returns>
+    public static double HeightAboveGround(CityLight light, double scale)
+    {
+        ArgumentNullException.ThrowIfNull(light);
+        return light.Top + (BeadLift * scale);
+    }
+
     /// <summary>Gives the width of the halo at a brightness.</summary>
     /// <param name="brightness">The brightness, from <see cref="Floor"/> to 1.</param>
     /// <returns>A width from <see cref="HaloDim"/> to <see cref="HaloBright"/>.</returns>

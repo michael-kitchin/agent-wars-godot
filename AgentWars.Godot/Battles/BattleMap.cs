@@ -357,7 +357,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
         _scene.Terrain.PlaceColumns(0.0);
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
-        _scene.Weather.Follow(_rig.Pose, _rig.Aspect);
+        _scene.Follow(_rig.Pose, _rig.Aspect);
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(height));
         _units.Face(_rig.Pose.RotationDegrees, _rig.Pose.Distance);
         _units.Tick(delta);
@@ -370,6 +370,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <summary>Covers the battle's map with its hex's weather.</summary>
     /// <param name="state">The weather of the battle.</param>
     public void ShowWeather(WeatherState state) => _scene.Weather.Show([.. Enumerable.Repeat(state, _scene.Cells.Length)]);
+
+    /// <summary>Colors the battle's clearance lights by the controller of its hex.</summary>
+    /// <param name="control">The world view's row for the hex, or a default row when no side controls it or the seat does not know.</param>
+    public void TintLights(HexControl? control) => _scene.Lights?.TintBattle(control?.Owner);
 
     /// <summary>Draws a battle view.</summary>
     /// <remarks>

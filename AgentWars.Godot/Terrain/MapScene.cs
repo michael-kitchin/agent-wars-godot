@@ -73,6 +73,24 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private SceneContent _content = null!;
 
+    /// <summary>The clearance lights, or null for a scene with none.</summary>
+    public CityLightLayer? Lights => _lights;
+
+    /// <summary>Lets the weather and the clearance lights follow the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both fade by how much map lies across the view.</para>
+    /// <para>When to use: Each frame that the scene is shown, after <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Their strengths match the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The view's aspect.</param>
+    public void Follow(CameraPose pose, double aspect)
+    {
+        Weather.Follow(pose, aspect);
+        _lights?.Follow(pose, aspect);
+    }
+
     /// <summary>The terrain view of the scene.</summary>
     /// <remarks>
     /// <para>Purpose: The map view scrolls its columns with the camera.</para>
@@ -172,6 +190,12 @@ internal sealed partial class MapScene : Node3D
             AddLayer(_streets);
         }
 
+        if ((content.Urban is not null || content.Battle) && !LookSwitches.LaunchedOff(LookEffect.Blocks))
+        {
+            _lights = new CityLightLayer(_terrain, content.Battle ? HintKinds.BattleBlockScale : 1.0);
+            AddLayer(_lights);
+        }
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -194,6 +218,9 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>The streets of the urban cells, or null for a scene with none.</summary>
     private StreetLayer? _streets;
+
+    /// <summary>The clearance lights, or null for a scene with none.</summary>
+    private CityLightLayer? _lights;
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;
@@ -381,6 +408,11 @@ internal sealed partial class MapScene : Node3D
         if (_content?.Urban is UrbanSpots spots)
         {
             _hints.ShowBlocks(_blocks.Next(board, spots));
+            _lights?.Show(
+            [
+                .. board.Marks.Where(marks => spots.Has(marks.Cell) && board.IsExplored(marks.Cell))
+                    .SelectMany(marks => spots.Lights(marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells).Select(light => (light, CityLightLook.ColorFor(board.ControllerOf(marks.Cell))))),
+            ]);
         }
 
         return _blocks.PieceCells;
