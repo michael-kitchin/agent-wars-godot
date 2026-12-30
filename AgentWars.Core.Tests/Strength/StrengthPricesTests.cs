@@ -48,9 +48,9 @@ public sealed class StrengthPricesTests
         }
 
         Assert.Equal(20, MercenaryPrices.RaiseCapacity(off, 10, false));
-        foreach (MapProfile profile in MapCatalog.All)
+        foreach (string mapId in MapCatalog.Ids)
         {
-            MapRules rules = profile.Rules;
+            MapRules rules = GameMapLoader.ReadSummary(PackFolder.Root(), mapId).Rules!;
             Assert.Equal([rules.InfantryCost, rules.ArmorCost, rules.NavalCost, rules.AirCost, rules.MissileCost], Types.Select(type => BuildRules.UnitCost(rules, off, type)));
         }
     }
@@ -100,7 +100,7 @@ public sealed class StrengthPricesTests
         SeatId one = new(1);
         var request = new NewMatchRequest(PlainSettings.On, [new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai)], 12345);
         MatchState opening = MatchSetup.Create(map, request, new SeededRandomSources());
-        var hex = opening.Seats[0].Home.Hexes.First(cell => map.Hexes[cell].Role == HexRole.MemberLand && map.Hexes[cell].Infrastructure.UrbanCells > 0);
+        var hex = opening.Seats[0].Home.Hexes.First(cell => map.Hexes[cell].Role != HexRole.NeutralBorder && map.Hexes[cell].Infrastructure.UrbanCells > 0);
         MatchState state = opening with
         {
             Control = opening.Control.SetItem(hex, Owner.Of(one)),
