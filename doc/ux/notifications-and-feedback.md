@@ -142,6 +142,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
+- **The lines about damaged, repaired and worn units** are not in the reference. They show step losses, which the user asked for ([reports-tab.md](reports-tab.md)).
 - **A report toast is spaced and sized as the message window is.** The reference leaves a blank line before each section and gives the toast sizes of its own, and the port matches the message window, by the owner's request of December 25, 2026.
 - **The arrow of a message line is bold.** The reference writes it as plain text before the flag, and the port draws it bold, by the owner's request of December 25, 2026.
 - **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.

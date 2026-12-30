@@ -288,7 +288,7 @@ Printed by `buildOrdersGuidanceSection` under `# Orders Guidance`.
 
     The battle ends after a beat in which both commanders set it. It also ends on its own after `QUIET_BEATS_TO_END` (3) beats in a row with no shots, no melee, and no unit moving closer to the enemy. A battle that ends in either way leaves both sides' units in the same world-map hex, where they fight again next turn unless one side moves out.
 
-    The sentence then warns that either ending still destroys every world-map unit, on both sides, with fewer than half of its sub-units left (the `survivors * 2 < baseline` pass in `combat-rules-v3.md` §12.9), so holding fire does not save a unit that has already lost more than half. Orders in this reply still resolve for this beat.
+    The sentence then warns that either ending still destroys every world-map unit, on both sides, with fewer than half of its sub-units left (the `survivors * 2 < baseline` pass in `combat-rules-v3.md` §12.9), so holding fire does not save a unit that has already lost more than half. With step losses on (`CoachingGates.StepLosses`), it says instead that either ending keeps every world-map unit that still has a sub-unit standing, which loses hits for the sub-units it lost but is not removed. Orders in this reply still resolve for this beat.
 
 Claims the builders **omit** from tactical coaching:
 

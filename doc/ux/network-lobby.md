@@ -53,6 +53,8 @@ A guest sees the options as text, so that they know the rules before taking a se
 
 Beat limit between players shows only while Battles offered is Every battle with a human, because with no battle between players there is no limit to read.
 
+Step losses is a row between Fog of war and Agreements that shows only when the option is on, as it is by default.
+
 A note says that AI seats run on the host's key and machine, and that what they cost shows for everyone.
 
 ### The Chat
@@ -81,7 +83,6 @@ The host answers every request, and a refusal shows as a sentence in the footer.
 - **The opening.** The host player sits at seat 1 under their own name, and the lobby starts with three seats (the host player, a second person and a scripted AI commander) on the first installed map.
 - **The map.** The tabs Global and Regional at the top of the left column change it. The change opens every seat and clears the homes. When other people hold seats, a dialog headed "Change the map?" names them and says that every seat opens. The host player's own seat is never named in it, because they asked for the change. A map that takes fewer sides than the lobby has is refused with "That map takes at most {n} sides."
 - **The forces and the game options** (size and starting month, with the unit caps and costs; victory, fog of war, agreements and Step losses) are the new-game screen's own parts, and Edit game options opens the same panel as the solo screen. The options for several humans are drop-downs and check boxes with a NEW tag.
-- **Step losses** is a row between Fog of war and Agreements that shows only when the option is on, as it is by default.
 - **A seat's kind.** The Seat drop-down in the row (Human, AI or Closed) changes what a seat is, and a change that would remove a player who sits there asks first with the host's own sentence. Add a seat opens the first closed seat, up to the most the map takes. In the lobby of a saved match the drop-down of every human seat but the host player's own offers Human and Give to AI, so a seat that nobody will take no longer blocks the start. Giving a seat to the AI does what Play as AI does in the load dialog, and asks first when a player sits there.
 - **AI commanders.** An AI seat's commander button opens the commander panel of the solo screen. When Player drops is Pause and ask the host, a stand-in commander row appears under it, set up with the same panel, also in the lobby of a saved match. Keys stay on the host player's computer and are never sent: the lobby carries only the model of an AI seat.
 - **Leave lobby,** or closing the window, says goodbye to every guest and closes the hosted game before the program ends.
@@ -141,6 +142,7 @@ All of it. On a dedicated host the first connected player who holds a seat is in
 
 ### By the User's Decision
 
+- **A Step losses option and row,** which the reference does not have. The option is in Edit game options, on by default, and a guest's summary shows the row only when it is on.
 - **The lobby starts closed,** with a dialog to open it. Board 2 shows a host that is already open.
 - **A Load saved match button,** which the board does not have.
 - **What the AI seats cost shows for everyone,** and the note says so. Board 2's note says that only the host sees it.
