@@ -10,7 +10,7 @@ Let the player see the units in a hex, with where each was born, and change whic
 
 Opens in Strategic planning, after a plain click on a piece once the double-click delay passes. A click on an enemy-only piece, an embarked-only piece or a pile of two or more units opens it.
 
-It stays closed for a click on a hex with exactly one stationary selectable unit of this seat, which selects that unit, and for a Shift-click on a piece whose hex has one selectable unit. While this seat is Ready, during playback and while observing, no click opens it.
+It stays closed for a click on a hex that holds one unit only, a stationary selectable unit of this seat, which selects that unit, and for a Shift-click on a piece whose hex has one selectable unit. A click on a hex that holds one selectable unit and any other unit, such as an enemy unit or a unit aboard, opens it, on the world map and in a battle. While this seat is Ready, during playback and while observing, no click opens it.
 
 ## Information Displayed
 

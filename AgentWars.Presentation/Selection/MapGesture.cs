@@ -54,7 +54,7 @@ public static class MapGesture
 
     /// <summary>Decides what a left click does.</summary>
     /// <remarks>
-    /// <para>Purpose: Applies the click rules of the selection model: nothing while an aim is on, a hex pick on bare ground, a delayed select for a hex with one selectable unit, an immediate toggle for Shift on such a hex, and the callout for any other coin.</para>
+    /// <para>Purpose: Applies the click rules of the selection model: nothing while an aim is on, a hex pick on bare ground, a delayed select for a unit that stands alone in its hex, an immediate toggle for Shift on a hex with one selectable unit, and the callout for any other coin. As the reference does, a plain click selects a unit only when the hex holds no other unit of any owner, so that the player can see what shares a hex before planning a move.</para>
     /// <para>When to use: On each left click that is not part of a double-click.</para>
     /// <para>Expected outcome: One action.</para>
     /// <para>Exceptions: None.</para>
@@ -72,8 +72,13 @@ public static class MapGesture
             return ClickAction.PickHex;
         }
 
-        bool sole = click.SelectableInHex == 1;
-        return click.Shift ? (sole ? ClickAction.ToggleSoleUnit : ClickAction.OpenCallout) : sole ? ClickAction.SelectSoleUnit : ClickAction.OpenCallout;
+        bool oneSelectable = click.SelectableInHex == 1;
+        if (click.Shift)
+        {
+            return oneSelectable ? ClickAction.ToggleSoleUnit : ClickAction.OpenCallout;
+        }
+
+        return oneSelectable && click.UnitsInHex == 1 ? ClickAction.SelectSoleUnit : ClickAction.OpenCallout;
     }
 
     /// <summary>Tells whether a press away from a scheduled callout cancels it.</summary>
