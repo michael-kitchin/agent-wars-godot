@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Turns;
@@ -51,6 +52,24 @@ public sealed record TurnReport(
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public CombatReport Combat { get; init; } = CombatReport.Empty;
+
+    /// <summary>Gets the seat's own units that were repaired at the end of the turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: With step losses on, a damaged unit in its side's city regains a hit for a price.</para>
+    /// <para>When to use: By the seat's report.</para>
+    /// <para>Expected outcome: Empty with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<RepairedUnit> Repaired { get; init; } = [];
+
+    /// <summary>Gets the seat's own units that lost a step to the weather.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the units weather attrition wore down, with the die that did it.</para>
+    /// <para>When to use: By the seat's report.</para>
+    /// <para>Expected outcome: Empty with step losses or the weather bonus off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<WeatherStepLoss> Weathered { get; init; } = [];
 }
 
 /// <summary>The result of resolving a turn.</summary>

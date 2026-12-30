@@ -86,6 +86,24 @@ public sealed record CombatReport
     /// </remarks>
     public ImmutableArray<UnitLoss> EnemyLosses { get; init; } = [];
 
+    /// <summary>Gets the steps the seat's own units lost to hits.</summary>
+    /// <remarks>
+    /// <para>Purpose: With step losses on, a hit that did not destroy a unit.</para>
+    /// <para>When to use: By the seat's report.</para>
+    /// <para>Expected outcome: One row for each step, in the order they happened. Empty with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitDamage> OwnDamage { get; init; } = [];
+
+    /// <summary>Gets the steps of other owners' units that the seat may know.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same rule as <see cref="EnemyLosses"/>.</para>
+    /// <para>When to use: By the seat's report.</para>
+    /// <para>Expected outcome: One row for each step, in the order they happened.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitDamage> EnemyDamage { get; init; } = [];
+
     /// <summary>Gets the infrastructure losses that the seat may know.</summary>
     /// <remarks>
     /// <para>Purpose: A seat knows one when it caused it, controlled the hex before the turn, or sees the hex.</para>
