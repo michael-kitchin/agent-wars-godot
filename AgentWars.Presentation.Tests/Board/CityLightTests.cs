@@ -72,14 +72,15 @@ public sealed class CityLightTests
     [Fact]
     public void ABattleLightsAtMostThreeHighBlocks()
     {
-        var spot = new HintSpot(new WorldPoint(0.0, 0.0), 0.0, 0.5, 0.0);
-        var standing = BattleSamples.Cells.Take(3).ToDictionary(cell => cell, cell => BattleCityCluster.Blocks(spot, cell, HintLevel.High, 0.0));
+        MapSurface surface = BattleSamples.LocalSurface();
+        StreetLattice grid = StreetLattice.ForBattle(surface.Frame, BattleSamples.View(1));
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> Blocks(HintLevel level) => BattleSamples.Cells.Take(3).ToImmutableDictionary(cell => cell, cell => BattleCityCluster.Blocks(grid, cell, level, BattleCityCluster.Squares(surface, grid, cell, level)));
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> standing = Blocks(HintLevel.High);
 
         ImmutableArray<CityLight> lights = BattleCityCluster.Lights(standing);
 
         Assert.Equal(3, lights.Length);
-        Assert.Equal(standing.Values.SelectMany(blocks => blocks).Select(block => block.Scale).OrderDescending().Take(3), lights.Select(light => light.Top));
-        var low = BattleSamples.Cells.Take(3).ToDictionary(cell => cell, cell => BattleCityCluster.Blocks(spot, cell, HintLevel.Low, 0.0));
-        Assert.Empty(BattleCityCluster.Lights(low));
+        Assert.Equal(standing.Values.SelectMany(blocks => blocks).Where(block => block.Variant == HintMeshData.SteppedVariant).Select(block => block.Scale).OrderDescending().Take(3), lights.Select(light => light.Top));
+        Assert.Empty(BattleCityCluster.Lights(Blocks(HintLevel.Low)));
     }
 }

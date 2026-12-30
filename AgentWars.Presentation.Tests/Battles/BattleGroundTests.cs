@@ -153,7 +153,7 @@ public sealed class BattleGroundTests
             Cell(2) with { Urban = true, Rubble = true, Airport = true },
             Cell(3) with { Urban = true });
         HashSet<HexCell> named = [BattleSamples.Cells[1]];
-        MapSurface surface = FlatSurface();
+        MapSurface surface = BattleSamples.LocalSurface();
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> pieces = BattleGround.RubbleSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, surface, named, new Dictionary<HexCell, HintLevel>());
@@ -176,14 +176,14 @@ public sealed class BattleGroundTests
         BattleView view = With(Cell(0) with { Urban = true }, Cell(3) with { Urban = true });
         var levels = new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[3]] = HintLevel.High };
 
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, FlatSurface(), new HashSet<HexCell>(), levels);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, BattleSamples.LocalSurface(), new HashSet<HexCell>(), levels);
 
         double medium = UrbanHeights.Block(HintLevel.Medium, 0.0, UrbanHeights.BattleTop);
-        Assert.All(blocks[BattleSamples.Cells[3]], block => Assert.True(block.Scale * block.Height > medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
-        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width == HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
+        Assert.All(blocks[BattleSamples.Cells[3]].Take(BattleCityCluster.Count), block => Assert.True(block.Scale * block.Height > medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
+        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
 
         BattleView fallen = With(Cell(0) with { Urban = true, Rubble = true });
-        HintSpot HeapAt(HintLevel level) => BattleGround.RubbleSpots(fallen, FlatSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[0]] = level })[BattleSamples.Cells[0]][0];
+        HintSpot HeapAt(HintLevel level) => BattleGround.RubbleSpots(fallen, BattleSamples.LocalSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[0]] = level })[BattleSamples.Cells[0]][0];
         HintSpot high = HeapAt(HintLevel.High);
         HintSpot middle = HeapAt(HintLevel.Medium);
         Assert.Equal(1.25 * middle.Scale * middle.Height, high.Scale * high.Height, 9);
@@ -200,35 +200,14 @@ public sealed class BattleGroundTests
     public void ABattleCityOnAShoreKeepsItsDryBlocks()
     {
         BattleView view = With(Cell(0) with { Urban = true });
-        SurfaceFrame frame = FlatSurface().Frame;
+        SurfaceFrame frame = BattleSamples.LocalFrame();
         int shore = (int)Math.Floor(frame.TexelAt(HexGrid.Center(BattleSamples.Cells[0])).Column) + 3;
         MapSurface surface = GroundFactory.Surface(frame, (_, _) => 0.0, water: (column, _) => column >= shore);
 
         ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
 
-        Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
+        Assert.InRange(blocks.Length, 1, BattleCityCluster.CountOf(HintLevel.Low));
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
-    }
-
-    /// <summary>Makes a flat surface about the sample battle whose texels are one world unit, so that cells are about ten apart.</summary>
-    /// <returns>The frame.</returns>
-    private static SurfaceFrame LocalFrame()
-    {
-        const double Texel = 0.002;
-        var projection = new MillerProjection();
-        PlanePoint center = projection.Project(HexGrid.Center(BattleSamples.Hex));
-        return new SurfaceFrame
-        {
-            Projection = projection,
-            West = center.X - (128 * Texel),
-            North = center.Y + (128 * Texel),
-            TexelSize = Texel,
-            Columns = 256,
-            Rows = 256,
-            UnitsPerPlane = 1.0 / Texel,
-            UnitsPerMeter = 0.5,
-            Wraps = false,
-        };
     }
 
     /// <summary>Makes land with one small round lake, well inside the surface.</summary>
@@ -253,11 +232,11 @@ public sealed class BattleGroundTests
     public void ABattleCityBesideALakeKeepsItsDryBlocks()
     {
         BattleView view = With(Cell(0) with { Urban = true });
-        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[0], 4.0, 2.0);
+        MapSurface surface = Lake(BattleSamples.LocalFrame(), BattleSamples.Cells[0], 4.0, 2.0);
 
         ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
 
-        Assert.InRange(blocks.Length, 1, BattleCityCluster.Count - 1);
+        Assert.InRange(blocks.Length, 1, BattleCityCluster.CountOf(HintLevel.Low));
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
     }
 
@@ -272,7 +251,7 @@ public sealed class BattleGroundTests
     public void RubbleInALakeHasNoHeapAndNoDiskUnlessItWasAPort()
     {
         BattleView view = With(Cell(0), Cell(1) with { Urban = true, Rubble = true });
-        MapSurface surface = Lake(LocalFrame(), BattleSamples.Cells[1], 0.0, 3.0);
+        MapSurface surface = Lake(BattleSamples.LocalFrame(), BattleSamples.Cells[1], 0.0, 12.0);
 
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> heaps = BattleGround.RubbleSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>());
 

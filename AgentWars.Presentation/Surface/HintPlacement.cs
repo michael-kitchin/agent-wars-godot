@@ -105,37 +105,6 @@ public static class HintPlacement
         return spots.ToImmutable();
     }
 
-    /// <summary>Places the block of one urban tactical cell.</summary>
-    /// <remarks>
-    /// <para>Purpose: A block stands at the middle of its tactical cell, with the turn, height and shade from the cell's hash.</para>
-    /// <para>When to use: When the city cluster of a battle cell is placed. The world map chooses its blocks' places with <see cref="Board.UrbanSpots"/>.</para>
-    /// <para>Expected outcome: One spot, or null when the cell's middle is off the map or a block or a heap there would reach over water. The level is not known here, so the block is taken at its widest.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="surface">The surface, for water.</param>
-    /// <param name="tacticalCell">The tactical cell.</param>
-    public static HintSpot? ForCell(MapSurface surface, HexCell tacticalCell)
-    {
-        SurfaceFrame frame = surface.Frame;
-        LatLng center = HexGrid.Center(tacticalCell);
-        if (Math.Abs(center.Latitude) >= frame.Projection.MaxAbsLatitude - 0.01)
-        {
-            return null;
-        }
-
-        WorldPoint world = frame.WorldAt(center);
-        string text = $"{tacticalCell}:{HintKind.Block}";
-        double yaw = Unit(text, 0, 2) * 2.0 * Math.PI;
-        double widest = HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare;
-        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, widest, HintKind.Rubble))
-        {
-            return null;
-        }
-
-        (double low, double high) = HintKinds.SizeOf(HintKind.Block);
-        return new HintSpot(world, yaw, low + (Unit(text, 0, 3) * (high - low)), ((2.0 * Unit(text, 0, 4)) - 1.0) * 0.08);
-    }
-
     /// <summary>Says whether a model stands clear of the water.</summary>
     /// <remarks>
     /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws. A block and a heap of rubble take the stricter quarter share, and every other hint the half share.</para>

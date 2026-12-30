@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Views;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
@@ -22,7 +23,7 @@ public sealed record StreetLattice(SurfaceFrame Frame, WorldPoint Anchor, double
     /// <summary>Makes the grid of a hex, spaced by the cell spacing where its cities are.</summary>
     /// <remarks>
     /// <para>Purpose: The one place that decides which cells measure the spacing, so that the streets and the blocks never disagree.</para>
-    /// <para>When to use: For a hex of the world map with its tactical cells, or a battle map with its cells.</para>
+    /// <para>When to use: For a hex of the world map with its tactical cells.</para>
     /// <para>Expected outcome: The grid, or null when none of the cells is urban on land.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
@@ -38,6 +39,22 @@ public sealed record StreetLattice(SurfaceFrame Frame, WorldPoint Anchor, double
         ArgumentNullException.ThrowIfNull(cells);
         HexCell[] urban = [.. UrbanOnLand(map, frame, cells)];
         return urban.Length == 0 ? null : new StreetLattice(frame, frame.WorldAt(HexGrid.Center(hex)), CityTurn.YawOf(hex, frame), spacingShare * CellSpacing(frame, urban[0]));
+    }
+
+    /// <summary>Makes the grid of a battle map.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's streets and blocks read the grid from the battle alone, so they cannot disagree.</para>
+    /// <para>When to use: When a battle's streets, blocks or heaps are prepared.</para>
+    /// <para>Expected outcome: The grid anchored at the battle hex's middle, with finer streets measured at the battle's first cell.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="frame">The battle's frame.</param>
+    /// <param name="view">The battle.</param>
+    public static StreetLattice ForBattle(SurfaceFrame frame, BattleView view)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        ArgumentNullException.ThrowIfNull(view);
+        return new StreetLattice(frame, frame.WorldAt(HexGrid.Center(view.Hex)), CityTurn.YawOf(view.Hex, frame), StreetSizes.BattleSpacingShare * CellSpacing(frame, view.Cells.Min(cell => cell.Cell)));
     }
 
     /// <summary>Picks the cells whose ground gets streets, in cell order.</summary>

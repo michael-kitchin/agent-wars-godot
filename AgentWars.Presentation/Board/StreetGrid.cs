@@ -29,7 +29,8 @@ public static class StreetGrid
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(frame);
-        return Build(map, frame, hex, map.Profile.Resolutions.TacticalChildrenOf(hex).Order(), StreetSizes.WorldSpacingShare);
+        HexCell[] children = [.. map.Profile.Resolutions.TacticalChildrenOf(hex)];
+        return Build(map, frame, hex, children, StreetLattice.For(map, frame, hex, children, StreetSizes.WorldSpacingShare));
     }
 
     /// <summary>Builds the overlay of a battle map.</summary>
@@ -47,26 +48,26 @@ public static class StreetGrid
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(view);
-        return Build(map, frame, view.Hex, view.Cells.Select(cell => cell.Cell).Order(), StreetSizes.BattleSpacingShare);
+        return Build(map, frame, view.Hex, view.Cells.Select(cell => cell.Cell), StreetLattice.ForBattle(frame, view));
     }
 
     /// <summary>Builds a patch over the urban cells among some cells.</summary>
     /// <param name="map">The map.</param>
     /// <param name="frame">The frame.</param>
-    /// <param name="hex">The hex that anchors and turns the grid.</param>
-    /// <param name="cells">The cells to look at, in cell order.</param>
-    /// <param name="spacingShare">The line spacing as a share of the cell spacing.</param>
-    private static StreetPatch? Build(GameMap map, SurfaceFrame frame, HexCell hex, IEnumerable<HexCell> cells, double spacingShare)
+    /// <param name="hex">The hex that the patch belongs to.</param>
+    /// <param name="cells">The cells to look at.</param>
+    /// <param name="found">The grid, or null when a world hex has no city on land.</param>
+    private static StreetPatch? Build(GameMap map, SurfaceFrame frame, HexCell hex, IEnumerable<HexCell> cells, StreetLattice? found)
     {
         HexCell[] urban = [.. StreetLattice.UrbanOnLand(map, frame, cells)];
-        if (StreetLattice.For(map, frame, hex, urban, spacingShare) is not { } lattice)
+        if (found is not { } lattice || urban.Length == 0)
         {
             return null;
         }
 
         double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
         WorldPoint anchor = lattice.Anchor;
-        double lift = StreetSizes.LiftShare * lattice.Spacing / spacingShare;
+        double lift = StreetSizes.LiftShare * StreetLattice.CellSpacing(frame, urban[0]);
         List<StreetVertex> vertices = [];
         List<int> indices = [];
         foreach (HexCell cell in urban)
