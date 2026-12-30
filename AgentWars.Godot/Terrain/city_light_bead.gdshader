@@ -25,7 +25,6 @@ void fragment() {
 	if (disk * strength < 0.01) {
 		discard;
 	}
-	// The core turns toward white as the light brightens.
-	ALBEDO = mix(tone, vec3(1.0), 0.6 * lit);
+	ALBEDO = tone;
 	ALPHA = disk * strength * mix(0.6, 1.0, lit);
 }

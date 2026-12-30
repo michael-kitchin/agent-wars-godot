@@ -107,4 +107,15 @@ public sealed partial class ShaderSourceTests
         Assert.Contains("hex_edge_color(marks.neutral), hex_grid_cover(marks)", line, StringComparison.Ordinal);
         Assert.Contains("hex_edge_color(neutral), hex_grid_cover(marks)", terrain, StringComparison.Ordinal);
     }
+
+    /// <summary>A clearance light's bead keeps the side's color through its whole pulse.</summary>
+    /// <remarks>
+    /// <para>Purpose: The bead's color says who holds the city, so mixing it toward white as it brightens turns a side's light into a pale one that no side owns. No other test sees a shader's colors.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The bead's <c>ALBEDO</c> is the instance's color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheClearanceLightBeadKeepsTheSidesColor() =>
+        Assert.Matches(@"ALBEDO\s*=\s*tone\s*;", Read("city_light_bead.gdshader"));
 }
