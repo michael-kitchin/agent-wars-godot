@@ -16,7 +16,7 @@ It stays closed for a click on a hex that holds one unit only, a stationary sele
 
 - One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
 - With step losses on, each row has a damage mark right after the name, before the attrition mark and the bonus icons: a green check for a unit that has lost no step, one red cross for one step lost and two red crosses for two or more. The mark has no tip and takes no click. The row's text is the name alone, and the numbers are in the Bonuses tip and the Forces tab. With step losses off, and in a battle's callout, there is no mark.
-- With step losses on and the weather bonus on, the viewer's own unit that may lose a step if it ends the turn in this hex has the icon of the weather after its name, with the tip "May lose a step to the weather if it ends the turn here." A unit in a city that shelters it, a unit with a birth bonus against that weather, a unit with one hit left and a unit aboard a carrier have no mark.
+- With step losses on and the weather bonus on, the viewer's own unit that may lose a step if it ends the turn in this hex has the icon of the weather after its name, with the tip "May lose a step to the weather if it ends the turn here." A unit in a city that shelters it, a unit with a birth bonus against that weather, a unit with one hit left and a unit aboard a carrier have no mark. The viewer's own Veteran and Old Guard infantry and armor never lose a step to the weather ([combat-rules-v4.md](../combat-rules-v4.md), The Service Record), so they have no mark either. An enemy unit's mark does not depend on rank.
 - After each name stand the icons of the unit's bonuses, in the order tech, terrain, weather, by the rules of the Bonuses tip: only for a bonus that the match has on and the unit's birth has a fact for, and one weather icon for each weather tag of its birth hex. Rows of every side show them, and a unit with no birth record shows none. Resting on an icon shows the unit's Bonuses tip. The origin flag already shows the home area. The callout widens to hold the longest row.
 - The rows are also the layers of the hex's piece, the first row on top, and a selected unit's layer shows a gold band ([map-surface.md](map-surface.md)).
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
@@ -28,6 +28,22 @@ It stays closed for a click on a hex that holds one unit only, a stationary sele
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 
 The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". With step losses on, a "Strength:" line stands above "Bonuses:": the hits left out of the hits of the type, then the same damage mark as the callout's rows, and for the viewer's own damaged unit what a repair costs on this map, such as "1/2", the red cross, then "(repair 15 points)". A unit that the host sent no record for has no tip. The tip on a piece takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+
+The tip ends with a **Service:** section when the viewer may read the unit's record: the viewer's own units, every unit for an observer, and every unit once the match has ended ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views). A missile has none, and a battle piece shows its unit's section. A row that would say zero or nothing is left out.
+
+| Row | Text | Units |
+| --- | --- | --- |
+| Rank | "Green", "Seasoned", "Veteran" or "Old Guard", then " · " and the turns served: "1 month" or "3 months" on the global map, "1 week" or "3 weeks" on a region. A new unit shows the rank only | All |
+| Benefit | "No weather losses" (when the weather can take steps in this match) and "half-price repair", capitalized when it comes first | By rank, with step losses on |
+| Record | "N fights, N kills, N hits taken", singular at 1. Hits only with step losses on | All |
+| Farthest | "N hexes from" the birth hex's city, or "home" | Infantry, armor |
+| Drops | The number | Infantry |
+| Sealift | "N units landed" | Naval |
+| Sorties | The number, then ", N city cells destroyed" | Air |
+| Hired | "Raised at" the city, "Raised", "Hired from Neutral" or "Hired", then ", served N sides" when more than one. Shown for a mercenary or a unit that was hired | All |
+| Honors | The newest three city names, then " +N" for the rest | Infantry, armor, air |
+
+The tip wraps a long row only after a comma or between parts: the words inside a part, such as "34 city cells destroyed" or a city's name, stay together.
 
 ## Inputs and Responses
 
@@ -75,6 +91,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **The numbered seat flag** before a side's name is the user's decision.
 - **Bonus icons in the rows.** The reference shows a unit's bonuses only in its tip. Here each row also shows their icons (the owner's decision of December 26, 2026).
 - **Strength, the damage marks and the attrition mark** are not in the reference. They show step losses, which the user asked for. The one cross and two crosses are the reference's own status pictures. The check is the port's own icon, drawn in the style of the reference's `arrow_up.svg`.
+- **The Service section** of the Bonuses tip is a feature that the reference does not have. A word wider than the tip would wrap inside the word instead of ending in an ellipsis, which no shipped city name needs.
 
 ## Open Questions
 

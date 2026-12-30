@@ -48,6 +48,12 @@ public static class BonusesTip
         }
 
         lines.AddRange(rows);
+        if (identity is { Service.IsEmpty: false })
+        {
+            lines.Add([new TipRun(string.Empty, TipRunStyle.SectionGap)]);
+            lines.AddRange(identity.Service);
+        }
+
         return new TipText(lines.ToImmutable());
     }
 

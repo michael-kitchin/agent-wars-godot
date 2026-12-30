@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Seats;
+using AgentWars.Core.State;
 
 namespace AgentWars.Core.Service;
 
@@ -78,6 +79,16 @@ public sealed record ServiceRecord
     /// <summary>The turn that a pending battle from the Ready list belongs to, or null. Bookkeeping that is never shown.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int? BattleTurn { get; init; }
+
+    /// <summary>Counts the sides that the unit has served.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one count behind the tip's served sides, so every reader agrees. Neutral is no side.</para>
+    /// <para>When to use: With the unit's present owner.</para>
+    /// <para>Expected outcome: The distinct seats among the former seats and the owner.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="owner">The present owner.</param>
+    public int SidesServed(Owner owner) => (owner.Seat is { } seat && !FormerSeats.Contains(seat) ? 1 : 0) + FormerSeats.Distinct().Count();
 
     /// <summary>Says whether two records hold the same facts.</summary>
     /// <param name="other">The other record.</param>

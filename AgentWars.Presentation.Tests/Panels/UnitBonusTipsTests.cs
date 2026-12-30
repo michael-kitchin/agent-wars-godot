@@ -116,8 +116,7 @@ public sealed class UnitBonusTipsTests
         (GameMap map, MatchView view) = Open(MatchBonuses.Off);
         UnitId unit = view.Own.Units.First(candidate => candidate.BirthCell is not null).Id;
         string[] lines = Lines(new UnitBonusTips(map, view).For(unit));
-        Assert.Equal("Bonuses:", lines[^2]);
-        Assert.Equal("None", lines[^1]);
+        Assert.Equal("None", lines[Array.IndexOf(lines, "Bonuses:") + 1]);
         (_, MatchView terrainOnly) = Open(MatchBonuses.Off with { Terrain = BonusLevel.Low });
         string[] one = Lines(new UnitBonusTips(map, terrainOnly).For(unit));
         Assert.Single(one, line => line.StartsWith("Terrain: ", StringComparison.Ordinal));

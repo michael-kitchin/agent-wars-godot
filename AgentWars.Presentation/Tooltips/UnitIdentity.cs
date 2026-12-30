@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace AgentWars.Presentation.Tooltips;
 
 /// <summary>The lines above the Bonuses of a unit's tip.</summary>
@@ -20,4 +22,13 @@ public sealed record UnitIdentity(string Name, string? Formed, string? Mercenary
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public StrengthLine? Strength { get; init; }
+
+    /// <summary>The lines of the Service section.</summary>
+    /// <remarks>
+    /// <para>Purpose: The tip ends with what the unit has done.</para>
+    /// <para>When to use: Set from <see cref="ServiceSection.Lines"/>.</para>
+    /// <para>Expected outcome: Empty when the viewer may not read the record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<ImmutableArray<TipRun>> Service { get; init; } = [];
 }
