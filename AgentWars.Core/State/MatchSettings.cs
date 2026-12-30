@@ -36,6 +36,15 @@ public sealed record MatchSettings(GameSize Size, VictorySettings Victory, bool 
     /// </remarks>
     public bool SightCues { get; init; } = true;
 
+    /// <summary>Whether units take more than one hit to destroy.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Step losses option, which is fixed when the match is created. It also turns on repair, weather attrition and the adjusted prices.</para>
+    /// <para>When to use: By every rule that depends on how many hits a unit takes, through <see cref="Strength.UnitStrength"/>.</para>
+    /// <para>Expected outcome: Off unless the creator of the match turned it on, and off for a match file that has no key for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool StepLosses { get; init; }
+
     /// <summary>The options for messages and agreements between sides.</summary>
     /// <remarks>
     /// <para>Purpose: Holds the six choices that control talk and the two that are fixed at the start. The settings are part of every view, so every player sees all eight values.</para>

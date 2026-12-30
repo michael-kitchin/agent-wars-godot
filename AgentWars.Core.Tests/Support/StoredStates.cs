@@ -120,7 +120,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true }, Humans = new HumanSettings(10, PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly, KnockedOutSee.EverySide), Battles = BattleSettings.Off with { HumanBeatLimit = null } }, uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true }, Humans = new HumanSettings(10, PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly, KnockedOutSee.EverySide), Battles = BattleSettings.Off with { HumanBeatLimit = null }, StepLosses = true }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
@@ -140,7 +140,7 @@ public static class StoredStates
         int mercenaryIndex = Array.IndexOf(units, mercenary);
         MatchUnit plain = units.First(unit => unit.Id != mercenary.Id && unit.Origin.Country is not null);
         units[Array.IndexOf(units, plain)] = plain with { Origin = plain.Origin with { Country = null } };
-        units[mercenaryIndex] = mercenary with { FormedTurn = 7, IsMercenary = true, Origin = mercenary.Origin with { Country = new BirthCountry("Atlantis", "AT"), Area = new OriginArea("at-1", "Northern Atlantis", "AT", "AT-N") } };
+        units[mercenaryIndex] = mercenary with { FormedTurn = 7, IsMercenary = true, StepsLost = 2, Origin = mercenary.Origin with { Country = new BirthCountry("Atlantis", "AT"), Area = new OriginArea("at-1", "Northern Atlantis", "AT", "AT-N") } };
         MatchState changed = state with
         {
             Units = [.. units],

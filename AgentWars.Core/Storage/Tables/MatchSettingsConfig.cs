@@ -23,11 +23,14 @@ internal sealed class MatchSettingsConfig : IConfigGroup
     /// </remarks>
     public const string MapKey = "game_map_id";
 
+    /// <summary>The key of the step losses option.</summary>
+    private const string StepLossesKey = "step_losses_enabled";
+
     /// <summary>Lists the keys of the settings.</summary>
     /// <remarks>
     /// <para>Purpose: Writes the settings.</para>
     /// <para>When to use: By <see cref="GameConfigTable"/>.</para>
-    /// <para>Expected outcome: Five or six keys.</para>
+    /// <para>Expected outcome: Six or seven keys.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The loaded map.</param>
@@ -39,6 +42,7 @@ internal sealed class MatchSettingsConfig : IConfigGroup
         yield return new("game_seed", state.Seed.ToString(CultureInfo.InvariantCulture));
         yield return new("game_size", StoredText.Of(state.Settings.Size));
         yield return new("fog_of_war_enabled", ConfigValues.Text(state.Settings.FogOfWar));
+        yield return new(StepLossesKey, ConfigValues.Text(state.Settings.StepLosses));
         yield return new("victory_rule", StoredText.Of(state.Settings.Victory.Rule));
         if (state.Settings.Victory.TurnLimit is { } limit)
         {
@@ -65,7 +69,11 @@ internal sealed class MatchSettingsConfig : IConfigGroup
         }
 
         var victory = new VictorySettings(StoredText.ParseVictoryRule(ConfigValues.Require(values, "victory_rule")), ConfigValues.OptionalInt(values, "turn_limit"));
-        var settings = new MatchSettings(StoredText.ParseSize(ConfigValues.Require(values, "game_size")), victory, ConfigValues.RequireFlag(values, "fog_of_war_enabled"));
+        var settings = new MatchSettings(StoredText.ParseSize(ConfigValues.Require(values, "game_size")), victory, ConfigValues.RequireFlag(values, "fog_of_war_enabled"))
+        {
+            // A match saved before the option has no key and plays without it.
+            StepLosses = values.TryGetValue(StepLossesKey, out string? stepLosses) && string.Equals(stepLosses, "1", StringComparison.Ordinal),
+        };
         return state with { MapId = ConfigValues.Require(values, MapKey), Seed = seed, Settings = settings };
     }
 }

@@ -48,6 +48,7 @@ internal sealed class UnitsTable : IMatchTable
           birth_area_name TEXT,
           formed_turn INTEGER NOT NULL DEFAULT 1,
           is_mercenary INTEGER NOT NULL DEFAULT 0,
+          steps_lost INTEGER NOT NULL DEFAULT 0 CHECK (steps_lost >= 0),
           CHECK (is_mercenary IN (0, 1) AND (is_mercenary = 0 OR (player <> 'neutral' AND unit_type <> 'missile'))),
           FOREIGN KEY (h3_index) REFERENCES hexes(h3_index)
         )
@@ -69,14 +70,14 @@ internal sealed class UnitsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(state);
         using RowInsert insert = writer.Insert(
             "INSERT INTO units (id, player, unit_type, display_order, h3_index, birth_h3_index, birth_res_t_h3_index, birth_terrain_kind, birth_is_urban, "
-            + "birth_country_name, birth_country_code, birth_area_id, birth_area_name, formed_turn, is_mercenary) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)", 15);
+            + "birth_country_name, birth_country_code, birth_area_id, birth_area_name, formed_turn, is_mercenary, steps_lost) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)", 16);
         foreach (MatchUnit unit in state.Units)
         {
             UnitOrigin origin = unit.Origin;
             insert.Run(
                 StoredText.Of(unit.Id), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.DisplayOrder, StoredText.Of(unit.Cell),
                 StoredText.Of(origin.StrategicCell), origin.TacticalCell is { } tactical ? StoredText.Of(tactical) : null, StoredText.Of(origin.Terrain), origin.IsUrban ? 1 : 0,
-                origin.CountryName, origin.CountryCode, origin.AreaId, origin.AreaName, unit.FormedTurn, unit.IsMercenary ? 1 : 0);
+                origin.CountryName, origin.CountryCode, origin.AreaId, origin.AreaName, unit.FormedTurn, unit.IsMercenary ? 1 : 0, unit.StepsLost);
         }
     }
 
@@ -95,7 +96,7 @@ internal sealed class UnitsTable : IMatchTable
         ArgumentNullException.ThrowIfNull(reader);
         IReadOnlyDictionary<string, OriginDetail> details = OriginDetailConfig.ReadDetails(reader);
         List<MatchUnit> units = reader.Query(
-            "SELECT id, player, display_order, h3_index, birth_h3_index, birth_res_t_h3_index, birth_terrain_kind, birth_is_urban, formed_turn, is_mercenary FROM units ORDER BY rowid",
+            "SELECT id, player, display_order, h3_index, birth_h3_index, birth_res_t_h3_index, birth_terrain_kind, birth_is_urban, formed_turn, is_mercenary, steps_lost FROM units ORDER BY rowid",
             row =>
             {
                 UnitId id = StoredText.ParseUnit(RowReader.Text(row, 0));
@@ -107,6 +108,7 @@ internal sealed class UnitsTable : IMatchTable
                 {
                     FormedTurn = row.GetInt32(8),
                     IsMercenary = row.GetInt32(9) == 1,
+                    StepsLost = row.GetInt32(10),
                 };
             });
         return state with { Units = [.. units] };

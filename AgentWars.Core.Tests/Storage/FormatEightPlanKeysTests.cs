@@ -17,7 +17,7 @@ namespace AgentWars.Core.Tests.Storage;
 public sealed class FormatEightPlanKeysTests : IDisposable
 {
     /// <summary>The columns that version 9 added, which a version 8 file lacks.</summary>
-    private static readonly string[] NewColumns = ["seats.stand_in", "side_messages.from_stand_in", "side_messages.to_stand_in"];
+    private static readonly string[] NewColumns = ["seats.stand_in", "side_messages.from_stand_in", "side_messages.to_stand_in", "units.steps_lost"];
 
     /// <summary>The folder of one test.</summary>
     private readonly TemporaryFolder _folder = new();
@@ -45,7 +45,7 @@ public sealed class FormatEightPlanKeysTests : IDisposable
         (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
         await database.DisposeAsync();
 
-        Assert.Equal(9L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(10L, Scalar(path, "PRAGMA user_version"));
         Assert.Equal((before[0], before[1]), (ConfigValue(path, "turn_plans"), ConfigValue(path, "consult_basis")));
         Assert.All(before, Assert.NotNull);
         Assert.NotNull(state.Battle);
