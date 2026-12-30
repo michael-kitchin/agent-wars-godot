@@ -88,7 +88,7 @@ A side that has no model or no key is played by the built-in commander. When you
 | Sight cues | Lines showing what each AI commander could see when it planned. Only while you're watching, and only with fog of war on. |
 | AI-to-AI messages | On by default. Commanders send messages to each other and to you, and make [agreements](#agreements). Untick it and they still exchange messages with you, but not with each other, and no one makes agreements: the five agreement choices are unavailable. Commanders always write [propaganda](#propaganda) for their own people. |
 | Auto-start AI | Turns opponent planning on when the match starts. Untick it to start with planning off. |
-| Step losses | Off by default. With it on, armor and naval take three hits to destroy, infantry and air two, and missiles one. Units cost more, a damaged unit is repaired in a city its side controls, and weather can wear down infantry and armor. |
+| Step losses | On by default. With it on, armor and naval take three hits to destroy, infantry and air two, and missiles one. Units cost more, a damaged unit is repaired in a city its side controls, and weather can wear down infantry and armor. |
 
 Click **Start game**. If an opponent has no model or no key, the game asks whether to start anyway, and the built-in commander plays that side.
 
@@ -556,6 +556,7 @@ Each piece, on the global map and across the 23 regional maps. In a regional gam
 | ![Fortification token](media/token-fortification.png) | **Fortification** Soaks one hit on the holder's units, no cap | ⚒︎20 per city cell. Needs an intact city cell. | ⚒︎8–60 per city cell. |
 | | **Credits** (¤) Pay mercenaries, no cap | ⚒︎20 buys ¤20. | ⚒︎8–60 buys ¤20. |
 
+- **Prices with step losses:** the prices above are the ones with Step losses off. With it on, as a new match has it, infantry, naval and air cost half as much again, armor costs twice as much and a missile costs the same, and the same goes for the unit price of a raised mercenary. A city can raise mercenaries worth three times its production each turn instead of twice.
 - **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
 - **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
 - **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The stack list, the unit tip and the Forces tab show a damaged unit's hits left, such as 2/3.
@@ -761,5 +762,5 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 - **Playback blocks orders:** while a turn plays back, you can pan, zoom, and read tooltips, but not give orders.
 - **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
 - **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
-- **Weather wears units down:** with step losses and the weather bonus on, infantry and armor that end a turn in rain, snow or heat that they were not born to can lose a step, and can be destroyed. A city that your side controls shelters them. The hex tip gives the odds, and the stack list marks your units at risk.
+- **Weather wears units down:** with step losses and the weather bonus on, infantry and armor that end a turn in rain, snow or heat that they were not born to can lose a step, though weather never destroys a unit. A city that your side controls shelters them. The hex tip gives the odds, and the stack list marks your units at risk.
 - **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).

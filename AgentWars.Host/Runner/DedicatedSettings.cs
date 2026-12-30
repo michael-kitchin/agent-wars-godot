@@ -90,7 +90,7 @@ public sealed record DedicatedSettings
     public bool SightCues { get; init; } = true;
 
     /// <summary>Whether units take more than one hit to destroy.</summary>
-    public bool StepLosses { get; init; }
+    public bool StepLosses { get; init; } = true;
 
     /// <summary>Whether the match file keeps every prompt, reply and draw.</summary>
     public bool FullDetail { get; init; }
@@ -459,7 +459,7 @@ public sealed record DedicatedSettings
             BattlesPicked = values.ContainsKey("--battles"),
             Humans = Checked("turn-timer", () => HumanOptions.Parse(values)),
             SightCues = Checked("sight-cues", () => SwitchOption.Parse(values, "--sight-cues", true)),
-            StepLosses = Checked("step-losses", () => SwitchOption.Parse(values, "--step-losses", false)),
+            StepLosses = Checked("step-losses", () => SwitchOption.Parse(values, "--step-losses", true)),
             FullDetail = Checked("full-detail", () => SwitchOption.Parse(values, "--full-detail", false)),
             Consult = Checked("consult", () => ModelOptions.Parse(values, 0).Consult),
         };

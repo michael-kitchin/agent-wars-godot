@@ -627,7 +627,7 @@ All of these are stored in the match file. The last column says whether the host
 | Sight cues | On, off | Yes |
 | Victory rule, turn limit and the four bonuses | See Plans and Ready | Yes, with `changeRules` |
 | Game size, starting month, fog of war | See Plans and Ready | No |
-| Step losses | Off, on. A rule that the reference does not have ([combat-rules-v4.md](combat-rules-v4.md)). A saved match keeps its own | No |
+| Step losses | Off, on (on by default for a new match). A rule that the reference does not have ([combat-rules-v4.md](combat-rules-v4.md)). A saved match keeps its own | No |
 
 **Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options, the four battle options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026).
 

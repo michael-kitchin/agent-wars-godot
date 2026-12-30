@@ -111,10 +111,10 @@ public sealed record LobbyOptions
     /// <remarks>
     /// <para>Purpose: The match option of step losses.</para>
     /// <para>When to use: On the new-game screen and in the lobby.</para>
-    /// <para>Expected outcome: Off by default.</para>
+    /// <para>Expected outcome: On by default.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool StepLosses { get; init; }
+    public bool StepLosses { get; init; } = true;
 
     /// <summary>Whether the models plan from the first turn.</summary>
     /// <remarks>

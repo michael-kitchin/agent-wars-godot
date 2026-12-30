@@ -28,7 +28,7 @@ public sealed record LobbyGameSetup(GameSize Size, int StartMonth, VictoryRule R
     /// <remarks>
     /// <para>Purpose: The Step losses option, which the match keeps from its creation.</para>
     /// <para>When to use: With the other options of the setup.</para>
-    /// <para>Expected outcome: False unless the host player turned it on, and the match's own value for a saved match.</para>
+    /// <para>Expected outcome: The host player's choice, which a new match starts with on, and the match's own value for a saved match.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool StepLosses { get; init; }

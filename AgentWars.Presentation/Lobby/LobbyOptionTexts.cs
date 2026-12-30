@@ -25,7 +25,7 @@ public static class LobbyOptionTexts
     public const string MonthRandomTip = "Pick a month at random, including the month already shown.";
 
     /// <summary>The tip of the Game Options button.</summary>
-    public const string OptionsTip = "Nickname, victory rule, turn limit, AI-only battles, beat limit, bonuses, agreements, fog of war, Sight cues, AI-to-AI messages, and Auto-start AI.";
+    public const string OptionsTip = "Nickname, victory rule, turn limit, AI-only battles, beat limit, bonuses, agreements, fog of war, Sight cues, AI-to-AI messages, Auto-start AI, and Step losses.";
 
     /// <summary>The tip of the victory rule choice.</summary>
     public const string RuleTip = "Deathmatch ends when one side remains. Most city hexes at turn limit ends the match at the turn limit, and the side holding the most city hexes wins.";

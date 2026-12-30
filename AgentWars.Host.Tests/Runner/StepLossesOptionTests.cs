@@ -24,6 +24,8 @@ public sealed class StepLossesOptionTests
     {
         Assert.True(Parse("local", "--step-losses", "on").StepLosses);
         Assert.False(Parse("host", "--step-losses", "off").StepLosses);
+        Assert.True(Parse("local").StepLosses);
+        Assert.True(DedicatedSettings.Parse("""{ "map": "western_europe", "seats": [ { "kind": "human" }, { "kind": "ai" } ] }""", false, RunnerEnvironment.None).StepLosses);
     }
 
     /// <summary>It is refused with a load, with join and with another value.</summary>

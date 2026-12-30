@@ -77,17 +77,17 @@ public sealed class StepLossClientTests
         return HexTooltip.Describe(context, cell)!.PlainText().Split('\n').SingleOrDefault(line => line.StartsWith("Attrition", StringComparison.Ordinal));
     }
 
-    /// <summary>The option is off by default and reaches the match's settings.</summary>
+    /// <summary>The option is on by default and reaches the match's settings.</summary>
     [Fact]
-    public void TheOptionIsOffByDefaultAndReachesTheSettings()
+    public void TheOptionIsOnByDefaultAndReachesTheSettings()
     {
         var options = new LobbyOptions();
 
-        Assert.False(options.StepLosses);
-        Assert.False(options.ToMatchSettings().StepLosses);
-        Assert.True((options with { StepLosses = true }).ToMatchSettings().StepLosses);
-        Assert.DoesNotContain(HostLobbySetup.Game(options), row => row.Key == "StepLosses");
-        Assert.Contains(HostLobbySetup.Game(options with { StepLosses = true }), row => row.Key == "StepLosses");
+        Assert.True(options.StepLosses);
+        Assert.True(options.ToMatchSettings().StepLosses);
+        Assert.False((options with { StepLosses = false }).ToMatchSettings().StepLosses);
+        Assert.Contains(HostLobbySetup.Game(options), row => row.Key == "StepLosses");
+        Assert.DoesNotContain(HostLobbySetup.Game(options with { StepLosses = false }), row => row.Key == "StepLosses");
     }
 
     /// <summary>A damaged, exposed unit shows its strength and the weather mark, only with the option on.</summary>
