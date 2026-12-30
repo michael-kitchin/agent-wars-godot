@@ -3,8 +3,11 @@
 // wide, half as bright as the darker face beside the edge (HintEdges). The mesh carries each corner's barycentric coordinate
 // in CUSTOM0 and, in CUSTOM1, the brightness of the edge opposite each corner, 0 where there is no edge.
 // What to expect: the look of hint.gdshader with the lines on it, which fade out where a model is only a few pixels large.
+// It marks its pixels in the stencil buffer, so that the city street overlay, which lies above the ground with its depth
+// pulled toward the camera, never draws over a block or a heap of rubble (street_grid.gdshader).
 shader_type spatial;
 render_mode cull_disabled;
+stencil_mode write, 1;
 
 #include "res://Terrain/haze.gdshaderinc"
 #include "res://Terrain/weather_look.gdshaderinc"
