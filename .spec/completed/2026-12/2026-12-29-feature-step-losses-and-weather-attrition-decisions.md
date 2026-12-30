@@ -27,7 +27,6 @@
 | Implement the plan | User | When the step-loss option is off in the match settings, unit build costs and mercenary hire costs stay exactly as they are today. | User choice |
 | Implement the plan | Agent (sonnet) | The test that pins the members of an enemy unit in a view now expects the steps lost after the flag code, although it is not one of the planned kinds of test edit. | The view must carry an enemy unit's damage, and the member list can only be met by naming the new member. |
 | Implement the plan | User | The test that lists what an enemy unit's view holds may be changed to expect the new lost-steps member, beyond the plan's allowed kinds of test edit. | User choice |
-
 | Complete the plan | Agent (sonnet) | The stored-state test fixture now gives values for the new turn report lists, and no expected value changed. | The storage coverage test requires every stored member to vary across its samples, as the plan already says for the new unit and option members. |
 | Complete the plan | Agent (sonnet) | The Match tab and the joiner's lobby summary show a Step losses row only when the option is on. | With the option off nothing new shows, and two existing tests pin the Match tab's row list. |
 | Complete the plan | Agent (sonnet) | The token pictures of the documents keep whole pieces and no damaged token shot is added. | The documents' token pictures show unit types, and a new picture can only be taken in a later stage that starts the client. |
