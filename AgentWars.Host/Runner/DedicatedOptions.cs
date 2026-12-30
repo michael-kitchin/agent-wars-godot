@@ -61,6 +61,7 @@ public sealed record DedicatedOptions(string SettingsFile, DedicatedSettings Set
             Battles = settings.Battles,
             Humans = settings.Humans,
             SightCues = settings.SightCues,
+            StepLosses = settings.StepLosses,
             FullDetail = settings.FullDetail,
             StandIn = settings.StandIn,
             StandInKey = settings.StandIn.UsesModel ? StandInOptions.ReadKey(environment) : null,

@@ -40,11 +40,13 @@ internal static class CombatReports
         bool Sees(HexCell cell) => seenBefore.Visible.Contains(cell) || seenAfter.Visible.Contains(cell);
         HashSet<HexCell> fought = FoughtCells(ledger, before, after, owner);
         HashSet<HexCell> launchedAt = [.. ledger.Launches.Where(launch => launch.Owner == owner).Select(launch => launch.Target)];
-        bool Knows(UnitLoss loss) => fought.Contains(loss.Cell) || Sees(loss.Cell) || (loss.By == owner && loss.Cause is LossCause.Missile or LossCause.CarrierLost && launchedAt.Contains(loss.Cell));
+        bool Knows(HexCell cell, Owner? by, LossCause cause) => fought.Contains(cell) || Sees(cell) || (by == owner && cause is LossCause.Missile or LossCause.CarrierLost && launchedAt.Contains(cell));
         return new CombatReport
         {
             OwnLosses = [.. ledger.Losses.Where(loss => loss.Owner == owner)],
-            EnemyLosses = [.. ledger.Losses.Where(loss => loss.Owner != owner && Knows(loss))],
+            EnemyLosses = [.. ledger.Losses.Where(loss => loss.Owner != owner && Knows(loss.Cell, loss.By, loss.Cause))],
+            OwnDamage = [.. ledger.Damage.Where(row => row.Owner == owner)],
+            EnemyDamage = [.. ledger.Damage.Where(row => row.Owner != owner && Knows(row.Cell, row.By, row.Cause))],
             Infrastructure = [.. ledger.InfrastructureLosses.Where(loss => loss.By == owner || before.Control.GetValueOrDefault(loss.Cell) == owner || Sees(loss.Cell))],
             MissileStrikes =
             [

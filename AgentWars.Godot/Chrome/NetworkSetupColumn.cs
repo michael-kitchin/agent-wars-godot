@@ -261,7 +261,7 @@ internal sealed class NetworkSetupColumn
             if (map is not null && input.Settings.Setup is { } setup)
             {
                 _form.AddWide(Space(2f));
-                _form.AddWide(LobbyForces.Units(ForcesSection.Of(map, setup.Size)));
+                _form.AddWide(LobbyForces.Units(ForcesSection.Of(map, setup.ToMatchSettings())));
             }
         }
 

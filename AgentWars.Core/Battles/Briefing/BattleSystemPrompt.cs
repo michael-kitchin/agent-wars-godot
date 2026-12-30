@@ -75,6 +75,7 @@ public static class BattleSystemPrompt
             SeatCount = state.Seats.Length,
             Talk = input.Messages ? talk : null,
             BattleTalk = wording,
+            StepLosses = state.Settings.StepLosses,
         };
         ImmutableArray<SidesPromptSeat> sidesSeats = [.. state.Seats.Select(seat => new SidesPromptSeat(seat.Code, seat.Home.DisplayName, seat.Knockout?.Turn))];
         string sides = SidesBlock.Build(own.Code, sidesSeats, units.Any(unit => unit.Owner.Seat is null), false);
@@ -128,6 +129,8 @@ public static class BattleSystemPrompt
         bool rosterKnown = units.Length > 0;
         return new RuleTextGates(input.Workspace.View.Map.Profile.Rules, view.Context.State.Settings.Bonuses)
         {
+            Settings = view.Context.State.Settings,
+            MapId = input.Workspace.View.Map.Profile.Id,
             HasAirUnits = hasAir,
             HasNavalUnits = hasNaval,
             HasMissileUnits = hasMissile,

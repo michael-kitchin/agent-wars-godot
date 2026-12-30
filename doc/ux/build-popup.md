@@ -63,6 +63,7 @@ Each seat sees the panels and popups of its own view only: Build on the hexes it
 
 ## Known Deviations
 
+- **Prices with step losses.** The reference has no step losses. With the option on, which is the default for a new match, the popup and the hire panel show the higher prices and raise capacity of [combat-rules-v4.md](../combat-rules-v4.md), and a damaged unit's repair in the same city can make a queue take a turn longer than the popup says, as the user asked.
 - **The count is sent on Enter or on losing focus.** The reference sends a request for each key, which redraws the popup and drops the focus. The popup does not show a draft, because the host's answer comes back at once.
 - **Build panels in the world.** The reference writes the production on the hex and opens the popup from a page button that shows from a zoom. Here each hex with a figure has a 3D panel at every zoom, filled with the side color where it offers the popup and black where it does not (the owner's decision of December 26, 2026). A button with no face covers each offering panel, so tips and presses work as a button's.
 

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles;
@@ -19,7 +20,7 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
 {
     /// <summary>Closes the battle of a match.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's <c>endTacticalBattleSessionCore</c>: restores the transport links, optionally removes parents that fell below half, restores the commanders' subscriptions and clears the battle.</para>
+    /// <para>Purpose: The reference's <c>endTacticalBattleSessionCore</c>: restores the transport links, optionally removes parents that fell below half, or with step losses sets each parent's steps from its survivors, restores the commanders' subscriptions and clears the battle.</para>
     /// <para>When to use: By <see cref="BattleSession.End"/>.</para>
     /// <para>Expected outcome: The state with no battle, baseline or stash, and the destroyed parents.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null state.</para>
@@ -37,7 +38,11 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
         GameLog.Debug("Ending battle {0} in mode {1}", battle.Id, mode);
         HashSet<UnitId> parents = [.. battle.SubUnits.Select(unit => unit.Id.Parent)];
         MatchState current = RestoreTransports(state, parents);
-        if (mode != BattleEndMode.Plain)
+        if (current.Settings.StepLosses)
+        {
+            current = WriteBackSteps(current, battle);
+        }
+        else if (mode != BattleEndMode.Plain)
         {
             bool remain = mode == BattleEndMode.TwoParty ? BothParties(battle) : HumanAndOpponent(current, battle);
             if (remain)
@@ -60,6 +65,45 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
     /// <param name="battle">The battle.</param>
     private static bool BothParties(Battle battle) =>
         battle.Parties.Shape == BattleShape.TwoParty && battle.SubUnits.Any(unit => unit.Owner == battle.Parties.Lead) && battle.SubUnits.Any(unit => unit.Owner == battle.Parties.Opposing);
+
+    /// <summary>Sets each surviving parent's steps from the sub-units it has left.</summary>
+    /// <remarks>
+    /// <para>Purpose: With step losses a battle wears a unit down instead of removing a weakened one.</para>
+    /// <para>When to use: By <see cref="Close"/>, in every mode. A parent with no sub-unit left was already removed during the beats.</para>
+    /// <para>Expected outcome: A parent that lost no sub-unit keeps its steps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="battle">The battle.</param>
+    private static MatchState WriteBackSteps(MatchState state, Battle battle)
+    {
+        Dictionary<UnitId, int> survivors = battle.SubUnits.GroupBy(unit => unit.Id.Parent).ToDictionary(group => group.Key, group => group.Count());
+        return state with { Units = [.. state.Units.Select(unit => Worn(state.Settings, battle, unit, survivors))] };
+    }
+
+    /// <summary>One unit after its battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reads how many sub-units the parent placed, or its count now for a battle that holds no placed count.</para>
+    /// <para>When to use: By <see cref="WriteBackSteps"/>.</para>
+    /// <para>Expected outcome: The unit unchanged when it has no sub-unit in the battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The options of the match.</param>
+    /// <param name="battle">The battle.</param>
+    /// <param name="unit">The unit.</param>
+    /// <param name="survivors">The sub-units left of each parent.</param>
+    private static MatchUnit Worn(MatchSettings settings, Battle battle, MatchUnit unit, Dictionary<UnitId, int> survivors)
+    {
+        if (!survivors.TryGetValue(unit.Id, out int left))
+        {
+            return unit;
+        }
+
+        int entered = UnitStrength.HitsLeft(settings, unit);
+        int placed = battle.InitialPlaced.TryGetValue(unit.Id, out int counted) && counted > 0 ? counted : BattleStrength.SubUnits(settings, unit);
+        int after = BattleStrength.HitsLeftAfter(settings, unit.Type, entered, placed, left);
+        return unit with { StepsLost = UnitStrength.MaxHits(settings, unit.Type) - after };
+    }
 
     /// <summary>Tells whether the human and an opponent both still hold a sub-unit.</summary>
     /// <remarks>

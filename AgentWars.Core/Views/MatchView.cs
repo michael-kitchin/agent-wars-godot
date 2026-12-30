@@ -197,6 +197,15 @@ public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int Form
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? OriginCode { get; init; }
+
+    /// <summary>The steps that the unit has lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the seat see which units are damaged.</para>
+    /// <para>When to use: Through the hit counts of the match, to show a unit's strength.</para>
+    /// <para>Expected outcome: 0 for a whole unit, and always 0 when step losses are off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
 }
 
 /// <summary>The current counts of a damaged hex.</summary>
@@ -231,6 +240,15 @@ public sealed record SeenUnit(UnitId Id, Owner Owner, HexCell Cell, int DisplayO
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? OriginCode { get; init; }
+
+    /// <summary>The steps that the unit has lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets the seat see which units are damaged.</para>
+    /// <para>When to use: Through the hit counts of the match, to show a unit's strength.</para>
+    /// <para>Expected outcome: 0 for a whole unit, and always 0 when step losses are off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
 }
 
 /// <summary>The controller of one hex.</summary>

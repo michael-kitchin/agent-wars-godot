@@ -39,9 +39,11 @@ public static class ProductionPass
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="random">The random sources.</param>
-    public static (MatchState State, ImmutableArray<ProductionReport> Reports) Run(GameMap map, MatchState state, IRandomSources random)
+    /// <param name="repairSpent">The points each hex spent on repairs this turn. A hex that is not in it spent nothing.</param>
+    public static (MatchState State, ImmutableArray<ProductionReport> Reports) Run(GameMap map, MatchState state, IRandomSources random, IReadOnlyDictionary<HexCell, int> repairSpent)
     {
         ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(repairSpent);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Running production for turn {0}", state.TurnNumber);
@@ -50,7 +52,7 @@ public static class ProductionPass
         {
             if (owner.Seat is { } seat)
             {
-                pass.ProcessHex(hex, seat);
+                pass.ProcessHex(hex, seat, repairSpent.GetValueOrDefault(hex));
             }
         }
 
@@ -178,19 +180,27 @@ public static class ProductionPass
         /// </remarks>
         /// <param name="hex">The strategic hex.</param>
         /// <param name="seat">The seat that controls it.</param>
-        public void ProcessHex(HexCell hex, SeatId seat)
+        /// <param name="repairs">The points the hex spent on repairs, taken off what it can spend.</param>
+        public void ProcessHex(HexCell hex, SeatId seat, int repairs)
         {
             HexInfrastructure infra = _state.Infrastructure.GetValueOrDefault(hex);
             HexProduction production = _state.Production.GetValueOrDefault(hex) ?? new HexProduction([], 0, null);
             if (infra.UrbanCells <= 0 || (production.Queue.IsDefaultOrEmpty && production.KeepBuilding is null))
             {
+                // A hex with nothing queued keeps no new income, so repairs take from its store only what the income could not cover.
+                if (repairs > 0 && _state.Production.ContainsKey(hex))
+                {
+                    int left = Math.Min(production.StoredPoints, production.StoredPoints + Math.Max(0, infra.UrbanCells) - repairs);
+                    _state = _state.WithProduction(hex, production with { StoredPoints = Math.Max(0, left) });
+                }
+
                 return;
             }
 
             bool border = _map.Hexes.TryGetValue(hex, out StrategicHex? strategic) && strategic.Role == HexRole.NeutralBorder;
             ImmutableArray<HexCell> fortifiable = Fortifications.FortifiableCells(_map, _state, hex);
             int fortifiableLeft = border ? 0 : fortifiable.Length;
-            int points = production.StoredPoints + (border ? 0 : infra.UrbanCells);
+            int points = Math.Max(0, production.StoredPoints + (border ? 0 : infra.UrbanCells) - repairs);
             if (!IsBuildable(seat, hex))
             {
                 PauseUnbuildable(hex, seat, production, points, fortifiableLeft);
@@ -305,7 +315,7 @@ public static class ProductionPass
             {
                 if (run.Queue.Count == 0)
                 {
-                    if (!Refill(run, available, rules))
+                    if (!Refill(run, available, rules, _state.Settings))
                     {
                         break;
                     }
@@ -332,7 +342,8 @@ public static class ProductionPass
         /// <param name="run">The run of the hex.</param>
         /// <param name="available">What the hex can build.</param>
         /// <param name="rules">The rules of the map.</param>
-        private static bool Refill(HexRun run, ImmutableArray<QueueItem> available, MapRules rules)
+        /// <param name="settings">The options of the match.</param>
+        private static bool Refill(HexRun run, ImmutableArray<QueueItem> available, MapRules rules, MatchSettings settings)
         {
             if (run.Keep is not { } keep)
             {
@@ -345,7 +356,7 @@ public static class ProductionPass
                 return false;
             }
 
-            int cost = BuildRules.ItemCost(rules, keep);
+            int cost = BuildRules.ItemCost(rules, settings, keep);
             int count = cost <= 0 ? 1 : Math.Clamp(run.Points / cost, 1, BuildRules.MaxEntryCount);
             run.Queue.Add(new HexRunEntry(keep, count));
             return true;
@@ -364,7 +375,7 @@ public static class ProductionPass
         private bool SpendFirst(HexRun run, MapRules rules, Dictionary<UnitType, int> simulated)
         {
             HexRunEntry entry = run.Queue[0];
-            int cost = BuildRules.ItemCost(rules, entry.Item);
+            int cost = BuildRules.ItemCost(rules, _state.Settings, entry.Item);
             int built;
             switch (entry.Item)
             {

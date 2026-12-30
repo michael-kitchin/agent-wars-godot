@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
@@ -87,6 +88,30 @@ internal static class UnitBonusFields
         {
             target["techLevel"] = TechRules.IsAdvanced(map, unit.Origin.StrategicCell) ? "advanced" : "basic";
         }
+    }
+
+    /// <summary>Adds the hits a unit has left, when step losses are on.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells the commander how damaged a unit it sees is.</para>
+    /// <para>When to use: For a row about a unit that is in view now, never a remembered one.</para>
+    /// <para>Expected outcome: <c>hitsLeft</c> and <c>hits</c> are added, or nothing with the option off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="target">The row.</param>
+    /// <param name="unit">The unit, from the seat's view.</param>
+    /// <param name="settings">The options of the match.</param>
+    public static JsonObject AddStrength(JsonObject target, MatchUnit unit, MatchSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(unit);
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.StepLosses)
+        {
+            target["hitsLeft"] = UnitStrength.HitsLeft(settings, unit);
+            target["hits"] = UnitStrength.MaxHits(settings, unit.Type);
+        }
+
+        return target;
     }
 
     /// <summary>Gives the lower-case name of a weather state.</summary>

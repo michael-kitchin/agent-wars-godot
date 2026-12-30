@@ -26,12 +26,13 @@ internal static class StateFrames
     /// <remarks>
     /// <para>Purpose: A frame names its columns, so one that was written before a column existed still restores, and the column gets its default.</para>
     /// <para>When to use: By <see cref="Fill"/>.</para>
-    /// <para>Expected outcome: The stand-in mark of a seat.</para>
+    /// <para>Expected outcome: The stand-in mark of a seat and the steps that a unit has lost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private static readonly Dictionary<string, string[]> AddedColumns = new(StringComparer.Ordinal)
     {
         ["seats"] = ["stand_in"],
+        ["units"] = ["steps_lost"],
     };
 
     /// <summary>The tables that a frame holds.</summary>

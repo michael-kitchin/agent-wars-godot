@@ -142,6 +142,7 @@ public static class AssessUnitTool
         };
         UnitBonusFields.AddOrigin(self, unit, map, bonuses);
         UnitBonusFields.AddTech(self, unit, map, bonuses);
+        UnitBonusFields.AddStrength(self, unit, workspace.State.Settings);
         if (bonuses.Weather == BonusLevel.Off)
         {
             return self;
@@ -361,7 +362,7 @@ public static class AssessUnitTool
         row["inEnemyRangedRange"] = measured <= StrategicRange(other.Type);
         row["confidence"] = "current";
         row["lastSeen"] = workspace.State.TurnNumber;
-        return row;
+        return UnitBonusFields.AddStrength(row, other, workspace.State.Settings);
     }
 
     /// <summary>Writes the row of a nearby friend.</summary>

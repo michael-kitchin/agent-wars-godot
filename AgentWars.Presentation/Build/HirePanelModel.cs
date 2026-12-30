@@ -117,7 +117,7 @@ public sealed class HirePanelModel
         MapRules rules = map.Profile.Rules;
         IReadOnlyDictionary<UnitId, string> names = UnitDisplayNames.Lookup(state.Units);
         ImmutableArray<HireOrder> here = [.. own.HireOrders.Where(order => order.Cell == cell)];
-        int used = here.Where(order => order.Kind == HireKind.Raise).Sum(order => BuildRules.UnitCost(rules, order.Type) * order.Count);
+        int used = here.Where(order => order.Kind == HireKind.Raise).Sum(order => BuildRules.UnitCost(rules, state.Settings, order.Type) * order.Count);
         int capacityLeft = hire.Capacity - used;
         string? raiseBlocked = hire.RaiseBlocked;
         string? shortage = raiseBlocked is null ? HireOrders.OneUnitShortage(hire.RaiseOptions, capacityLeft, own.Credits) : null;
@@ -189,6 +189,6 @@ public sealed class HirePanelModel
             return new HireOrderRow(order.Number, HireTexts.RehireLine(names.GetValueOrDefault(unit, HireTexts.TypeName(order.Type)), fee), unit);
         }
 
-        return new HireOrderRow(order.Number, HireTexts.RaiseLine(order, BuildRules.UnitCost(rules, order.Type), fee), null);
+        return new HireOrderRow(order.Number, HireTexts.RaiseLine(order, BuildRules.UnitCost(rules, state.Settings, order.Type), fee), null);
     }
 }

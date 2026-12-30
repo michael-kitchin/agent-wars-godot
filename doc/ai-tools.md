@@ -60,6 +60,8 @@ A model whose listing does not include `tools` is consulted with every callable 
 - **Bonuses:** The values include origin, tech, weather and terrain cover as in resolution. Real ranged attackers are judged where they stand, and real melee attackers and all defenders at the target. Assumed units never qualify.
 - **Soak:** Fortifications absorb hits before defenders fall, for the seat that controls the target hex, unless it is the asking seat. Assumed defenders take the side of whoever controls the hex.
 
+**Step losses (a rule of the port).** With the option on, `estimate_combat` counts hits left. A real unit has the hits of its record in the seat's view, and an assumed unit has the hits of its type. A number of hits destroys units by the rule of who takes a hit (`UnitStrength.DestroyedByHits`), so no unit of a type falls until the others of that type are down to one hit, and in a ranged attack return fire goes to the hex with the most attackers alive. "Every defender falls" needs all their hits, plus the fortifications. Expected hits are capped at the hits left, and expected losses count the units destroyed. Rows of `assess_unit` and `assess_hex` about units in view carry `hitsLeft` and `hits`. The battle estimate is unchanged, because a sub-unit falls to one hit.
+
 ## The Odds Column
 
 `BestOptionsOdds` writes the Odds cell of the Best Options table: `Kill: N%, Hurt: N%, Loss: N%` from `estimate_combat`, or a dash for a fight with no odds. Only `ranged` and `move/melee` rows have odds, and rows with the same units and target are estimated once. `BestOptionsOdds.Preview` gives a client the same odds for a ranged order.

@@ -27,7 +27,7 @@ public sealed record LoadOptions(string File, ImmutableArray<SeatId> AiSeats, Im
     public static readonly ImmutableArray<string> OptionNames = ["--load", "--ai-seats", "--human-seats"];
 
     /// <summary>The options that the match file already decides.</summary>
-    private static readonly string[] Refused = ["--seats", "--map", "--seed", "--ai-doctrines", "--sight-cues", .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames];
+    private static readonly string[] Refused = ["--seats", "--map", "--seed", "--ai-doctrines", "--sight-cues", "--step-losses", .. DiplomacyOptions.OptionNames, .. BattleOptions.OptionNames, .. HumanOptions.OptionNames];
 
     /// <summary>Reads the load options from the parsed values.</summary>
     /// <remarks>

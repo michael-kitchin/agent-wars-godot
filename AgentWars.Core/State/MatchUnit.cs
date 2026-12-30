@@ -35,6 +35,15 @@ public sealed record MatchUnit(UnitId Id, Owner Owner, HexCell Cell, UnitOrigin 
     /// </remarks>
     public bool IsMercenary { get; init; }
 
+    /// <summary>The hits that the unit has taken and not had repaired.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged unit fights as a whole one and is destroyed when it has no hits left.</para>
+    /// <para>When to use: Read it through <see cref="Strength.UnitStrength"/>, which knows how many hits each type takes.</para>
+    /// <para>Expected outcome: 0 for a whole unit, and always 0 when step losses are off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
+
     /// <summary>The ship or air unit that carries this land unit, or null.</summary>
     /// <remarks>
     /// <para>Purpose: A carried unit follows its carrier, is lost with it, lands in an air drop, and takes no part in fights at sea or in the air. A cargo slot edit or a boarding order puts it aboard.</para>

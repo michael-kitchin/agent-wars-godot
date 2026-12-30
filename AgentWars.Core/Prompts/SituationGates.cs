@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Prompts;
@@ -26,6 +27,15 @@ public readonly record struct GateUnit(UnitType Type, bool Own);
 /// </remarks>
 public sealed record CombatRuleGateInput
 {
+    /// <summary>The options of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries step losses into the rule gates, which change the prices and the rules that are told.</para>
+    /// <para>When to use: When the gates are made.</para>
+    /// <para>Expected outcome: The settings of the match that the prompt is for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required MatchSettings Settings { get; init; }
+
     /// <summary>The rules of the loaded map.</summary>
     /// <remarks>
     /// <para>Purpose: Carries the map's ranges and costs into the rule gates, whose rule texts quote them.</para>
@@ -34,6 +44,15 @@ public sealed record CombatRuleGateInput
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required MapRules Rules { get; init; }
+
+    /// <summary>Gets the map ID, which sets the odds of weather attrition.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn is a month on the global map and a week on a regional one.</para>
+    /// <para>When to use: By the attrition rule.</para>
+    /// <para>Expected outcome: A map ID of the catalog.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required string MapId { get; init; }
 
     /// <summary>The bonus levels that the match was set up with.</summary>
     /// <remarks>
@@ -160,6 +179,8 @@ public static class SituationGates
         bool ownAir = input.Units.Any(unit => unit.Own && unit.Type == UnitType.Air);
         return new RuleTextGates(input.Rules, input.Bonuses)
         {
+            Settings = input.Settings,
+            MapId = input.MapId,
             HasAirUnits = input.HasAirUnits,
             HasNavalUnits = input.HasNavalUnits,
             HasMissileUnits = input.HasMissileUnits,

@@ -59,6 +59,8 @@ Only this seat's hexes are listed, and the host checks every edit as it does for
 
 ## Known Deviations
 
+- **Build times do not foresee repairs.** With step losses on, a damaged unit in a city of its side is repaired out of that hex's production, so an item in that queue can take a turn longer than the panel says.
+
 - **Not in the reference.** The reference has a placeholder only. The design is the user's, from board 8, without its "NEW" badges, which marked what was new on the board.
 - **The pause note keeps the popup's wording,** not board 8's shorter "Paused: unit cap reached".
 - **The Keep building pill is a toggle,** a decision of December 16, 2026.

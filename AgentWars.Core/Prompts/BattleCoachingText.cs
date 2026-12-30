@@ -112,7 +112,7 @@ public static class BattleCoachingText
         List<string> callbacks = [CallbackBullet, UnconsultedBeatBullet];
         if (gates.IncludeExitBattle)
         {
-            callbacks.Add(ExitBattleBullet(gates.BattleTalk?.Truce == true));
+            callbacks.Add(ExitBattleBullet(gates.BattleTalk?.Truce == true, gates.StepLosses));
         }
 
         CoachingSection[] sections =
@@ -155,9 +155,13 @@ public static class BattleCoachingText
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="talkEnabled">Whether the commanders may agree to stop fighting.</param>
-    private static string ExitBattleBullet(bool talkEnabled)
+    /// <param name="stepLosses">Whether the match plays with step losses, which wear units down at the end instead of removing the weakened ones.</param>
+    private static string ExitBattleBullet(bool talkEnabled, bool stepLosses)
     {
         string agreed = talkEnabled ? "when you and the other commander have agreed to stop fighting, " : string.Empty;
-        return string.Create(CultureInfo.InvariantCulture, $"- Set exitBattle to true {agreed}when your side has an overwhelming numerical advantage, or when you have no order you can legally give. Set it to false otherwise. The battle ends after a beat in which both commanders set it. It also ends on its own after {QuietBeats.ToEnd} beats in a row with no shots, no melee, and no unit moving closer to the enemy. A battle that ends in either way leaves both sides' units in the same world-map hex, where they fight again next turn unless one side moves out. Either ending still destroys every world-map unit, on both sides, that has fewer than half of its sub-units left, so holding fire until the battle ends does not save a unit that has already lost more than half. Orders in this reply still resolve for this beat.");
+        string ending = stepLosses
+            ? "Either ending keeps every world-map unit that still has a sub-unit standing: it loses hits for the sub-units it lost, but it is not removed."
+            : "Either ending still destroys every world-map unit, on both sides, that has fewer than half of its sub-units left, so holding fire until the battle ends does not save a unit that has already lost more than half.";
+        return string.Create(CultureInfo.InvariantCulture, $"- Set exitBattle to true {agreed}when your side has an overwhelming numerical advantage, or when you have no order you can legally give. Set it to false otherwise. The battle ends after a beat in which both commanders set it. It also ends on its own after {QuietBeats.ToEnd} beats in a row with no shots, no melee, and no unit moving closer to the enemy. A battle that ends in either way leaves both sides' units in the same world-map hex, where they fight again next turn unless one side moves out. {ending} Orders in this reply still resolve for this beat.");
     }
 }

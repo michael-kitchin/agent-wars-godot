@@ -35,6 +35,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 - `# Reading the Briefing` is `BriefingGuideText.Build`. Its subsections are Distances and Intel Age (`BriefingDistanceCaveat`), Map Legend, Best Options Odds, Memory Slots, Air Operations Table and Transport.
 - `# Available Tools` lists the tools in `ToolPromptLines.Order`, numbered, with the hints that depend on the seat's naval and air units. `## How to Use These Tools Effectively` follows.
 - `# Orders Guidance` holds Winning, Using the Briefing, Standing Orders, Air and Naval Units, Production Queues, Memory and Callbacks, and Messages and Rounds.
+- With step losses on, `StrengthRuleText` adds the step losses rule under `## Combat` and, with the weather bonus on, the attrition rule under `## Weather`. A battle's `## Combat` gets the battle form of the step losses rule. With the option off, neither is there. The numbers come from `UnitStrength`, `StrengthPrices`, `BattleStrength` and `AttritionRules`.
 - `# Response Format` is `AnswerFormatText.Contract`, and `## Example Response` is its example, both from the gates of `EnvelopeContract.GatesFor`.
 
 ## 2. The Situation Message
@@ -48,7 +49,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | Section | Builder | Notes |
 | --- | --- | --- |
 | The narrative paragraph | `StrategicNarrative.Build` | never empty |
-| `## Unit Status and Threats` | `UnitStatusTable.Build` | one row for each own unit. `(No AI units)` when none |
+| `## Unit Status and Threats` | `UnitStatusTable.Build` | one row for each own unit, with a `Strength` column (hits left and hits, such as `2/3`) when step losses are on, and with the strength of a nearest enemy that is in view. `(No AI units)` when none |
 | `## Attention Flags` | `AttentionFlags.Build` and `StatusInjection` | see 2.2 |
 | `## Operational Map` | `BestOptionsTable.Section` | the map window, then `### Best Options This Turn` when a unit has an option |
 | `## Campaign Objective` | `CampaignObjectiveSection.Build` | orders on and a campaign plan |

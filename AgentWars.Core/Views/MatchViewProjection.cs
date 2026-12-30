@@ -52,7 +52,7 @@ public static class MatchViewProjection
             OwnData(state, own, viewer),
             [.. state.Control.Where(pair => perspective.KnowsController(pair.Key)).Select(pair => new HexControl(pair.Key, pair.Value))],
             [.. state.FortifiedCells.Where(pair => pair.Value.Count > 0 && perspective.KnowsFortifications(pair.Key)).Select(pair => new HexFortification(pair.Key, pair.Value.Count))],
-            [.. perspective.Units.Where(unit => unit.Owner != viewer).Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode })],
+            [.. perspective.Units.Where(unit => unit.Owner != viewer).Select(unit => new SeenUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode, StepsLost = unit.StepsLost })],
             fog ? Sightings(state, own, offered) : [],
             fog ? [.. own.Intel.Units.Values] : [])
         {
@@ -93,7 +93,7 @@ public static class MatchViewProjection
     /// <param name="viewer">The seat as an owner.</param>
     private static OwnView OwnData(MatchState state, MatchSeat own, Owner viewer) =>
         new(
-            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary, unit.Carrier) { BirthCell = unit.Origin.StrategicCell, BirthPlace = CommanderTools.UnitBonusFields.BirthPlace(unit.Origin), BirthTerrain = unit.Origin.Terrain, OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode })],
+            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary, unit.Carrier) { BirthCell = unit.Origin.StrategicCell, BirthPlace = CommanderTools.UnitBonusFields.BirthPlace(unit.Origin), BirthTerrain = unit.Origin.Terrain, OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode, StepsLost = unit.StepsLost })],
             [.. state.StandingOrders.Values.Where(order => order.Owner == viewer && state.Units.Any(unit => unit.Id == order.Unit))],
             [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
             own.Credits,

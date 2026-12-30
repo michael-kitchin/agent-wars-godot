@@ -171,7 +171,7 @@ public static class BattleOffers
         [
             .. twoAi.Where(candidate => placeable.Contains(candidate.Cell)).Select(candidate => new AiOnlyBattleRow(
                 candidate.Cell.ToString(),
-                [.. candidate.Parties.Select(party => new AiOnlyBattleSide(party.Owner, BattleRanges.SubUnitCountForOwner(state.Units.Where(unit => unit.Cell == candidate.Cell), party.Owner)))])),
+                [.. candidate.Parties.Select(party => new AiOnlyBattleSide(party.Owner, BattleRanges.SubUnitCountForOwner(state.Settings, state.Units.Where(unit => unit.Cell == candidate.Cell), party.Owner)))])),
         ];
         string? chosen = AiOnlyBattleChoice.Select(settings.AiOnly, state.Seed, state.TurnNumber, rows);
         HexCell? chosenCell = chosen is null ? null : HexCell.Parse(chosen);

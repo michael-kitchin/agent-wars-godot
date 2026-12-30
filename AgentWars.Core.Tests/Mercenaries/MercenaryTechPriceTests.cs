@@ -65,11 +65,11 @@ public sealed class MercenaryTechPriceTests
     {
         (GameMap map, MatchState state, HexCell advanced, _) = Start(BonusLevel.Low);
         RaiseOption doubled = Assert.Single(HireRules.Evaluate(map, state, One, advanced, null)!.RaiseOptions, option => option.Type == UnitType.Infantry);
-        Assert.Equal(MercenaryPrices.Upkeep(UnitType.Infantry, true), doubled.Upkeep);
+        Assert.Equal(MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, true), doubled.Upkeep);
         Assert.Equal(MercenaryPrices.Fee(HireKind.Raise, doubled.Upkeep), doubled.Fee);
         (GameMap offMap, MatchState offState, HexCell offHex, _) = Start(BonusLevel.Off);
         RaiseOption plain = Assert.Single(HireRules.Evaluate(offMap, offState, One, offHex, null)!.RaiseOptions, option => option.Type == UnitType.Infantry);
-        Assert.Equal(MercenaryPrices.Upkeep(UnitType.Infantry), plain.Upkeep);
+        Assert.Equal(MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, false), plain.Upkeep);
     }
 
     /// <summary>A rehire follows the birth hex of the unit and not the hex it stands in.</summary>
@@ -87,7 +87,7 @@ public sealed class MercenaryTechPriceTests
         born = born with { Origin = born.Origin with { StrategicCell = advanced } };
         MatchState withUnit = state with { Units = state.Units.Add(born) };
         RehireCandidate candidate = Assert.Single(HireRules.Evaluate(map, withUnit, One, basic, null)!.Rehires);
-        Assert.Equal(MercenaryPrices.Upkeep(UnitType.Infantry, true), candidate.Upkeep);
+        Assert.Equal(MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, true), candidate.Upkeep);
         Assert.Equal(MercenaryPrices.Fee(HireKind.Rehire, candidate.Upkeep), candidate.Fee);
     }
 
@@ -106,6 +106,6 @@ public sealed class MercenaryTechPriceTests
         born = born with { Origin = born.Origin with { StrategicCell = advanced } };
         MatchState withUnit = state with { Units = state.Units.Add(born) };
         (MatchState paid, _) = Payroll.Run(map, withUnit, new SeededRandomSources());
-        Assert.Equal(1000 - MercenaryPrices.Upkeep(UnitType.Infantry, true), paid.Seats[0].Credits);
+        Assert.Equal(1000 - MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, true), paid.Seats[0].Credits);
     }
 }

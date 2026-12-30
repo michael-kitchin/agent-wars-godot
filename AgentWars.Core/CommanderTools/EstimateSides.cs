@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
@@ -283,7 +284,7 @@ internal static class EstimateSides
     private static EstimateUnit Assumed(string id, string typeName, EstimateField field)
     {
         UnitType? known = Enum.GetValues<UnitType>().Cast<UnitType?>().FirstOrDefault(candidate => candidate is { } named && string.Equals(named.ToString().ToLowerInvariant(), typeName, StringComparison.Ordinal));
-        return new EstimateUnit(id, typeName, known ?? UnitType.Infantry, null, field.Target, []);
+        return new EstimateUnit(id, typeName, known ?? UnitType.Infantry, null, field.Target, []) { HitsLeft = UnitStrength.MaxHits(field.Workspace.State.Settings, known ?? UnitType.Infantry) };
     }
 
     /// <summary>Puts a defender's bonuses on it for the target hex.</summary>

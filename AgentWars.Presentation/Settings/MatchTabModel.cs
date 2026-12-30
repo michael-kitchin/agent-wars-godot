@@ -106,6 +106,11 @@ public sealed record MatchTabModel(string? Note, bool Editable, bool Applying, I
         ImmutableArray<MatchTabRow>.Builder other = ImmutableArray.CreateBuilder<MatchTabRow>();
         other.Add(new("Fog", "Fog of war", edit.Settings.FogOfWar ? MatchTabRow.OnValue : MatchTabRow.OffValue, LobbyOptionTexts.FogTip, true));
         other.Add(SightCuesRow(edit, open));
+        if (edit.Settings.StepLosses)
+        {
+            other.Add(new("StepLosses", "Step losses", MatchTabRow.OnValue, LobbyOptionTexts.StepLossesTip, true));
+        }
+
         if (input.Live)
         {
             other.Add(Check(edit, MatchField.AiMessages, "AiMessages", AgreementTexts.AiMessagesLabel, AgreementTexts.AiMessagesTip, open));

@@ -40,6 +40,7 @@ public static class HexTooltip
         AddIfPresent(sections, HexTooltipTerrain.Features(context, cell));
         sections.Add(HexTooltipTerrain.Terrain(context, cell));
         AddIfPresent(sections, HexTooltipTerrain.Weather(context, cell));
+        AddIfPresent(sections, HexTooltipTerrain.Attrition(context, cell));
         AddIfPresent(sections, HexTooltipTerrain.Effects(context, cell));
         return HexTooltipLine.Stack(WithHeading(context, cell, sections));
     }

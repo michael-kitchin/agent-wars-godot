@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
+using AgentWars.Core.State;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Build;
 
@@ -27,13 +28,14 @@ public sealed record ForcesSection(string AdvancedLine, ImmutableArray<ForcesRow
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The chosen map, or null.</param>
-    /// <param name="size">The game size.</param>
+    /// <param name="settings">The draft options of the match, which set the caps and prices.</param>
     /// <returns>The section.</returns>
-    public static ForcesSection Of(MapSummary? map, GameSize size)
+    public static ForcesSection Of(MapSummary? map, MatchSettings settings)
     {
-        UnitCaps caps = UnitCaps.ForSize(size);
+        ArgumentNullException.ThrowIfNull(settings);
+        UnitCaps caps = UnitCaps.ForSize(settings.Size);
         MapRules? rules = map?.Rules;
-        ImmutableArray<ForcesRow> rows = [.. Order.Select(type => new ForcesRow(type, caps.For(type), rules is null ? null : BuildRules.UnitCost(rules, type)))];
+        ImmutableArray<ForcesRow> rows = [.. Order.Select(type => new ForcesRow(type, caps.For(type), rules is null ? null : BuildRules.UnitCost(rules, settings, type)))];
         string line = rules is null ? string.Empty : "Advanced tech: " + BuildPopupTexts.ProductionSign + rules.AdvancedMinUrbanCells.ToString(CultureInfo.InvariantCulture) + "+ hexes";
         return new ForcesSection(line, rows);
     }

@@ -35,7 +35,7 @@ internal static class LobbyForces
     public static VBoxContainer Build(LobbyModel model, Action<LobbyOptions> change, Action<Button> openOptions)
     {
         LobbyOptions options = model.Options;
-        ForcesSection forces = ForcesSection.Of(model.Map, options.Size);
+        ForcesSection forces = ForcesSection.Of(model.Map, options.ToMatchSettings());
         VBoxContainer box = Section("FORCES");
         if (forces.AdvancedLine.Length > 0)
         {

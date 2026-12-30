@@ -14,6 +14,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Turns;
@@ -235,7 +236,9 @@ public static class StrategicTurn
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
         InvalidAirBase.Remove(ledger);
-        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, ledger.State, random);
+        AttritionResult weathered = WeatherAttrition.Run(map, ledger.State, resolving.TurnNumber, random);
+        RepairResult repairs = UnitRepair.Run(map, weathered.State);
+        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, repairs.State, random, repairs.Spent);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map) with { FoughtThisTurn = [], BattlesThisTurn = 0 };
@@ -244,7 +247,7 @@ public static class StrategicTurn
         Dictionary<SeatId, ImmutableArray<UnitId>> watchers = finished.Seats.Where(seat => seat.IsActive && seat.Kind == SeatKind.Human && !extras.LedSeats.Contains(seat.Id)).ToDictionary(seat => seat.Id, seat => IntelRefresh.NewContacts(map, finished, seat.Id));
         MatchState known = OperationTurnFlow.AdvanceAfterTurn(map, IntelRefresh.Apply(map, finished, ledger.Traversed), extras.LedSeats);
         ImmutableArray<(SeatId Seat, CombatReport Report)> combat = [.. known.Seats.Select(seat => (seat.Id, CombatReports.For(map, ledger, fortifications, resolving, known, seat.Id)))];
-        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, combat));
+        ImmutableArray<TurnReport> reports = Reports(map, known, new TurnParts(built, deserted, hires, changes, combat) { Repaired = repairs.Repaired, Weathered = weathered.Losses });
         MatchState reported = TurnMemoryWrites.WithContacts(known with { Seats = [.. known.Seats.Select(seat => seat with { LastTurn = reports.FirstOrDefault(report => report.Seat == seat.Id) })] }, watchers);
         var result = new TurnResult(reported, reports)
         {
@@ -290,6 +293,8 @@ public static class StrategicTurn
                 [.. parts.Changes.Where(change => change.From == owner && change.To != owner).OrderBy(change => change.Cell).Select(change => new LostHex(change.Cell, perspective.KnowsController(change.Cell) ? change.To : null))])
             {
                 Combat = parts.Combat.First(row => row.Seat == seat.Id).Report,
+                Repaired = [.. parts.Repaired.Where(row => row.Owner == owner)],
+                Weathered = [.. parts.Weathered.Where(row => row.Owner == owner)],
             });
         }
 
@@ -320,4 +325,23 @@ internal sealed record TurnExtras(IReadOnlyList<SeatHireOrder>? HiresInOrder, IR
 /// <param name="Hires">The hires.</param>
 /// <param name="Changes">The control changes.</param>
 /// <param name="Combat">The combat report of each seat.</param>
-internal sealed record TurnParts(ImmutableArray<ProductionReport> Built, ImmutableArray<Desertion> Deserted, HireOutcome Hires, ImmutableArray<ControlChange> Changes, ImmutableArray<(SeatId Seat, CombatReport Report)> Combat);
+internal sealed record TurnParts(ImmutableArray<ProductionReport> Built, ImmutableArray<Desertion> Deserted, HireOutcome Hires, ImmutableArray<ControlChange> Changes, ImmutableArray<(SeatId Seat, CombatReport Report)> Combat)
+{
+    /// <summary>Gets the units repaired this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each seat's report takes its own.</para>
+    /// <para>When to use: By the report builder.</para>
+    /// <para>Expected outcome: Every seat's repairs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<RepairedUnit> Repaired { get; init; } = [];
+
+    /// <summary>Gets the units the weather wore down this turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each seat's report takes its own.</para>
+    /// <para>When to use: By the report builder.</para>
+    /// <para>Expected outcome: Every seat's weather losses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<WeatherStepLoss> Weathered { get; init; } = [];
+}

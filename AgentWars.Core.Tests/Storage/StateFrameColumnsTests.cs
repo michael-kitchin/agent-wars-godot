@@ -83,6 +83,34 @@ public sealed class StateFrameColumnsTests : IDisposable
         Assert.Equal(2, Restore(frame).Seats.Length);
     }
 
+    /// <summary>A frame restores the steps that a unit has lost.</summary>
+    [Fact]
+    public void AFrameWithStepsLostRestoresThem()
+    {
+        JsonObject frame = FrameOfAStandInState();
+        SetStepsLost(frame, 2);
+
+        Assert.Equal(2, Restore(frame).Units[0].StepsLost);
+    }
+
+    /// <summary>A frame from before the steps were stored restores every unit whole.</summary>
+    [Fact]
+    public void AFrameWithoutStepsLostRestoresEveryUnitWhole()
+    {
+        JsonObject frame = FrameOfAStandInState();
+        DropColumn(frame, "units", "steps_lost");
+
+        Assert.All(Restore(frame).Units, unit => Assert.Equal(0, unit.StepsLost));
+    }
+
+    /// <summary>Sets the steps lost of the first unit of a frame.</summary>
+    private static void SetStepsLost(JsonObject frame, int steps)
+    {
+        JsonObject units = frame["units"]!.AsObject();
+        int index = units["columns"]!.AsArray().Select(item => item!.GetValue<string>()).ToList().IndexOf("steps_lost");
+        units["rows"]!.AsArray()[0]!.AsArray()[index] = steps;
+    }
+
     /// <summary>A frame that lacks another column is refused.</summary>
     [Fact]
     public void AFrameThatLacksAnotherColumnIsRefused()

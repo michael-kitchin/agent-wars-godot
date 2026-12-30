@@ -51,6 +51,7 @@ internal sealed class StoredEnumConverter : JsonConverterFactory
         [typeof(MatchPhase)] = new EnumNames<MatchPhase>(StoredText.Of, StoredText.ParsePhase),
         [typeof(BonusLevel)] = new EnumNames<BonusLevel>(StoredCombatText.Of, StoredCombatText.ParseBonusLevel),
         [typeof(LossCause)] = new EnumNames<LossCause>(StoredCombatText.Of, StoredCombatText.ParseLossCause),
+        [typeof(WeatherState)] = new EnumNames<WeatherState>(state => state.ToString().ToLowerInvariant(), text => StoredText.Find<WeatherState>(text, state => state.ToString().ToLowerInvariant())),
         [typeof(StrikeTarget)] = new EnumNames<StrikeTarget>(StoredCombatText.Of, StoredCombatText.ParseStrikeTarget),
         [typeof(Stance)] = new EnumNames<Stance>(StanceNames.Of, text => StanceNames.TryParse(text) ?? throw Unknown(text)),
         [typeof(AgreementKind)] = new EnumNames<AgreementKind>(AgreementNames.Of, text => AgreementNames.TryParseKind(text) ?? throw Unknown(text)),

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Production;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
@@ -59,8 +60,11 @@ public static class ObserverTurnSummary
             [.. reports.SelectMany(report => report.Gained).Distinct()],
             [.. reports.SelectMany(report => report.Lost).Distinct()])
         {
+            Repaired = [.. reports.SelectMany(report => report.Repaired).Distinct()],
+            Weathered = [.. reports.SelectMany(report => report.Weathered).Distinct()],
             Combat = new CombatReport
             {
+                EnemyDamage = Damage(reports),
                 EnemyLosses = [.. reports.SelectMany(report => report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses)).DistinctBy(loss => loss.Unit)],
                 Infrastructure = [.. reports.SelectMany(report => report.Combat.Infrastructure).Distinct()],
                 MissileStrikes = Strikes([.. reports.SelectMany(report => report.Combat.MissileStrikes)]),
@@ -68,6 +72,21 @@ public static class ObserverTurnSummary
             },
         };
     }
+
+    /// <summary>Joins the damage of several reports.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two hits on one unit from one source are two equal rows, and every report that knows them holds both, so a row counts as often as the report with the most copies holds it.</para>
+    /// <para>When to use: By <see cref="Merge"/>.</para>
+    /// <para>Expected outcome: Each step once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="reports">The reports.</param>
+    private static ImmutableArray<UnitDamage> Damage(IReadOnlyList<TurnReport> reports) =>
+    [
+        .. reports.SelectMany(report => report.Combat.OwnDamage.Concat(report.Combat.EnemyDamage).GroupBy(row => row).Select(group => (Row: group.Key, Count: group.Count())))
+            .GroupBy(held => held.Row)
+            .SelectMany(group => Enumerable.Repeat(group.Key, group.Max(held => held.Count))),
+    ];
 
     /// <summary>Joins the missile strikes of several reports.</summary>
     /// <remarks>

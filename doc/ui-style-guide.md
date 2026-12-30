@@ -116,6 +116,10 @@ Neutral, the side of units that nobody plays: map `#141414`, hex outline `#1F1F1
 
 The user chose the map colors of seats 5 and 6 on December 13, 2026. The bar and text shades of those two were derived from them, so the interface has a lighter shade of each.
 
+### Crack Colors
+
+The cracks on the disk of a damaged unit are `#080C0E` with a thin edge of `#BDB7A4` on one side, so that they read on a dark side color. They fade with the piece.
+
 ### Chart Colors
 
 The charts dialog colors stances, postures and agreement levels, and takes seat colors from the table above.

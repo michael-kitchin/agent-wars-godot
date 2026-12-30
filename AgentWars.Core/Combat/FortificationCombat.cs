@@ -89,28 +89,31 @@ internal static class FortificationCombat
 
     /// <summary>Takes hits on victims in casualty order.</summary>
     /// <remarks>
-    /// <para>Purpose: An absorbed hit is spent and stays on the same victim. Any other hit removes the victim and moves on. Hits left over when no victim is left draw nothing.</para>
+    /// <para>Purpose: An absorbed hit is spent and stays on the same victim. Any other hit goes to <see cref="CombatHits.Apply"/>, which removes a step or destroys the unit. Hits left over when no victim is left draw nothing.</para>
     /// <para>When to use: By the steps that deal hits to the units of one hex.</para>
-    /// <para>Expected outcome: The victims removed, in order.</para>
+    /// <para>Expected outcome: The units destroyed, in order. They are already removed and recorded.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ledger">The turn's ledger.</param>
     /// <param name="victims">The victims in casualty order.</param>
     /// <param name="hits">How many hits land.</param>
-    public static ImmutableArray<MatchUnit> TakeHits(CombatLedger ledger, IReadOnlyList<MatchUnit> victims, int hits)
+    /// <param name="source">What the records say about each hit.</param>
+    public static ImmutableArray<MatchUnit> TakeHits(CombatLedger ledger, IReadOnlyList<MatchUnit> victims, int hits, HitSource source)
     {
+        List<MatchUnit> left = [.. victims];
         List<MatchUnit> removed = [];
-        int index = 0;
-        for (int hit = 0; hit < hits && index < victims.Count; hit++)
+        for (int hit = 0; hit < hits && CombatHits.NextVictim(ledger, left) is { } victim; hit++)
         {
-            MatchUnit victim = victims[index];
             if (AbsorbHit(ledger, victim.Cell, victim.Owner))
             {
                 continue;
             }
 
-            removed.Add(victim);
-            index++;
+            if (CombatHits.Apply(ledger, victim, source))
+            {
+                removed.Add(victim);
+                left.Remove(victim);
+            }
         }
 
         return [.. removed];

@@ -71,6 +71,19 @@ public sealed class RuleRequestsTests(MapFixture maps) : IClassFixture<MapFixtur
         Assert.False(otherView.CanChangeOptions);
     }
 
+    /// <summary>A rule change keeps the step losses option as the match was created with it.</summary>
+    [Fact]
+    public async Task ARuleChangeKeepsStepLosses()
+    {
+        await using var harness = new SessionTestHarness(maps.Map, "HHA", turnLimit: 2, hostSeat: 1, prepare: state => state with { Settings = state.Settings with { StepLosses = true } });
+        TestClient host = await harness.ConnectSeatedClientAsync(1);
+
+        await host.SendAsync(Everything());
+        SeatViewUpdate changed = await host.WaitForViewAsync(update => update.View.Settings.Victory.TurnLimit == 30);
+
+        Assert.True(changed.View.Settings.StepLosses);
+    }
+
     /// <summary>Deathmatch drops the limit.</summary>
     /// <remarks>
     /// <para>Purpose: The limit belongs to the other rule only, as at the start of a match.</para>

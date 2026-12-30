@@ -280,9 +280,9 @@ public sealed class BuildQueueEditsTests
     public void CreditsCostTheMapPriceAndPayTheGlobalOne()
     {
         MapRules cheap = MapCatalog.Global.Rules with { InfantryCost = 7, ArmorCost = 11 };
-        Assert.Equal(7, BuildRules.ItemCost(cheap, QueueItem.Credits));
-        Assert.Equal(7, BuildRules.ItemCost(cheap, QueueItem.Fortification));
-        Assert.Equal(11, BuildRules.ItemCost(cheap, QueueItem.Armor));
+        Assert.Equal(7, BuildRules.ItemCost(cheap, PlainSettings.Off, QueueItem.Credits));
+        Assert.Equal(7, BuildRules.ItemCost(cheap, PlainSettings.Off, QueueItem.Fortification));
+        Assert.Equal(11, BuildRules.ItemCost(cheap, PlainSettings.Off, QueueItem.Armor));
         Assert.Equal(MapCatalog.Global.Rules.InfantryCost, BuildRules.CreditsPerItem);
         Assert.Equal(1, BuildRules.MinimumUrbanCells(cheap, UnitType.Infantry));
         Assert.Equal(MapCatalog.Global.Rules.AdvancedMinUrbanCells, BuildRules.MinimumUrbanCells(cheap, UnitType.Missile));

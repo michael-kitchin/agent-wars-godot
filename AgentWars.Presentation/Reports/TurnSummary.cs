@@ -67,7 +67,7 @@ public static class TurnSummary
 
         ImmutableArray<ReportSection>.Builder sections = ImmutableArray.CreateBuilder<ReportSection>();
         sections.AddRange(TurnLossSections.Build(summaries, context.Viewer, context.SeatOrder, context.SideName, extra));
-        List<ReportLine> head = [.. UpdateLines.Primary(report, own)];
+        List<ReportLine> head = [.. UpdateLines.Primary(report, own), .. UpdateLines.Strength(report, own, context.UnitName)];
         if (own)
         {
             head.AddRange(UpdateLines.Pauses(report.Production.NewlyPaused, context.Codes));

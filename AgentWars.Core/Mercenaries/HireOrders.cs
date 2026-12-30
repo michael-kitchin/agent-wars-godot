@@ -128,7 +128,7 @@ public static class HireOrders
 
         RaiseOption option = hire.RaiseOptions.First(row => row.Type == request.Type);
 
-        int used = own.HireOrders.Where(order => order.Kind == HireKind.Raise && order.Cell == request.Cell).Sum(order => BuildRules.UnitCost(map.Profile.Rules, order.Type) * order.Count);
+        int used = own.HireOrders.Where(order => order.Kind == HireKind.Raise && order.Cell == request.Cell).Sum(order => BuildRules.UnitCost(map.Profile.Rules, state.Settings, order.Type) * order.Count);
         string? shortage = Shortage(own.Credits, option.Fee * request.Count, option.UnitCost * request.Count, hire.Capacity - used);
         return shortage is not null ? Refused(state, shortage) : Reserve(state, own, request with { NeutralUnit = null }, option.Fee * request.Count);
     }

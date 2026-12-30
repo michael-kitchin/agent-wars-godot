@@ -8,9 +8,9 @@ using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Tests.Storage;
 
-/// <summary>Tests that a match file of format version 8 is upgraded once, in place, and only through the paths that may write.</summary>
+/// <summary>Tests that a match file of format version 8 or 9 is upgraded once, in place, and only through the paths that may write.</summary>
 /// <remarks>
-/// <para>Purpose: Proves that the upgrade adds the three columns and the version in one transaction, changes no row, leaves originals outside the matches folder alone, and that every older or newer version stays refused.</para>
+/// <para>Purpose: Proves that the upgrade adds the missing columns and the version in one transaction, changes no row, leaves originals outside the matches folder alone, and that every older or newer version stays refused.</para>
 /// <para>When to use: Run it after a change to the match file's version, its checks, its tables or the upgrade.</para>
 /// <para>Expected outcome: Each test passes. Each asserts one outcome.</para>
 /// <para>Exceptions: None.</para>
@@ -89,15 +89,15 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal((8L, 0L), ((long)Scalar(path, "PRAGMA user_version")!, (long)Scalar(path, "SELECT COUNT(*) FROM pragma_table_info('seats') WHERE name = 'stand_in'")!));
     }
 
-    /// <summary>Opening a version 8 file for writing makes it version 9.</summary>
+    /// <summary>Opening a version 8 file for writing makes it version 10.</summary>
     [Fact]
-    public void OpeningForWritingMakesTheFileVersionNine()
+    public void OpeningForWritingMakesTheFileVersionTen()
     {
         string path = FormatEightSample.Create(_folder.Path);
 
         MatchFile.OpenWrite(path).Dispose();
 
-        Assert.Equal(9L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(10L, Scalar(path, "PRAGMA user_version"));
     }
 
     /// <summary>An upgraded file has the columns of a new file, in the same order.</summary>
@@ -246,7 +246,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         string prepared = await MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken);
         MatchFile.OpenWrite(prepared).Dispose();
 
-        Assert.Equal((original, 1, 9L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
+        Assert.Equal((original, 1, 10L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
     }
 
     /// <summary>A version 7 file from outside is refused by the copy, which leaves nothing in the matches folder and the original as it was.</summary>
@@ -279,7 +279,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(before, HashOf(original));
     }
 
-    /// <summary>The copy that a load made of a sample from outside is version 9.</summary>
+    /// <summary>The copy that a load made of a sample from outside is version 10.</summary>
     [Fact]
     public async Task TheCopyOfASampleFromOutsideIsUpgraded()
     {
@@ -287,7 +287,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
         string prepared = await MatchFileCopy.PrepareAsync(original, Path.Combine(_folder.Path, "matches"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(9L, Scalar(prepared, "PRAGMA user_version"));
+        Assert.Equal(10L, Scalar(prepared, "PRAGMA user_version"));
     }
 
     /// <summary>Inspecting a version 8 file changes no byte of it.</summary>
@@ -324,6 +324,65 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(MatchFileProblem.OtherVersion, refused.Problem);
     }
 
+    /// <summary>A version 9 file gains the steps lost, with no unit damaged and the option off.</summary>
+    [Fact]
+    public async Task AVersionNineFileUpgradesWithEveryUnitWhole()
+    {
+        string path = VersionNineFile();
+
+        (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
+        await database.DisposeAsync();
+
+        Assert.Equal((10L, false), ((long)Scalar(path, "PRAGMA user_version")!, state.Settings.StepLosses));
+        Assert.All(state.Units, unit => Assert.Equal(0, unit.StepsLost));
+    }
+
+    /// <summary>A step losses key that is neither 1 nor 0 refuses the file, as every other flag does.</summary>
+    [Fact]
+    public void AStepLossesKeyThatIsNoFlagIsRefused()
+    {
+        string path;
+        using (MatchFile file = MatchFile.Create(_folder.Path, TimeProvider.System))
+        {
+            path = file.FilePath;
+            MatchTables.Initialize(file, _map);
+            MatchTables.Replace(file, _map, StoredStates.TwoSeats());
+        }
+
+        Run(path, "UPDATE game_config SET value = 'yes' WHERE key = 'step_losses_enabled'");
+
+        Assert.Contains("step_losses_enabled", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(path, _map)).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A failure in the statement that version 10 added leaves a version 9 file as it was.</summary>
+    [Fact]
+    public void AFailureLeavesAVersionNineFileAtNine()
+    {
+        string path = VersionNineFile();
+        Run(path, "DROP TABLE units");
+
+        Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
+
+        Assert.Equal(9L, Scalar(path, "PRAGMA user_version"));
+    }
+
+    /// <summary>Makes a new file of the caribbean match and takes it back to version 9.</summary>
+    private string VersionNineFile()
+    {
+        string path;
+        using (MatchFile file = MatchFile.Create(_folder.Path, TimeProvider.System))
+        {
+            path = file.FilePath;
+            MatchTables.Initialize(file, _map);
+            MatchTables.Replace(file, _map, StoredStates.TwoSeats());
+        }
+
+        Run(path, "ALTER TABLE units DROP COLUMN steps_lost");
+        Run(path, "DELETE FROM game_config WHERE key = 'step_losses_enabled'");
+        Run(path, "PRAGMA user_version=9");
+        return path;
+    }
+
     /// <summary>A file of version 7 is refused for writing.</summary>
     [Fact]
     public void VersionSevenIsRefusedForWriting()
@@ -348,24 +407,24 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(MatchFileProblem.OtherVersion, refused.Problem);
     }
 
-    /// <summary>A file of version 10 is refused for writing.</summary>
+    /// <summary>A file of version 11 is refused for writing.</summary>
     [Fact]
-    public void VersionTenIsRefusedForWriting()
+    public void VersionElevenIsRefusedForWriting()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=10");
+        Run(path, "PRAGMA user_version=11");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
 
         Assert.Equal(MatchFileProblem.OtherVersion, refused.Problem);
     }
 
-    /// <summary>A file of version 10 is refused by the inspector.</summary>
+    /// <summary>A file of version 11 is refused by the inspector.</summary>
     [Fact]
-    public void VersionTenIsRefusedByTheInspector()
+    public void VersionElevenIsRefusedByTheInspector()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=10");
+        Run(path, "PRAGMA user_version=11");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFileInspector.Inspect(path));
 

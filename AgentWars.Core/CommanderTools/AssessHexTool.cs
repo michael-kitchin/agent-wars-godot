@@ -93,12 +93,15 @@ public static class AssessHexTool
             answer["fortifiedCount"] = fortified;
         }
 
-        answer["unitsAtHex"] = new JsonArray([.. view.Units.Where(unit => unit.Cell == cell).Select(unit => (JsonNode)new JsonObject
-        {
-            ["unitId"] = StoredText.Of(unit.Id),
-            ["type"] = StoredText.Of(unit.Type),
-            ["position"] = view.Codes.Code(unit.Cell),
-        })]);
+        answer["unitsAtHex"] = new JsonArray([.. view.Units.Where(unit => unit.Cell == cell).Select(unit => (JsonNode)UnitBonusFields.AddStrength(
+            new JsonObject
+            {
+                ["unitId"] = StoredText.Of(unit.Id),
+                ["type"] = StoredText.Of(unit.Type),
+                ["position"] = view.Codes.Code(unit.Cell),
+            },
+            unit,
+            workspace.State.Settings))]);
         answer["unitsInRange"] = Reach(workspace, cell);
         bool onWater = ToolArguments.Text(arguments, "forUnitType") is { } forType ? string.Equals(forType, "naval", StringComparison.Ordinal) : terrain == "water";
         (int land, int water, int open) = CountNeighbors(map, cell, onWater);
@@ -149,6 +152,7 @@ public static class AssessHexTool
                 ["confidence"] = "current",
                 ["lastSeen"] = workspace.State.TurnNumber,
             };
+            UnitBonusFields.AddStrength(row, enemy, workspace.State.Settings);
             if (distance == 0)
             {
                 melee.Add(row);

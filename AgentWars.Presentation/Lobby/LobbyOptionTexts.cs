@@ -25,7 +25,7 @@ public static class LobbyOptionTexts
     public const string MonthRandomTip = "Pick a month at random, including the month already shown.";
 
     /// <summary>The tip of the Game Options button.</summary>
-    public const string OptionsTip = "Nickname, victory rule, turn limit, AI-only battles, beat limit, bonuses, agreements, fog of war, Sight cues, AI-to-AI messages, and Auto-start AI.";
+    public const string OptionsTip = "Nickname, victory rule, turn limit, AI-only battles, beat limit, bonuses, agreements, fog of war, Sight cues, AI-to-AI messages, Auto-start AI, and Step losses.";
 
     /// <summary>The tip of the victory rule choice.</summary>
     public const string RuleTip = "Deathmatch ends when one side remains. Most city hexes at turn limit ends the match at the turn limit, and the side holding the most city hexes wins.";
@@ -41,6 +41,15 @@ public static class LobbyOptionTexts
 
     /// <summary>The tip of the Auto-start AI checkbox, from the reference.</summary>
     public const string AutoStartTip = "Leave this checked to turn opponent planning on when the match starts, when at least one AI opponent on this screen has an API key and a model. Uncheck it, or start without them, and planning stays off.";
+
+    /// <summary>The tip of the Step losses box.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the option changes.</para>
+    /// <para>When to use: On the new-game screen, in the lobby and on the Match tab.</para>
+    /// <para>Expected outcome: The sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string StepLossesTip = "Leave this checked to make units take more than one hit to destroy. Units then cost more, and a damaged unit can be repaired in a city its side controls.";
 
     /// <summary>The tip of the fog of war box.</summary>
     public const string FogTip = "Leave this checked to hide places and enemy units you have not seen. Uncheck it to show the whole map for the next match.";

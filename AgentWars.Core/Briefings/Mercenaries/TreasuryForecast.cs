@@ -74,6 +74,7 @@ public sealed record TreasuryForecast(int Credits, int UpkeepPerTurn, int Queued
         ArgumentNullException.ThrowIfNull(state);
         MatchSeat own = state.Seats.First(candidate => candidate.Id == seat);
         (int upkeep, _) = HireFees.Upkeep(map, state, seat);
+        // A credits item keeps the map's unadjusted infantry price on purpose, also with step losses.
         (int? cover, int queued) = Project(own.Credits, upkeep, QueueRows(map, state, seat), map.Profile.Rules.InfantryCost, BuildRules.CreditsPerItem, HorizonTurns);
         return new TreasuryForecast(own.Credits, upkeep, queued, cover);
     }

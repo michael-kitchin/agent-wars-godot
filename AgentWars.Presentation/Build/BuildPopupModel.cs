@@ -116,9 +116,9 @@ public sealed class BuildPopupModel
         string queueText = "(none)";
         if (!queue.IsEmpty)
         {
-            int? turns = QueueMath.Turns(rules, queue, production.StoredPoints, capacity);
+            int? turns = QueueMath.Turns(rules, state.Settings, queue, production.StoredPoints, capacity);
             string shown = turns is { } count ? count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "?";
-            queueText = $"{BuildPopupTexts.Production(QueueMath.TotalCost(rules, queue))} / {shown} {(turns == 1 ? "turn" : "turns")}";
+            queueText = $"{BuildPopupTexts.Production(QueueMath.TotalCost(rules, state.Settings, queue))} / {shown} {(turns == 1 ? "turn" : "turns")}";
         }
 
         bool? tech = state.Settings.Bonuses.Tech != BonusLevel.Off && strategic.Infrastructure.UrbanCells > 0 ? strategic.Infrastructure.UrbanCells >= rules.AdvancedMinUrbanCells : null;

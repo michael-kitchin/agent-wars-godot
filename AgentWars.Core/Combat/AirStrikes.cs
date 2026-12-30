@@ -100,14 +100,14 @@ internal static class AirStrikes
         List<MatchUnit> victims = [.. enemies.Where(unit => !Cargo.RidesInAir(state, unit))];
         if (hit && victims.Count > 0)
         {
-            MatchUnit victim = victims.OrderBy(unit => unit, Comparer<MatchUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type))).First();
+            MatchUnit victim = CombatHits.NextVictim(ledger, victims)!;
             if (!FortificationCombat.AbsorbHit(ledger, target, victim.Owner))
             {
-                CombatLosses.RemoveKeepingCargo(ledger, victim, target, LossCause.AirStrike, striker.Owner);
+                CombatHits.Apply(ledger, victim, new HitSource(target, LossCause.AirStrike, striker.Owner));
             }
         }
 
-        if (AntiAirFire.Roll(ledger, target, defenders) is { } shooter)
+        if (AntiAirFire.Roll(ledger, target, defenders, striker) is { } shooter)
         {
             CombatLosses.RemoveKeepingCargo(ledger, striker, target, LossCause.AntiAir, shooter.Owner);
         }
@@ -157,7 +157,7 @@ internal static class AirStrikes
         var source = new RollSource(DieRollKind.CounterFire, null, null, target, type);
         if (DieRolling.Roll(ledger, ledger.AirDice, source, CombatValues.CounterFireThreshold(type)) && ledger.State.Units.Any(unit => unit.Id == striker.Id))
         {
-            CombatLosses.RemoveKeepingCargo(ledger, striker, target, LossCause.AntiAir, null);
+            CombatHits.Apply(ledger, striker, new HitSource(target, LossCause.AntiAir, null));
         }
     }
 

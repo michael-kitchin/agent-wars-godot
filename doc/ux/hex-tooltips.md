@@ -28,6 +28,7 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - **Features** reads `Airports (N), Seaports (N)` of an explored hex. A land hex whose seaport has no water or coast next to it reads `Seaports (no sea access)` in place of the count. A hex with neither has no line.
 - **Terrain** is the mix inside the hex: each kind's chip and its rounded share, at most three entries, the rest folded into `Other`. The chip is the map's own color for the kind.
 - **Weather** shows the icon and `Mild`, `Rain`, `Snow` or `Heat` when the weather bonus is on and the viewer has explored the hex.
+- **Attrition** follows Weather when step losses and the weather bonus are on, the viewer has explored the hex, the hex is not water, where no unit that rolls can stand, and its weather is rain, snow or heat. It reads `N% for infantry and armor without a {weather} bonus`, or `none here (city shelter)` when the viewer controls a city that shelters the hex.
 - **Effects** leads with the double-down icon and `Armored Movement` on a rugged, arctic or city hex, then the cover: up or double-up arrow and `Ground & Naval Cover` and `Air Cover`.
 - Numbers are grouped with commas whatever the machine's culture.
 
@@ -77,6 +78,8 @@ Each client describes hexes from its own seat's view. An observer of every side 
 [control-tooltips.md](control-tooltips.md), [map-surface.md](map-surface.md), [selection-panel.md](selection-panel.md), [order-lifecycle.md](order-lifecycle.md), [input-map.md](input-map.md).
 
 ## Known Deviations
+
+- **The Attrition line** is not in the reference. It forecasts weather attrition, which the user asked for.
 
 - **A finished match** names the last turn played in its result and top bar, while this tooltip, the weather icons and the selection panel still use the date of the turn after it. This is the user's decision.
 - An opponent line starts with the side's numbered flag and the bold side name with a colon, and a named unit shows its origin flag. The list names every other seat, including another human, where Electron has one human only, and not Neutral, as in the reference.

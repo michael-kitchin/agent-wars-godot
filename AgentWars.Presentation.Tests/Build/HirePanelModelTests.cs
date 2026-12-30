@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Fog;
 using AgentWars.Core.Geometry;
@@ -12,9 +11,11 @@ using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Build;
-using AgentWars.Presentation.Tooltips;
 using AgentWars.Presentation.Tests.Board;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
+using AgentWars.Presentation.Tooltips;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Build;
 
@@ -57,7 +58,7 @@ public sealed class HirePanelModelTests
         GameMap map = _maps.Map("western_europe");
         MatchState opening = OpeningMatch.Start(map, fog, SeatKind.Human, SeatKind.Ai, SeatKind.Ai);
         HexCell hex = map.Hexes.Values.First(candidate => candidate.Role == HexRole.MemberLand && !opening.Seats.Any(seat => seat.Home.Hexes.Contains(candidate.Cell)) && !opening.Control.ContainsKey(candidate.Cell) && !opening.Units.Any(unit => unit.Cell == candidate.Cell)).Cell;
-        int urban = (5 * BuildRules.UnitCost(map.Profile.Rules, UnitType.Infantry) / 2) + 1;
+        int urban = (5 * BuildRules.UnitCost(map.Profile.Rules, PlainSettings.Off, UnitType.Infantry) / 2) + 1;
         MatchState state = opening with { Infrastructure = opening.Infrastructure.SetItem(hex, new HexInfrastructure(urban, 0, 0)) };
         state = state.WithSeat(One, own => own with { Credits = 1000 });
         return (map, state, hex, SeatPerspective.For(map, state, One));

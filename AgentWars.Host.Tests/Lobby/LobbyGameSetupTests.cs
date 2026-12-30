@@ -27,7 +27,7 @@ public sealed class LobbyGameSetupTests(MapFixture maps) : IClassFixture<MapFixt
     [Fact]
     public void ASetupRoundTripsThroughTheSettings()
     {
-        LobbyGameSetup setup = Changed(current => current with { Size = GameSize.Large, StartMonth = 9, Rule = VictoryRule.MostCityHexesAtTurnLimit, TurnLimit = 30, FogOfWar = false, AiMessages = false, Agreements = AgreementOptions.All(AgreementAllowance.Off) });
+        LobbyGameSetup setup = Changed(current => current with { Size = GameSize.Large, StepLosses = true, StartMonth = 9, Rule = VictoryRule.MostCityHexesAtTurnLimit, TurnLimit = 30, FogOfWar = false, AiMessages = false, Agreements = AgreementOptions.All(AgreementAllowance.Off) });
 
         MatchSettings applied = setup.Apply(MatchOpening.DefaultSettings);
 

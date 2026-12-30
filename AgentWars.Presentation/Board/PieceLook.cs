@@ -31,4 +31,7 @@ public readonly record struct PieceLook
 
     /// <summary>Whether the piece holds a mercenary, which its marker tab shows.</summary>
     public required bool Hired { get; init; }
+
+    /// <summary>Gets the cracked layers, or null for a piece with none, as remembered and battle pieces are.</summary>
+    public PileDamage? Damage { get; init; }
 }

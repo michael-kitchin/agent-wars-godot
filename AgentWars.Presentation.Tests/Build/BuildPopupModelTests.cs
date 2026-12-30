@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Edits;
 using AgentWars.Core.Geometry;
@@ -11,7 +10,9 @@ using AgentWars.Core.Units;
 using AgentWars.Presentation.Build;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Tests.Board;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Build;
 
@@ -133,12 +134,12 @@ public sealed class BuildPopupModelTests
         MapRules rules = _maps.Map("western_europe").Profile.Rules;
         int cost = rules.InfantryCost;
         ImmutableArray<QueueEntry> three = [new QueueEntry(QueueItem.Infantry, 3)];
-        Assert.Equal(0, QueueMath.Turns(rules, [], 0, cost));
-        Assert.Null(QueueMath.Turns(rules, three, 0, 0));
-        Assert.Equal(3, QueueMath.Turns(rules, three, 0, cost));
-        Assert.Equal(2, QueueMath.Turns(rules, three, 0, 2 * cost));
-        Assert.Equal(1, QueueMath.Turns(rules, three, 3 * cost, 1));
-        Assert.Equal(3 * cost, QueueMath.TotalCost(rules, three));
+        Assert.Equal(0, QueueMath.Turns(rules, PlainSettings.Off, [], 0, cost));
+        Assert.Null(QueueMath.Turns(rules, PlainSettings.Off, three, 0, 0));
+        Assert.Equal(3, QueueMath.Turns(rules, PlainSettings.Off, three, 0, cost));
+        Assert.Equal(2, QueueMath.Turns(rules, PlainSettings.Off, three, 0, 2 * cost));
+        Assert.Equal(1, QueueMath.Turns(rules, PlainSettings.Off, three, 3 * cost, 1));
+        Assert.Equal(3 * cost, QueueMath.TotalCost(rules, PlainSettings.Off, three));
     }
 
     /// <summary>A map prices items by its own rules.</summary>
@@ -155,7 +156,7 @@ public sealed class BuildPopupModelTests
         {
          MapRules rules = _maps.Map(id).Profile.Rules;
          ImmutableArray<QueueEntry> queue = [new QueueEntry(QueueItem.Armor, 2), new QueueEntry(QueueItem.Naval, 1)];
-         Assert.Equal((2 * rules.ArmorCost) + rules.NavalCost, QueueMath.TotalCost(rules, queue));
+         Assert.Equal((2 * rules.ArmorCost) + rules.NavalCost, QueueMath.TotalCost(rules, PlainSettings.Off, queue));
         }
     }
 

@@ -16,7 +16,7 @@ Enabled in the console while a seat plays a match, knocked out or not. It is dis
 - **Filters.** All, Idle, Moving, Embarked and Mercenary, each in a small raised box with its count, wrapping onto a second line. One is chosen at a time, outlined with bright text, and All at first. Idle, Moving and Embarked keep the rows whose status has that kind (see Status below), and Mercenary the hired units.
 - **Search and sort.** A field "Find a unit or hex" keeps rows whose name or hex code holds the trimmed text, ignoring case. The sort button reads "Sort: Type", "Sort: Hex" or "Sort: Status" and orders the rows inside each group by unit ID, by hex code, or by status kind (Idle, Moving, Embarked, Holding, Acting).
 - **Groups.** Infantry, Armor, Naval, Air and Missile, each with a chevron and "{fielded} of {cap}" (mercenaries left out). Every group starts open, a click on its header folds it, and a group with no row after the filter and search is hidden. Every row shows, with no cut-off.
-- **Rows.** The origin flag, the unit's name (with a "¤ merc" tag under it for a mercenary), the hex code, and the status at the right. A row is highlighted while its unit is selected on the map.
+- **Rows.** The origin flag, the unit's name (with its hits left, such as "2/3", after it when step losses are on and it is damaged, and with a "¤ merc" tag under it for a mercenary), the hex code, and the status at the right. A row is highlighted while its unit is selected on the map.
 - **Empty list.** When the filter and the search leave no row, the muted line "No units match." stands in for the groups, and the search field and the footer stay where they are.
 - **Footer.** "Next idle unit" and the note "{n} idle · key N". The button is disabled when no unit is idle.
 
@@ -79,6 +79,8 @@ Only this seat's units are listed.
 - [control-tooltips.md](control-tooltips.md)
 
 ## Known Deviations
+
+- **Strength after a damaged unit's name** is not in the reference. It shows step losses, which the user asked for.
 
 - **Not in the reference.** The reference has a placeholder only. The design is the user's, from board 9, without its "NEW" badges.
 - **Idle follows the user's rule,** which counts a unit with a standing order holding on its own hex as idle, and names Defend and Hold fire instead.

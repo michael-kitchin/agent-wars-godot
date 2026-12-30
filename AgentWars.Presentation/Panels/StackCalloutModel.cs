@@ -1,4 +1,8 @@
 using System.Collections.Immutable;
+using AgentWars.Presentation.Tooltips;
+using AgentWars.Presentation.Orders;
+using AgentWars.Core.Strength;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
@@ -81,7 +85,8 @@ public sealed class StackCalloutModel
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
-        return Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer);
+        StackCalloutModel model = Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer);
+        return view.Settings.StepLosses ? model.WithStrength(map, view, viewer) : model;
     }
 
     /// <summary>Builds the model of a stack from a way to name sides.</summary>
@@ -113,6 +118,54 @@ public sealed class StackCalloutModel
             }),
         ];
         return new StackCalloutModel(rows, [.. rows.Where(row => row.HasToggle).Select(row => row.Unit.Id)], selection);
+    }
+
+    /// <summary>Adds the strength of damaged units and the mark of exposed ones.</summary>
+    /// <remarks>
+    /// <para>Purpose: The exposed test is the turn's own, asked of the state the view shows.</para>
+    /// <para>When to use: With step losses on.</para>
+    /// <para>Expected outcome: Only the viewer's own units are marked, because another side's birth tags are not known.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="viewer">The viewing seat, or null.</param>
+    private StackCalloutModel WithStrength(GameMap map, MatchView view, SeatId? viewer)
+    {
+        Dictionary<UnitId, TipIcon> exposed = Exposed(map, view, viewer, [.. Rows.Select(row => row.Unit.Id)]);
+        ImmutableArray<CalloutRow> rows =
+        [
+            .. Rows.Select(row => row with
+            {
+                Text = StrengthText.After(row.Text, view.Settings, row.Unit.Id.Type, row.Unit.StepsLost),
+                WeatherMark = exposed.TryGetValue(row.Unit.Id, out TipIcon icon) ? icon : null,
+            }),
+        ];
+        return new StackCalloutModel(rows, Selectable, _selection);
+    }
+
+    /// <summary>The viewer's units that would roll for attrition, with the weather of their hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Asks <see cref="AttritionRules.IsExposed"/>.</para>
+    /// <para>When to use: By the callout.</para>
+    /// <para>Expected outcome: Empty for an observer and with the weather bonus off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="view">The seat's view.</param>
+    /// <param name="viewer">The viewing seat, or null.</param>
+    /// <param name="shown">The units of the callout's rows, the only ones asked about.</param>
+    private static Dictionary<UnitId, TipIcon> Exposed(GameMap map, MatchView view, SeatId? viewer, HashSet<UnitId> shown)
+    {
+        if (viewer != view.Seat || view.Settings.Bonuses.Weather == BonusLevel.Off)
+        {
+            return [];
+        }
+
+        MatchState state = PlanningState.From(map, view);
+        return state.Units
+            .Where(unit => shown.Contains(unit.Id) && unit.Owner.Seat == view.Seat && AttritionRules.IsExposed(map, state, unit, view.TurnNumber))
+            .ToDictionary(unit => unit.Id, unit => HexTooltipTerrain.WeatherIcon(WeatherRules.StateAt(map, unit.Cell, view.TurnNumber, view.Settings.Bonuses.StartMonth)));
     }
 
     /// <summary>Applies the "+ All" control to a selection.</summary>

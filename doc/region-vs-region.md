@@ -45,7 +45,7 @@ The resolutions are strategic, then tactical. The number after each home is its 
 
 ### Costs and Limits
 
-`MapRules` holds these numbers. Costs are in production points. The minimums are the urban cells that a hex needs to build armor, air and naval units. Advanced is the urban cell count for missiles and advanced tech, a strike is the urban cells that one strategic hit destroys, and range is a missile's range in hexes. [combat-rules-v4.md](combat-rules-v4.md) §2 and §8 state the rules that use them.
+`MapRules` holds these numbers. Costs are in production points, and are the costs with the Step losses option off; with it on, as a new match has it, `StrengthPrices` raises them ([combat-rules-v4.md](combat-rules-v4.md), §2). The minimums are the urban cells that a hex needs to build armor, air and naval units. Advanced is the urban cell count for missiles and advanced tech, a strike is the urban cells that one strategic hit destroys, and range is a missile's range in hexes. [combat-rules-v4.md](combat-rules-v4.md) §2 and §8 state the rules that use them.
 
 | ID | Infantry | Armor | Naval | Air | Missile | Minimums | Advanced | Strike | Range |
 |---|---|---|---|---|---|---|---|---|---|

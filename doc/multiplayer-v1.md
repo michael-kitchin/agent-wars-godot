@@ -193,7 +193,7 @@ A pause begins only with a drop, never because nobody has connected yet, so solo
 Inside the encrypted connection, the host and the client exchange a greeting, a sign-in and an answer before anything else. Nothing unsigned reaches a lobby or a match.
 
 - **The password** is optional, 1 to 64 characters. Without the right one, a client sees nothing about the match and cannot claim a seat. It is never sent: the client proves that it knows a key stretched from it, and the host proves the same back. The console and the launch options read it only from the environment variable `AGENT_WARS_MATCH_PASSWORD`, because other programs can read a command line.
-- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence. The version has two parts, the game's and the protocol's, and the protocol is number 3 since the request that sends many build edits at once (`editBatch`) was added, after 2 for the goodbye that says an error on the host ended the match and the replay requests, so a host and a client from before it refuse each other.
+- **The versions and the map** must match. A client of another version, or without the host's map, is refused with one sentence. The version has two parts, the game's and the protocol's, and the protocol is number 4 since views and the lobby's game setup carry step losses, after 3 for the request that sends many build edits at once (`editBatch`) and 2 for the goodbye that says an error on the host ended the match and the replay requests, so a host and a client from before it refuse each other.
 - **A refusal** is always one sentence, such as "The password is wrong." The `join` program prints it alone and exits with 1.
 - **No answer.** A client that hears nothing, or whose connection is cut before the sign-in is done, reads "The host did not answer in time. Try again in a moment." Only a reply that is no sign-in marks a wrong program.
 
@@ -325,7 +325,7 @@ The file is JSON, at most 256 KiB, and [samples/dedicated-host.json](samples/ded
 | `listen` | `this-computer` (the default) or `network` |
 | `map`, `seed` | As the console's options |
 | `turns` | The number of turns after which the host ends the match. No limit by default |
-| `ai-messages`, `agreements`, `knocked-out-messages`, `reveal-direct`, `ai-only-battles`, `beat-limit`, `battles`, `human-beat-limit`, `turn-timer`, `player-drops`, `pause-on-disconnect`, `knocked-out-see`, `sight-cues` | The match options, with the names, values and defaults of the console's options without the dashes. So `battles` is off unless the file sets it |
+| `ai-messages`, `agreements`, `knocked-out-messages`, `reveal-direct`, `ai-only-battles`, `beat-limit`, `battles`, `human-beat-limit`, `turn-timer`, `player-drops`, `pause-on-disconnect`, `knocked-out-see`, `sight-cues`, `step-losses` | The match options, with the names, values and defaults of the console's options without the dashes. So `battles` is off unless the file sets it |
 | `consult`, `full-detail` | As `--consult` and `--full-detail` are for `host`: when a model-led commander is consulted, and whether the match file keeps every prompt, reply and random draw, with the warning that full detail has |
 | `seats` | Two to six, each with `kind` (`human` or `ai`), and optionally `name` and `home`. An AI seat may also have `model`, `effort`, `sort` and `doctrine` |
 | `standIn` | `model`, `effort`, `sort` and `doctrine` |
@@ -627,6 +627,7 @@ All of these are stored in the match file. The last column says whether the host
 | Sight cues | On, off | Yes |
 | Victory rule, turn limit and the four bonuses | See Plans and Ready | Yes, with `changeRules` |
 | Game size, starting month, fog of war | See Plans and Ready | No |
+| Step losses | Off, on (on by default for a new match). A rule that the reference does not have ([combat-rules-v4.md](combat-rules-v4.md)). A saved match keeps its own | No |
 
 **Where they are set.** The lobby of a hosted match carries all of them, so every guest reads them before taking a seat. The new-game screen offers the ones that matter to one person, and [AGENTS.md](../AGENTS.md) lists the console's options. During a match the client sends the messages, allowances, sight cues, timer, drop and pause options, the four battle options and the rules from the Match tab of Settings. It shows Knocked-out players can message and Reveal direct messages read-only (decided December 14, 2026).
 

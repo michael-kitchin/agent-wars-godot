@@ -199,6 +199,17 @@ public sealed class DedicatedHostTests
         Assert.Equal(("Rook", "northern_france_belgium"), (lobby.Content.Seats[2].CommanderName, lobby.Content.Seats[2].FixedHome));
     }
 
+    /// <summary>The file's step losses setting reaches the match settings of the lobby.</summary>
+    [Fact]
+    public void TheFilesStepLossesReachTheLobbysMatchSettings()
+    {
+        using var folder = new TemporaryFolder();
+        MapSummary summary = GameMapLoader.ReadSummary(PackFolder.Root(), "western_europe");
+        RunnerOptions on = Options(folder, """{ "map": "western_europe", "step-losses": "on", "seats": [ { "kind": "human" }, { "kind": "ai" } ] }""");
+
+        Assert.True(DedicatedLobby.ForNew(on, summary, null).Plan.Settings.StepLosses);
+    }
+
     /// <summary>The file's consult and full-detail settings reach the plan of the match that the lobby starts.</summary>
     [Fact]
     public void TheFilesConsultAndFullDetailReachThePlan()

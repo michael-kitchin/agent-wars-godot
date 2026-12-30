@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.State;
 using AgentWars.Core.Prompts;
 
 namespace AgentWars.Core.CommanderTools;
@@ -45,11 +46,13 @@ public static class RulesTool
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="arguments">The parsed arguments of the call.</param>
-    /// <param name="rules">The rules of the loaded map.</param>
-    /// <param name="bonuses">The bonus levels of the match.</param>
+    /// <param name="map">The profile of the loaded map.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="battle">True to answer with the battle form of each rule.</param>
-    public static JsonObject Run(JsonNode? arguments, MapRules rules, MatchBonuses bonuses, bool battle = false)
+    public static JsonObject Run(JsonNode? arguments, MapProfile map, MatchSettings settings, bool battle = false)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        MatchBonuses bonuses = settings.Bonuses;
         GameLog.Debug("Answering a rules call");
         string error = $"Unknown topic. Topics: {string.Join(", ", Topics)}.";
         string? topic = arguments is JsonObject fields && fields["topic"] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
@@ -58,8 +61,10 @@ public static class RulesTool
             return Error(error);
         }
 
-        RuleTextGates gates = new(rules, bonuses with { Weather = bonuses.Weather == BonusLevel.Off ? BonusLevel.Low : bonuses.Weather })
+        RuleTextGates gates = new(map.Rules, bonuses with { Weather = bonuses.Weather == BonusLevel.Off ? BonusLevel.Low : bonuses.Weather })
         {
+            Settings = settings,
+            MapId = map.Id,
             HasAirUnits = true,
             HasNavalUnits = true,
             HasMissileUnits = true,
@@ -71,6 +76,17 @@ public static class RulesTool
         string? body = TextOf(topic, gates, battle);
         return string.IsNullOrEmpty(body) ? Error(error) : new JsonObject { ["status"] = "ok", ["topic"] = topic, ["text"] = body };
     }
+
+    /// <summary>Adds a rule of step losses to a topic's text, when it applies.</summary>
+    /// <remarks>
+    /// <para>Purpose: A topic reads as before with step losses off.</para>
+    /// <para>When to use: For the topics that step losses add to.</para>
+    /// <para>Expected outcome: The text alone, or both as two paragraphs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="text">The topic's text.</param>
+    /// <param name="more">The added rule, or null.</param>
+    private static string? With(string? text, string? more) => more is null ? text : $"{text}\n\n{more}";
 
     /// <summary>Builds an error answer.</summary>
     /// <remarks>
@@ -94,16 +110,16 @@ public static class RulesTool
     /// <param name="battle">True for the battle forms.</param>
     private static string? TextOf(string topic, RuleTextGates gates, bool battle) => battle ? BattleTextOf(topic, gates) : topic switch
     {
-        "weather" => EnvironmentRuleText.Weather(gates.Bonuses.Weather, true),
+        "weather" => With(EnvironmentRuleText.Weather(gates.Bonuses.Weather, true), StrengthRuleText.Attrition(gates)),
         "movement" => GameRuleText.MovementBudget(true),
         "line-of-sight" => GameRuleText.RangedReach(),
-        "casualties" => GameRuleText.CasualtySort(true),
+        "casualties" => With(GameRuleText.CasualtySort(true), StrengthRuleText.StepLosses(gates)),
         "stacking" => GameRuleText.DestinationOccupancy(),
         "naval" => GameRuleText.NavalClause().Trim(),
         "air" => AirRuleText.Build(gates),
         "fortifications" => FortificationRuleText.Build(gates),
         "missiles" => MissileRuleText.Build(gates),
-        "mercenaries" => MercenaryRuleText.Full(),
+        "mercenaries" => MercenaryRuleText.Full(gates.Settings),
         "resolution" => GameRuleText.ResolutionOrder(),
         "combat-stats" => GameRuleText.CombatStatsLine(true),
         _ => null,
@@ -123,13 +139,13 @@ public static class RulesTool
         "weather" => EnvironmentRuleText.Weather(gates.Bonuses.Weather, true, true),
         "movement" => BattleRuleText.MovementBudget(),
         "line-of-sight" => BattleRuleText.RangedReach(true),
-        "casualties" => GameRuleText.CasualtySort(true),
+        "casualties" => With(GameRuleText.CasualtySort(true), StrengthRuleText.BattleStepLosses(gates)),
         "stacking" => GameRuleText.DestinationOccupancy(),
         "naval" => BattleRuleText.NavalClause().Trim(),
         "air" => BattleRuleText.Air(gates),
         "fortifications" => BattleRuleText.Fortification(true, true),
         "missiles" => BattleRuleText.Missile(gates),
-        "mercenaries" => MercenaryRuleText.Full(),
+        "mercenaries" => MercenaryRuleText.Full(gates.Settings),
         "resolution" => BattleRuleText.ResolutionOrder(),
         "combat-stats" => BattleRuleText.CombatStatsLine(true, []),
         _ => null,

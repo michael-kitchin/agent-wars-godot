@@ -56,7 +56,7 @@ public sealed class MercenaryTurnFlowTests
     /// <para>Expected outcome: The fee.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static int Fee(HireKind kind) => MercenaryPrices.Fee(kind, MercenaryPrices.Upkeep(UnitType.Infantry));
+    private static int Fee(HireKind kind) => MercenaryPrices.Fee(kind, MercenaryPrices.Upkeep(PlainSettings.Off, UnitType.Infantry, false));
 
     /// <summary>A raise with nothing reserved is charged when it fills, and the order is deleted.</summary>
     /// <remarks>

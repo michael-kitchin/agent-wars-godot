@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
+using AgentWars.Core.State;
 
 namespace AgentWars.Presentation.Build;
 
@@ -24,9 +25,10 @@ public static class QueueMath
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rules">The map's rules.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="queue">The rows.</param>
-    public static int TotalCost(MapRules rules, ImmutableArray<QueueEntry> queue) =>
-        queue.Sum(entry => BuildRules.ItemCost(rules, entry.Item) * Math.Max(0, entry.Count));
+    public static int TotalCost(MapRules rules, MatchSettings settings, ImmutableArray<QueueEntry> queue) =>
+        queue.Sum(entry => BuildRules.ItemCost(rules, settings, entry.Item) * Math.Max(0, entry.Count));
 
     /// <summary>Counts the turns that a queue takes to finish.</summary>
     /// <remarks>
@@ -36,13 +38,14 @@ public static class QueueMath
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rules">The map's rules.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="queue">The rows.</param>
     /// <param name="stored">The points stored.</param>
     /// <param name="capacity">The points added each turn.</param>
-    public static int? Turns(MapRules rules, ImmutableArray<QueueEntry> queue, int stored, int capacity)
+    public static int? Turns(MapRules rules, MatchSettings settings, ImmutableArray<QueueEntry> queue, int stored, int capacity)
     {
         List<int> counts = [.. queue.Select(entry => Math.Max(0, entry.Count))];
-        int[] costs = [.. queue.Select(entry => BuildRules.ItemCost(rules, entry.Item))];
+        int[] costs = [.. queue.Select(entry => BuildRules.ItemCost(rules, settings, entry.Item))];
         int points = Math.Max(0, stored);
         int cap = Math.Max(0, capacity);
         if (counts.Sum() == 0)

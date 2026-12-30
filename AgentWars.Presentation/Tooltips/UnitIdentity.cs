@@ -10,4 +10,14 @@ namespace AgentWars.Presentation.Tooltips;
 /// <param name="Name">The unit's display name.</param>
 /// <param name="Formed">The date the unit was formed, as the game's calendar writes it, or null.</param>
 /// <param name="Mercenary">What follows "Mercenary:", or null.</param>
-public sealed record UnitIdentity(string Name, string? Formed, string? Mercenary);
+public sealed record UnitIdentity(string Name, string? Formed, string? Mercenary)
+{
+    /// <summary>Gets the unit's strength line.</summary>
+    /// <remarks>
+    /// <para>Purpose: Hits left and hits, with the repair price of the viewer's own damaged unit.</para>
+    /// <para>When to use: With step losses on.</para>
+    /// <para>Expected outcome: Null with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public string? Strength { get; init; }
+}

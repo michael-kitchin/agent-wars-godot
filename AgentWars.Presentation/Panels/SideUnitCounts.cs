@@ -78,6 +78,6 @@ public sealed record SideUnitCounts(ImmutableArray<SideUnitCountRow> Rows)
         return new([.. order
             .Select(type => new SideUnitCountRow(type, LossEntries.Label(type), types.Count(candidate => candidate == type)))
             .Where(row => row.Count > 0)
-            .OrderBy(row => BuildRules.UnitCost(map.Profile.Rules, row.Type))]);
+            .OrderBy(row => BuildRules.UnitCost(map.Profile.Rules, view.Settings, row.Type))]);
     }
 }

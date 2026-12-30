@@ -371,7 +371,7 @@ public static class StrategicCoachingText
         string guidance = ProductionCaps.QueueGuidance.Replace(". A hex whose available types", ".\n\n  A hex whose available types", StringComparison.Ordinal);
         return "- When a controlled cell can build and its queue is empty, queue something."
             + $"\n\n  Keep enough credits coming in to pay your mercenaries; the {SectionHeadings.Mercenaries} section says how long your treasury lasts. Credits are the only way to raise mercenaries, and mercenaries are the only units you can place away from your own cities."
-            + $"\n\n  {MercenaryRuleText.CreditsCountGuidance(new RuleTextGates(gates.Rules, MatchBonuses.Off))}"
+            + $"\n\n  {MercenaryRuleText.CreditsCountGuidance(gates.Rules)}"
             + $"\n\n  {SectionHeadings.ProductionPriorities}, under {SectionHeadings.ProductionStatus}, names a city for a missile, a naval unit, or credits when one is worth building. Queue what it names before filling the other cities.\n\n  "
             + guidance
             + "\n\n  When every unit type for that cell is capped and it lists neither fortification nor credits, leave the queue alone so it resumes when the cap frees."

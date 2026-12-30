@@ -68,7 +68,7 @@ public sealed class ProductionPassParityTests
         }
 
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(before, traversed);
-        (MatchState after, ImmutableArray<ProductionReport> reports) = ProductionPass.Run(map, controlled, new SeededRandomSources());
+        (MatchState after, ImmutableArray<ProductionReport> reports) = ProductionPass.Run(map, controlled, new SeededRandomSources(), System.Collections.Immutable.ImmutableDictionary<HexCell, int>.Empty);
         string label = $"{spec.GetProperty("mapId").GetString()} pass {recorded.Number(2)}";
         JsonElement expected = result.GetProperty("after");
 

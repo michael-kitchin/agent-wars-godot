@@ -273,7 +273,7 @@ public static class ProductionPriorities
         IReadOnlyList<JsonObject> entries = Entries(row);
         JsonObject? next = ProductionAttention.NextEntry(entries);
         double stored = entries.Count == 0 || JsonFields.Text(next, "unitType") == item ? JsonFields.Number(row, "storedPoints") : 0;
-        int cost = BuildRules.UnitCost(view.Map.Profile.Rules, type);
+        int cost = BuildRules.UnitCost(view.Map.Profile.Rules, view.State.Settings, type);
         return (int)Math.Max(1, Math.Ceiling(Math.Max(0, cost - stored) / urban));
     }
 

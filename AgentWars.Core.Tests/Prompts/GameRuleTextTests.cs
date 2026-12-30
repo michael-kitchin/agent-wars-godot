@@ -1,6 +1,7 @@
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Tests.Prompts;
@@ -22,7 +23,7 @@ public sealed class GameRuleTextTests
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="bonuses">The bonus levels, or null for none.</param>
-    private static RuleTextGates Gates(MatchBonuses? bonuses = null) => new(MapCatalog.Global.Rules, bonuses ?? MatchBonuses.Off);
+    private static RuleTextGates Gates(MatchBonuses? bonuses = null) => new(MapCatalog.Global.Rules, bonuses ?? MatchBonuses.Off) { Settings = PlainSettings.Off, MapId = MapCatalog.GlobalId };
 
     /// <summary>Builds bonuses with only one level on.</summary>
     /// <remarks>
@@ -338,7 +339,7 @@ public sealed class GameRuleTextTests
     public void RosterFactsTurnTheGatesOffOnlyWhenTheClauseCannotApply()
     {
         MapRules rules = MapCatalog.Global.Rules;
-        CombatRuleGateInput none = new CombatRuleGateInput { Rules = rules, Bonuses = MatchBonuses.Off, Units = [], HasFortifiedHexes = false, HasAirUnits = false, HasNavalUnits = false, HasMissileUnits = false, CanBuildNaval = false, CanBuildMissile = false, StandingOrdersIssuable = false, ProductionEnabled = false, RangedTargetHint = string.Empty };
+        CombatRuleGateInput none = new CombatRuleGateInput { Rules = rules, MapId = "global", Bonuses = MatchBonuses.Off, Settings = PlainSettings.Off, Units = [], HasFortifiedHexes = false, HasAirUnits = false, HasNavalUnits = false, HasMissileUnits = false, CanBuildNaval = false, CanBuildMissile = false, StandingOrdersIssuable = false, ProductionEnabled = false, RangedTargetHint = string.Empty };
         RuleTextGates unknown = SituationGates.For(none);
         Assert.True(unknown.IncludeMissileCasualty);
         Assert.True(unknown.IncludeWeatherAirSentence);

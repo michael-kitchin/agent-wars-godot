@@ -36,7 +36,7 @@ public sealed class RulesToolTests
             foreach (ExportedToolCall call in ExportedConsultations.ToolCalls(match, "rules"))
             {
                 calls++;
-                string mine = ReferenceJson.Write(RulesTool.Run(JsonNode.Parse(call.Arguments), map.Profile.Rules, state.Settings.Bonuses));
+                string mine = ReferenceJson.Write(RulesTool.Run(JsonNode.Parse(call.Arguments), map.Profile, state.Settings));
                 if (mine != call.Answer)
                 {
                     differences.Add($"{name} {call.Arguments}: wanted [{call.Answer}] got [{mine}]");
@@ -61,7 +61,7 @@ public sealed class RulesToolTests
         string topics = "weather, movement, line-of-sight, casualties, stacking, naval, air, fortifications, missiles, mercenaries, resolution, combat-stats";
         foreach (string arguments in new[] { "{\"topic\":\"nope\"}", "{}", "{\"topic\":3}", "[]", "null" })
         {
-            JsonObject answer = RulesTool.Run(JsonNode.Parse(arguments), MapCatalog.Global.Rules, MatchBonuses.Off);
+            JsonObject answer = RulesTool.Run(JsonNode.Parse(arguments), MapCatalog.Global, PlainSettings.Off);
             Assert.Equal("error", answer["status"]?.GetValue<string>());
             Assert.Equal($"Unknown topic. Topics: {topics}.", answer["error"]?.GetValue<string>());
         }
@@ -79,7 +79,7 @@ public sealed class RulesToolTests
     [Fact]
     public void TheWeatherTopicIsOpenWhenTheMatchHasNoWeatherBonus()
     {
-        JsonObject answer = RulesTool.Run(JsonNode.Parse("{\"topic\":\"weather\"}"), MapCatalog.Global.Rules, MatchBonuses.Off);
+        JsonObject answer = RulesTool.Run(JsonNode.Parse("{\"topic\":\"weather\"}"), MapCatalog.Global, PlainSettings.Off);
         Assert.Equal("ok", answer["status"]?.GetValue<string>());
         Assert.StartsWith("Weather bonus is on", answer["text"]?.GetValue<string>(), StringComparison.Ordinal);
     }

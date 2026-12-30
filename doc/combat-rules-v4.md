@@ -96,6 +96,7 @@ The rules that change because a match may have several humans are in [multiplaye
 - **A rehire of a unit that is secretly aboard a ship.** It is accepted and then refunded in full, because a seat cannot see who is aboard and a refusal must not say more than the view. The reference refuses it.
 - **Damage under fog.** A seat knows the current city, airport and seaport counts of every hex it has explored or controls, even out of sight, and otherwise the map's printed counts. The user accepted this too (December 12, 2026). Ship routes are planned on the counts the seat knows, while the reference plans on the true ones.
 - **What a combat report leaves out.** A report names all of a seat's own losses and the side that caused them, but never a hidden attacker's unit or hex. A seat is also not told of an enemy unit that it destroyed out of its sight, for example with return fire, unless its own missile did it. The full rules are in [multiplayer-v1.md](multiplayer-v1.md), Fog of War and Views.
+- **Step losses.** The port has a match option, step losses, under which a unit takes more than one hit to destroy and costs more (§2, §4.9). The reference has no such rule.
 - **Default starting settings.** A hosted match has the four bonuses at the reference's Default level and starts in January unless the new-game screen or the lobby names others, while the reference opens its new-game screen on a random month and lets the player choose. The other fixed settings are in [multiplayer-v1.md](multiplayer-v1.md), Plans and Ready.
 - **Unit names in refusals.** A refusal names a hired or transferred unit by the number in its ID, while the reference uses the unit's display number when the two differ (`UnitLabels`). Only the text differs.
 - **Build queues.** A seat sets the whole queue of a hex in one edit, where the reference has separate add, remove and count edits. Entries that cannot be built there are skipped and reported, and the rest apply.
@@ -200,6 +201,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 The rules of §12 are the reference's. These are the places where the port differs on purpose, and none of them changes a result that the recorded battles compare:
 
+- **Damaged units (step losses).** With step losses on, a damaged parent brings fewer sub-units (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
 - **No clock in the battle id.** The id is `tb-{hex}-{turn}-{n}`. The reference adds a time stamp.
 - **One battle from planning per human per turn.** A human who has fought a battle cannot start another from planning in the same turn, and a battle from the list counts for the turn that it opens in. The reference lets a human start one again after an exit. The list is not limited by this: a human picks at most one hex each time, and a hex that the human left during planning can be offered again when that turn resolves, as in the reference.
 - **A beat refused as it resolves.** The host refuses a beat as it plays it only for a reason that no dice decide, such as a boarding that is wrong before the beat or a bad row of a human party of a two-party battle. A refused beat changes nothing and draws no die. The host takes the refused party's orders back and sends that human the refusal text, which the client shows as a toast. A refusal at commit is answered with its reason.
@@ -274,6 +276,18 @@ Attack and defense are hit numbers on a d20: 3 hits 15% of the time, 7 hits 35%,
 
   Examples: a hex with 5 urban hexes produces one infantry (cost 20) every 4 turns. A hex with 10 urban hexes and a seaport queues a naval unit (cost 100): it spawns on turn 10 when accumulated production first reaches 100. A seaport hex with only land around it (no water or coast in the hex or its neighbors) cannot build naval units or raise naval mercenaries. A naval item already queued there is still built, and Keep building does not refill naval there (`hasSeaAccess` in `src/shared/seaAccess.ts`).
 
+  With the **step losses** option on (`MatchSettings.StepLosses`, a rule of the port that the reference does not have), a unit costs more. Its build cost is the cost in the map's rules times a percent, rounded half up with integer math, `(cost * percent + 50) / 100`. `StrengthPrices` in `AgentWars.Core/Strength/` is the one source of the percents, and `BuildRules.UnitCost` applies them.
+
+  | Unit Type | Percent | Global Map, Off to On |
+  |-----------|---------|-----------------------|
+  | Infantry | 150 | 20 to 30 |
+  | Armor | 200 | 40 to 80 |
+  | Naval | 150 | 100 to 150 |
+  | Air | 150 | 60 to 90 |
+  | Missile | 100 | 200 (unchanged) |
+
+  A fortification item and a credits item keep costing the map's unadjusted infantry cost, and the credits one credits item adds do not change. Urban minimums, the advanced threshold and unit caps do not change either. With the option off, every price is the one in the roster.
+
   The costs and urban minimums in the roster are the global map. `unitCostFor` and `buildMinimumUrbanCells` in `src/shared/gameRules.ts` read the active map. Infantry's urban minimum stays 1. On a regional map the costs, minimums, and strike size come from that map's manifest, and [region-vs-region.md](region-vs-region.md) (Costs and Limits) lists them.
 
   A fortification is a queue item, not a unit (`FORTIFICATION_QUEUE_ITEM`, `'fortification'`, in `src/shared/fortificationRules.ts`). It is not in `ALL_BUILD_UNIT_TYPES` and has no deployment cap. One item fortifies one intact city cell (`is_urban = 1` and `is_rubble = 0` and not already fortified). An airport-only or seaport-only cell cannot be fortified.
@@ -300,11 +314,11 @@ Each seat has one treasury (`res_s_treasury`), starting at 0. It is never negati
 
 Credits hire mercenaries. A mercenary is a seat-owned unit with `is_mercenary` set. Neutral is never a mercenary, and a missile is never one. Anyone who can see the unit can see the flag. The token draws `CREDITS_SYMBOL` (`MERCENARY_BADGE_TEXT`) at the token center. Birth-hex control does not change because a mercenary was raised there.
 
-Fees and upkeep come from `mercenaryReferenceCost` on `GLOBAL_GAME_MAP`, then `mercenaryUpkeepFor`: `ceil(reference × mercenaryTechMultiplier ÷ MERCENARY_UPKEEP_DIVISOR)`. The divisor is 4. The multiplier is `MERCENARY_ADVANCED_TECH_MULTIPLIER` (2) only when the tech bonus is on and the birth hex is advanced; otherwise it is 1. The same numbers apply on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30) credits per turn. A raise fee is one turn of that upkeep. A rehire fee is `MERCENARY_REHIRE_FEE_MULTIPLIER` (2) times upkeep. The fee is that unit's upkeep for the turn it is hired, so it pays no second upkeep the same turn.
+Fees and upkeep come from `mercenaryReferenceCost` on `GLOBAL_GAME_MAP`, then `mercenaryUpkeepFor`: `ceil(reference × mercenaryTechMultiplier ÷ MERCENARY_UPKEEP_DIVISOR)`. The divisor is 4. The multiplier is `MERCENARY_ADVANCED_TECH_MULTIPLIER` (2) only when the tech bonus is on and the birth hex is advanced; otherwise it is 1. The same numbers apply on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30) credits per turn. With step losses on, upkeep keeps the same formula and reads the adjusted global cost (§2), so it is infantry 8 (Advanced 15), armor 20 (40), naval 38 (75) and air 23 (45). The advanced cost is doubled before the quarter is rounded up. A raise fee is one turn of that upkeep. A rehire fee is `MERCENARY_REHIRE_FEE_MULTIPLIER` (2) times upkeep. The fee is that unit's upkeep for the turn it is hired, so it pays no second upkeep the same turn.
 
 A raise or a rehire is placed during planning and reserves its fee from the treasury. Removing the order refunds that fee. An order the end of the turn cannot fill refunds the reserved amount for the count that did not fill. An order stored with no reserved credits is still charged only for what fills. The human cannot place one during a tactical battle.
 
-A raise is allowed on an explored hex that is not another active seat's home, that holds no unit of another owner (Neutral included), and that is not fortified by anyone else. Capacity is production points, twice the hex's city cells (`MERCENARY_RAISE_CAPACITY_MULTIPLIER`), measured against the active map's `unitCostFor`. A raise whose production cost is above the capacity still left, or whose fee is above the balance, is refused (`hireShortageLabel`) and the treasury is unchanged.
+A raise is allowed on an explored hex that is not another active seat's home, that holds no unit of another owner (Neutral included), and that is not fortified by anyone else. Capacity is production points, twice the hex's city cells (`MERCENARY_RAISE_CAPACITY_MULTIPLIER`), measured against the active map's `unitCostFor`. With step losses on, capacity is three times the city cells, so that a hex can raise as many of the dearer units (`StrengthPrices.RaiseCapacityMultiplier`). A raise whose production cost is above the capacity still left, or whose fee is above the balance, is refused (`hireShortageLabel`) and the treasury is unchanged.
 
 A rehire names a Neutral unit the seat can see that is hireable, not embarked, not loaded, and not standing in a hex another owner has fortified. The seat judges occupancy on what it sees when it places the order, and the engine judges the true board when the turn ends.
 
@@ -333,6 +347,17 @@ Hires then fill in one shuffle seeded from the match seed and the turn, with no 
   Those lines stay the same after the unit moves. With the country and terrain bonuses off, the origin has no effect on dice and AI prompts do not mention an origin bonus.
 
 - **Strategic movement** is a flat hex budget (`getMovementBudget`): infantry 1, armor 2, naval 2, air 0. Entering a hex does not cost extra movement. Armor that enters a rugged, arctic, or city hex ends its move there; armor already on that hex may leave. A longer route continues on the next turn, and the turn count includes that halt. With the weather bonus on, armor and naval can be shorter (§4.9). That shorter budget does not stack with the armor stop. Naval movement is restricted to water and coastal hexes (`NAVAL_MOVEMENT_PROMPT_RULE`).
+
+### 2.2 Repair in a city
+
+This is a rule of the port for the step losses option; the reference has none. At the end of a turn, after control changes and before production, each damaged unit may regain **one** step (`UnitRepair` in `AgentWars.Core/Strength/`) when all of these hold:
+
+- It is not carried by another unit.
+- Its hex is controlled by its owner, is not a neutral border hex, has at least one intact city cell, and holds no unit of another owner.
+- A naval unit's hex has a seaport, and an air unit's hex has an airport.
+- The hex can pay.
+
+The price of a step is the unit's build cost in this match on this map (§2) divided by its hits, halves rounded up (`StrengthPrices.RepairPrice`): infantry 15, armor 27, naval 50 and air 45 on the global map. A hex pays from this turn's production points, its stored points plus its intact city cells, and what it spends is taken off what its build queue can spend that turn. In a hex, the unit with the most steps lost is repaired first, then by unit ID as ordinal text, until the next price does not fit. A hex with nothing queued keeps its stored points when the turn's income covers the price. Neutral never repairs.
 
 ---
 
@@ -399,12 +424,12 @@ The missile is deleted when it launches. It is not added to the removed-unit lis
 
 Using the **current** (pre-movement) positions:
 - Build air strikes: for each air unit with a strike order, identify the target hex and target type (units, urban hex, airport, or seaport).
-- Resolve all air strikes. Apply casualties to targets. Evaluate counter-fire against each striking air unit. Remove eliminated units and destroyed infrastructure. Process strikes in deterministic order (by striking air unit's base hex H3 index ascending).
+- Resolve all air strikes. Apply hits to targets (§4.9). Evaluate counter-fire against each striking air unit. Remove eliminated units and destroyed infrastructure. Process strikes in deterministic order (by striking air unit's base hex H3 index ascending).
 - Air units destroyed during this phase do not execute their own strike if they haven't been processed yet.
 
 **One action per turn:** An air unit may strike, drop, or ferry, and only one of those. An explicit strike drops the ferry and the drop. An explicit drop drops the ferry. A generated strike does not replace an explicit ferry or drop.
 
-**Air drop:** `resolveAirDropPhase` runs after air-strike transport losses and before the ranged-fire list is built. The air unit stays on its airport. Every embarked infantry unit lands on a land hex within strike range, including a hex another side occupies. There is no attack roll against the defenders. Units on that hex may shoot the air unit down the way they counter an air strike. The reference gave that shot a raw number, so it always hit; the port rolls a normal die for each defender that can shoot, until one hits (Reference Bugs Fixed in the Port, item 3). If one hits, all of that infantry is lost and never lands. Anti-air dice join `airStrikeDiceRolls` with `kind: 'antiAir'`. Strategic infantry does not shoot (`getRange` is 0). Armor does. In a battle, a drop covers the footprint, a cell fortified by the other side is illegal, and a drop onto an enemy cell is fought in that beat's melee if both remain. Tactical infantry can shoot a drop down.
+**Air drop:** `resolveAirDropPhase` runs after air-strike transport losses and before the ranged-fire list is built. The air unit stays on its airport. Every embarked infantry unit lands on a land hex within strike range, including a hex another side occupies. There is no attack roll against the defenders. Units on that hex may shoot the air unit down the way they counter an air strike. The reference gave that shot a raw number, so it always hit; the port rolls a normal die for each defender that can shoot, until one hits (Reference Bugs Fixed in the Port, item 3). If one hits, all of that infantry is lost and never lands. With step losses on (§4.9), each defender rolls and each hit costs the air unit one step; an air unit that survives lands its infantry whole, and only a destroyed one loses it. Anti-air dice join `airStrikeDiceRolls` with `kind: 'antiAir'`. Strategic infantry does not shoot (`getRange` is 0). Armor does. In a battle, a drop covers the footprint, a cell fortified by the other side is illegal, and a drop onto an enemy cell is fought in that beat's melee if both remain. Tactical infantry can shoot a drop down.
 
 An AI seat's air operation supplies the ferry and the drop for that air unit. Ready adds one of those orders and replaces any other strike, ferry, or drop already stored for the same unit. The air unit holds fire for the rest of the operation.
 
@@ -412,7 +437,7 @@ An AI seat's air operation supplies the ferry and the drop for that air unit. Re
 
 Using the **current** positions, after air strike casualties:
 - Build ranged attacks: for each unit with range ≥ 1 (armor, naval — **not** air). Each (attacker hex, defender hex) is a ranged attack.
-- Resolve all ranged engagements. Apply casualties. No melee yet.
+- Resolve all ranged engagements. Apply hits (§4.9). No melee yet.
 - An explored enemy fortified hex that holds no units is also a legal ranged target (`validateRangedAttack`). There is no return fire. DEFEND standing orders and the tempo sweep still look only at enemy units, so they do not fire at that empty hex on their own.
 
 **DEFEND standing orders (strategic):** Each turn, a unit holding a DEFEND order automatically issues one ranged attack (armor/naval) or one air strike against enemy units (air only, `targetType: units`) at the closest enemy within weapon range, measured from the unit's **current** hex — including while still marching toward its defend post. Infantry has no strategic ranged attack and does not auto-fire. Explicit human pending orders override standing-generated attack rows for the same unit id. A DEFEND unit never chooses a unit of a side in its owner's `holdAutomaticFireAgainst` list (`readHoldAutomaticFireAgainstSeatIds`, `appendNearestLegalEngagement` in `src/main/tools/nearestLegalEngagement.ts`), and `engageEnRoute` fire on a march skips those sides too.
@@ -464,12 +489,14 @@ Using the **post-movement** positions:
 - Build melee combats: each hex that has units from two or more sides is one melee engagement. An air unit on that hex takes part. Infantry embarked on an air unit does not. Ship cargo on open water does not. Ship cargo on a coast does.
 - If a contested hex is eligible, the engine may **pause** here for a melee-intercept dialog (Fight tactical battle / Ignore and resolve strategically). See §12.1.
 - Resolve remaining same-hex combats in a deterministic order.
-- Two sides in one hex: the side with the lower participant id rolls attack values and the other rolls defense values. Three or more sides: every unit rolls once, the first side in the shuffled order rolling attack values and the others rolling defense values. Each side then assigns its hits one at a time. A hit picks an enemy side at random, weighted by how many of that side's units are not yet casualties, and removes that side's next casualty. Hits left after every enemy unit is gone are lost. One side left holds the hex, unless any fortification remains: `resolveStrategicControlAfterCombatAndMovement` does not change the controller while `fortifiedCount` is above 0, including when movement enters an empty fortified hex. Knockout still sets the hex to Neutral (`NEUTRAL_OWNER_ID`). Otherwise the hex stays contested.
+- Two sides in one hex: the side with the lower participant id rolls attack values and the other rolls defense values. Three or more sides: every unit rolls once, the first side in the shuffled order rolling attack values and the others rolling defense values. Each side then assigns its hits one at a time. A hit picks an enemy side at random, weighted by how many of that side's units are not yet casualties, and goes to that side's next unit (§4.9), which it removes unless step losses are on and the unit has a hit to spare. Hits left after every enemy unit is gone are lost. One side left holds the hex, unless any fortification remains: `resolveStrategicControlAfterCombatAndMovement` does not change the controller while `fortifiedCount` is above 0, including when movement enters an empty fortified hex. Knockout still sets the hex to Neutral (`NEUTRAL_OWNER_ID`). Otherwise the hex stays contested.
 - **Siege.** After that melee, a hex that had no melee this turn, still has a fortification, and holds units of exactly one player who is not the controller is a siege (`runSiegeRolls`). Each unit that rolls in combat rolls its attack once. Each hit strips one fortification, and the rolls stop when none remain. Two or more non-controller players do not siege, even when the melee that just ended leaves only one of them. A siege hex is listed with the melee hexes, so its dice play back with melee.
 
 ### 4.7 Resolution ordering and determinism
 
 This order ensures: cargo is aboard before shooting; missile launches resolve first, then air strikes; ranged attacks resolve when targets are still where the player aimed; movement is applied only after ranged resolution; ferry validation uses post-movement ground truth. Casualties are applied immediately after each engagement.
+
+With step losses on, the end of the turn adds weather attrition (§4.9) and then repair after control changes and the check of air bases, and before production (§2.2).
 
 Within each phase, process engagements in a **deterministic order** (attacker/defender hex H3 index ascending). With a single game seed, replay is deterministic. The head-on contact roll (§4.3) has its own seed and draws nothing from the combat RNG, so it never changes a combat die.
 
@@ -487,7 +514,9 @@ No "continue or retreat." If both sides remain in the same hex after melee, they
 - **Hit:** For **attack** (including return fire), hit if `roll ≤ min(17, max(2, attack − weather penalty − target cover) + origin bonus + tech attack bonus)`. For **defense** (melee only), hit if `roll ≤ min(17, defense + origin bonus + tech defense bonus)`. The weather penalty, cover, origin bonus, and tech bonus are each 0 unless the rules below apply (`attackHitThreshold` and `defenseHitThreshold` in `src/main/combatHitThresholds.ts`).
 - **Floor and cap:** The floor of 2 applies after penalties and cover and before the origin and tech bonuses, so a shot keeps at least a 10% chance and a qualifying unit gets its full bonuses. The cap of 17 means a roll of 18, 19, or 20 always misses.
 - **Return fire (ranged phase):** A defending unit returns fire only if at least one attacker hex is a legal reverse shot under planning rules. **Strategic ground** (infantry/armor/naval): strategic ranged range + H3 grid distance. Infantry strategic range is 0, so infantry never returns fire on the strategic map. **Tactical ground:** tactical ranged baselines with terrain caps and mountain LOS (same as direct-fire validation), including infantry. **Air** in the ranged phase: strike-planning rules — intact airport at base, and on the strategic map within air strike range of the attacker hex; in a tactical battle, airport only (engagement hexes are already in footprint). In a battle the airport is read from the enclosing hex's airport count at the moment of the shot, not from the air unit's own cell, so an air unit on a rubbled cell still returns fire while any airport of the hex stands. Air-strike phase counter-fire (§8) is separate and still has **no** range-to-base check.
-- **Fortification soak:** Before a casualty is chosen, a hit that would destroy one of the hex controller's units strips one fortified cell instead (`absorbHit` in `src/main/gameActions/fortificationCombatLedger.ts`). That applies to ranged fire, return fire, melee, and an air strike against units. Units that do not belong to the controller are never soaked, and neither is anti-air or infrastructure counter-fire. The combat RNG draws an extra value only when a fortification is actually stripped. When none remain, the hit removes a unit as below.
+- **Fortification soak:** Before a casualty is chosen, a hit that would destroy one of the hex controller's units (with step losses on, any hit on one, §4.9) strips one fortified cell instead (`absorbHit` in `src/main/gameActions/fortificationCombatLedger.ts`). That applies to ranged fire, return fire, melee, and an air strike against units. Units that do not belong to the controller are never soaked, and neither is anti-air or infrastructure counter-fire. The combat RNG draws an extra value only when a fortification is actually stripped. When none remain, the hit goes to a unit as below.
+- **Hits and steps (step losses on):** With the option off, one hit destroys a unit. With the step losses option on (`MatchSettings.StepLosses`, a rule of the port that the reference does not have), infantry and air take two hits, armor and naval three, and a missile one (`UnitStrength` in `AgentWars.Core/Strength/`). A unit stores the steps it has lost, and a hit raises them by one. A unit with no hits left is destroyed as below. A damaged unit moves, sees, carries and fights as a whole one: its attack, defense and cargo slots do not change, and its cargo is unharmed until the carrier is destroyed. A new, raised or Neutral unit starts whole, and a unit keeps its damage when it changes owner.
+- **Who takes a hit:** The casualty order picks the type: lowest printed defense first, then infantry, armor, naval and air, with missiles last. Among the units of that type, the hit goes to the one with the most hits left, and ties keep the order of the stack (`CombatHits`). This applies to ranged fire, return fire, melee and an air strike's hit on units. A fortification soaks a hit before any unit does, damaged or whole.
 - **Casualty assignment:** When a side receives N hits, remove N of its units using **lowest defense first**. Ties: **infantry → armor → naval → air**. In a hex with three or more sides, those hits are spread across the other sides by the weighted draw in §4.6, and the same order chooses the unit inside the side that was drawn. A soaked hit does not advance that casualty.
 
 #### Origin bonus and terrain bonus (optional)
@@ -541,6 +570,25 @@ Penalties apply only to units that lack the tag. They never raise a printed stat
 - **Unchanged:** defense, melee dice, casualty order, and tactical ferry. A strategic ferry into snow is 2 hexes instead of 4 when the unit lacks the snow tag, at either level.
 
 `estimate_combat` uses the same attack thresholds. The turn line names the date whether or not this bonus is on. With the bonus on, the combat paragraph states the penalties for the chosen level.
+
+#### Weather attrition (step losses)
+
+This is a rule of the port; the reference has none. At the end of a turn, after control changes and before repair, when step losses are on and the weather bonus is Default or High, the weather of the turn being resolved can cost a unit a step (`AttritionRules` and `WeatherAttrition` in `AgentWars.Core/Strength/`). A unit rolls one d20 when all of these hold:
+
+- It is infantry or armor, and its owner is a seat. Neutral never rolls.
+- It is not carried by another unit.
+- It has more than one hit left, so weather never destroys a unit.
+- The weather in its hex is rain, snow or heat, and it has no birth tag for that weather.
+- It is not sheltered. A unit is sheltered when its owner controls the hex and the hex has at least as many intact city cells as the map's naval build minimum (`MapRules.NavalMinUrbanCells`, 10 on the global map).
+
+It loses one step when the face is at or below the threshold:
+
+| Weather Bonus | Global Map (a Turn Is a Month) | Regional Map (a Turn Is a Week) |
+| --- | --- | --- |
+| Default | 10 | 2 |
+| High | 20 | 5 |
+
+Units roll in order of unit ID as ordinal text, from a random sequence of their own that is opened only when a unit is exposed, so attrition never moves a combat die. A host can change the weather bonus during a match, and attrition reads the level in force when the turn resolves.
 
 #### Tech bonus (optional)
 
@@ -611,7 +659,7 @@ Single-roll hit chances, useful for checking tests and play.
 
 ### 4.10 Elimination
 
-When a unit is chosen as a casualty (one hit = one unit removed), it is removed from the map. No capture, no retreat step. If a naval unit or an air unit carrying cargo is destroyed, the embarked units are destroyed with it (see §9.4). The controller's units are not chosen while a fortification remains to soak the hit (§4.9). Control of the hex waits for the same condition (§4.6).
+When a unit is chosen as a casualty and the hit destroys it (every hit does, unless step losses are on, §4.9), it is removed from the map. No capture, no retreat step. If a naval unit or an air unit carrying cargo is destroyed, the embarked units are destroyed with it (see §9.4). The controller's units are not chosen while a fortification remains to soak the hit (§4.9). Control of the hex waits for the same condition (§4.6).
 
 ---
 
@@ -639,7 +687,7 @@ Before positions are read, `prepareNeutralTransportsForTurn` (the port's `Neutra
       target's air cover). If hit, assign casualty to target hex using
       casualty priority. Defending units with range ≥ 1 in the target hex
       return fire (roll ≤ attack value, no cover); no range-to-base check.
-      Any hit destroys the air unit.
+      Any hit destroys the air unit, unless step losses are on (§4.9).
    d. For infrastructure targets: see §8.3.
    e. Apply all casualties and infrastructure destruction immediately.
 6. Ranged phase (pre-move positions, post-air-strike casualties):
@@ -674,6 +722,8 @@ Before positions are read, `prepareNeutralTransportsForTurn` (the port's `Neutra
 11. Post-melee air unit check: if an airport hex is no longer owned by the
     air unit's player, the based air unit is destroyed, and infantry
     aboard it is destroyed with it.
+11a. Step losses on: control is resolved first, then weather attrition
+    (§4.9) and repair in cities (§2.2), before production.
 12. Production, then mercenary payroll and hires (§2.1), then the game-over
     check and knockouts, then clear pending orders, advance the turn, refresh
     fog, and set phase back to planning (strategic only). Production spends a
@@ -750,8 +800,8 @@ Tactical ranged baselines are larger; see §12.5.
 An air unit with a strike order targeting an enemy-occupied hex resolves as follows:
 
 1. The air unit rolls d20. Hit if roll ≤ 10 (attack value), less the target's air cover (§4.9): 9 against forest, urban, or rubble.
-2. If hit, assign one casualty to the target hex using the standard casualty priority. A fortification of the controller soaks that hit first (§4.9). The air unit's roll still happens. Anti-air does not soak.
-3. **Counter-fire:** Every defending unit in the target hex with **strategic** range ≥ 1 rolls d20; hit if roll ≤ that unit's attack value. Cover never lowers counter-fire. If any counter-fire roll hits, the air unit is destroyed. There is no range-to-base check.
+2. If hit, assign one hit to the target hex by the standard casualty priority (§4.9). A fortification of the controller soaks that hit first (§4.9). The air unit's roll still happens. Anti-air does not soak.
+3. **Counter-fire:** Every defending unit in the target hex with **strategic** range ≥ 1 rolls d20; hit if roll ≤ that unit's attack value. Cover never lowers counter-fire. If any counter-fire roll hits, the air unit is destroyed, and the rolls stop at the first hit. With step losses on (§4.9), every defender rolls, each hit costs the air unit one step, and the rolls stop only when a hit destroys it. There is no range-to-base check.
    - Armor (range 1, attack 10): returns fire, hitting on 1–10 (50%).
    - Naval (range 2, attack 7): returns fire, hitting on 1–7 (35%).
    - Infantry (range 0): cannot return fire against air on the strategic map.
@@ -794,6 +844,8 @@ Destroyed urban hexes, airports, and seaports do not rebuild. This applies globa
 | Urban hex | 10 (50%), destroys 9 tactical cells on the global map, or the regional manifest value | Ground defenses (fixed roll, unaffected by hex occupation) | ≤ 3 (15%) |
 | Airport | 10 (50%) | AA defenses (fixed roll, unaffected by hex occupation) | ≤ 7 (35%) |
 | Seaport | 10 (50%) | Seaport defenses (fixed roll, unaffected by hex occupation) | ≤ 3 (15%) |
+
+With step losses on, a successful counter-fire roll of either kind costs the air unit one step, and destroys it only when it has no hit left (§4.9). Where §8.3 says the air unit is destroyed on a counter-fire roll, this applies.
 
 The values in §8 are the printed values. With an origin bonus on (§4.9), a qualifying air unit's strike roll and a qualifying defender's counter-fire roll each add the bonus amount (2 at Default, 4 at High). An Advanced unit also adds its tech bonus (§4.9). Infrastructure counter-fire never changes.
 
@@ -872,7 +924,6 @@ A destroyed carrier takes the land units assigned to it (`Cargo` and `CombatLoss
 
 - **Multi-round melee:** Multiple rounds of melee in the same hex until one side is eliminated or a cap is reached.
 - **Strategic terrain modifiers beyond cover:** Armor stop and strategic cover are live on both maps (§3). Tactical terrain modifiers are live (§12).
-- **Unit hit points:** Instead of one hit = one unit lost.
 - **Infrastructure rebuilding:** If permanent destruction proves too punishing.
 - **Turn replay.** Save and load are shipped. See [save-files.md](https://github.com/michael-kitchin/agent-wars/blob/v3.10.3/doc/save-files.md).
 - **AI-initiated tactical bail-out as a distinct order.** An AI-only battle uses the `exitBattle` flag in §12.8. A human battle has no model bail-out. The header control remains the player's.
@@ -935,6 +986,17 @@ Strategic units entering the tactical battle are decomposed into sub-units on th
 | Air | 3 | 0 (does not march) | entire footprint (cap 99) |
 | Naval | 4 | 3 | 10 |
 | Missile | 1 | 0 (does not march or fire) | — |
+
+**With step losses on (a rule of the port),** a damaged parent brings fewer sub-units (`BattleStrength` in `AgentWars.Core/Strength/`). The count goes by the hits it has left, and the counts of an AI-only offer use the same table:
+
+| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
+| --- | --- | --- | --- |
+| Infantry | — | 8 | 4 |
+| Armor and naval | 4 | 3 | 2 |
+| Air | — | 3 | 2 |
+| Missile | — | — | 1 |
+
+A sub-unit still falls to one hit.
 
 Sub-units inherit their parent's unit type for combat resolution. Each sub-unit fights as one unit in the A&A-style dice system (same attack/defense values as the strategic parent). A missile sub-unit is one unit, placed on its birth cell when that cell is in the battle core and passable (urban or rubble, otherwise a generic passable cell). It does not move or fire, and a consult whose only remaining sub-units are missiles is not called. Standing orders do **not** move sub-units during a beat; they can still generate DEFEND fire. A missile's order stays `hold_fire`.
 
@@ -1041,7 +1103,15 @@ A tactical battle ends in one of these ways:
 
 After a **human voluntary exit**, and after an AI-only leave that still has a sub-unit on both the lead seat and the other seat, each strategic parent is destroyed when `survivors * 2 < baseline`, where baseline is the count placed at battle start (or the theoretical multiplication count on legacy snapshots). **Exact half survives.** Fewer than half is destroyed. The two-party pass is `endTacticalBattleSessionForTwoPartyVoluntaryExit`. It covers the header control, the quiet ending, the commander-exit ending, and the beat-limit ending. It skips when either party already has no sub-unit.
 
-Strategic units remain binary — alive or dead. There are no partial-strength units.
+With step losses off, strategic units remain binary, alive or dead, as in the reference.
+
+**With step losses on (a rule of the port),** the less-than-half pass does not run. Every way a battle ends, including elimination and mutual loss, instead sets the steps of each parent that has a sub-unit left:
+
+- A parent with no sub-unit left was destroyed during the beats, as before.
+- A parent that lost none keeps its hits left.
+- Otherwise let the sub-units not lost be the count for the hits it entered with, less the placed sub-units it lost. A sub-unit that found no room was never lost. The parent's hits left are the most, no more than it entered with, for which the table's count one level lower is smaller than the sub-units not lost.
+
+So an armor unit that entered at full strength keeps 3 hits with all 4 sub-units, has 2 with 3, and has 1 with 2 or 1. A battle wears a unit down and never removes it while a sub-unit survives.
 
 On annihilation, the empty side's parents are already gone with their last sub-units; the surviving side's parents remain.
 

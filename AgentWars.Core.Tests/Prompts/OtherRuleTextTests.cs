@@ -1,6 +1,7 @@
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Prompts;
+using AgentWars.Core.Tests.Support;
 
 namespace AgentWars.Core.Tests.Prompts;
 
@@ -20,7 +21,7 @@ public sealed class OtherRuleTextTests
     /// <para>Expected outcome: Gates with every optional clause off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static RuleTextGates Gates() => new(MapCatalog.Global.Rules, MatchBonuses.Off);
+    private static RuleTextGates Gates() => new(MapCatalog.Global.Rules, MatchBonuses.Off) { Settings = PlainSettings.Off, MapId = MapCatalog.GlobalId };
 
     /// <summary>Checks the air rule.</summary>
     /// <remarks>
@@ -68,7 +69,7 @@ public sealed class OtherRuleTextTests
     public void TheMercenaryAndCreditsTextsKeepTheirWording()
     {
         Assert.Contains("costs 20 production points and adds 20 credits", MercenaryRuleText.CreditsProductionPart(Gates()), StringComparison.Ordinal);
-        string rule = MercenaryRuleText.Full();
+        string rule = MercenaryRuleText.Full(PlainSettings.Off);
         Assert.Contains("infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30)", rule, StringComparison.Ordinal);
         string[] parts = rule.Split("\n\n");
         Assert.Equal(5, parts.Length);

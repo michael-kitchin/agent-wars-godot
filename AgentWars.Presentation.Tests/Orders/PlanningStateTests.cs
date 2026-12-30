@@ -151,6 +151,27 @@ public sealed class PlanningStateTests
         Assert.Equal(truth.Seats.Select(seat => seat.Id), rebuilt.Seats.Select(seat => seat.Id));
     }
 
+    /// <summary>A damaged own unit and a damaged enemy unit that the seat sees keep their steps lost in the view and the rebuilt state.</summary>
+    [Fact]
+    public void DamageReachesTheViewAndTheRebuiltState()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchState truth = OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai);
+        MatchUnit own = truth.Units.First(unit => unit.Owner == Owner.Of(new SeatId(1)));
+        MatchUnit enemy = truth.Units.First(unit => unit.Owner == Owner.Of(new SeatId(2)));
+        truth = truth with
+        {
+            Settings = truth.Settings with { StepLosses = true },
+            Units = truth.Units.Replace(own, own with { StepsLost = 1 }).Replace(enemy, enemy with { StepsLost = 1 }),
+        };
+
+        MatchView view = OpeningMatch.ViewOf(map, truth, 1);
+        MatchState rebuilt = PlanningState.From(map, view);
+
+        Assert.Equal((1, 1), (view.Own.Units.Single(unit => unit.Id == own.Id).StepsLost, view.OtherUnits.Single(unit => unit.Id == enemy.Id).StepsLost));
+        Assert.Equal((1, 1), (rebuilt.Units.Single(unit => unit.Id == own.Id).StepsLost, rebuilt.Units.Single(unit => unit.Id == enemy.Id).StepsLost));
+    }
+
     /// <summary>Plays one turn of scripted commanders.</summary>
     /// <remarks>
     /// <para>Purpose: Moves a match on, so the comparison runs on later states.</para>

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
@@ -59,7 +60,7 @@ public sealed class UnitBonusTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    public TipText? For(UnitId unit) => FactsFor(unit) is { } facts ? BonusesTip.Describe(facts.Birth, _view.Settings.Bonuses, facts.Identity) : null;
+    public TipText? For(UnitId unit) => FactsFor(unit) is { } facts ? BonusesTip.Describe(facts.Birth, _view.Settings.Bonuses, facts.Identity with { Strength = StrengthOf(unit) }) : null;
 
     /// <summary>The bonus icons of a unit, empty when the seat has no birth record of it (<see cref="BonusesTip.Icons"/>).</summary>
     /// <param name="unit">The unit.</param>
@@ -89,10 +90,31 @@ public sealed class UnitBonusTips
         bool advanced = TechRules.IsAdvanced(_map, own.BirthCell);
         var birth = new BirthFacts(own.BirthPlace, own.OriginCode, own.BirthTerrain, WeatherRules.TagsFor(_map, own.BirthCell), bonuses.Tech == BonusLevel.Off ? null : advanced);
         string? mercenary = own.IsMercenary && MercenaryPrices.IsHireable(unit.Type)
-            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
+            ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(_view.Settings, unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
         return (new UnitIdentity(UnitLabels.Of(unit), formed, mercenary), birth);
+    }
+
+    /// <summary>The strength line of a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The viewer's own damaged unit also names what a repair costs on this map.</para>
+    /// <para>When to use: By <see cref="For"/>.</para>
+    /// <para>Expected outcome: Null with step losses off and for a unit the view does not hold.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    private string? StrengthOf(UnitId unit)
+    {
+        if (_own.TryGetValue(unit, out OwnUnit? own))
+        {
+            string? strength = StrengthText.Of(_view.Settings, unit.Type, own.StepsLost);
+            return strength is null || own.StepsLost == 0
+                ? strength
+                : string.Create(CultureInfo.InvariantCulture, $"{strength} (repair {StrengthPrices.RepairPrice(_map.Profile.Rules, _view.Settings, unit.Type)} points)");
+        }
+
+        return _view.OtherUnits.FirstOrDefault(other => other.Id == unit) is { } seen ? StrengthText.Of(_view.Settings, unit.Type, seen.StepsLost) : null;
     }
 
     /// <summary>Describes a unit from the host's birth record.</summary>
@@ -126,7 +148,7 @@ public sealed class UnitBonusTips
     {
         if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _own.ContainsKey(record.Unit))
         {
-            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(record.Unit.Type, tech && record.Advanced)}/turn");
+            return string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(_view.Settings, record.Unit.Type, tech && record.Advanced)}/turn");
         }
 
         if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _view.OtherUnits.FirstOrDefault(other => other.Id == record.Unit) is { } seen && seen.Owner != Owner.Neutral)

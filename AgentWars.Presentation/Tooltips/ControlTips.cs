@@ -9,6 +9,15 @@ namespace AgentWars.Presentation.Tooltips;
 /// </remarks>
 public static class ControlTips
 {
+    /// <summary>The tip of the attrition mark in the stack callout.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the mark means.</para>
+    /// <para>When to use: On the mark.</para>
+    /// <para>Expected outcome: The sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string AttritionMarkTip = "May lose a step to the weather if it ends the turn here.";
+
     /// <summary>Gives the sentence of a control.</summary>
     /// <remarks>
     /// <para>Purpose: One sentence for each kind.</para>

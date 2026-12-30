@@ -201,7 +201,8 @@ public sealed class HostLobbyColumnsTests
     [Fact]
     public void TheSetupRowsUseTheWordsOfTheSoloScreen()
     {
-        LobbyOptions setup = LobbyOptions.Default with { StartMonth = 9, Rule = VictoryRule.MostCityHexesAtTurnLimit, TurnLimit = 30, FogOfWar = false };
+        // This covers the rows without step losses, which add a row of their own.
+        LobbyOptions setup = LobbyOptions.Default with { StartMonth = 9, Rule = VictoryRule.MostCityHexesAtTurnLimit, TurnLimit = 30, FogOfWar = false, StepLosses = false };
 
         Assert.Equal(["Default", "September"], HostLobbySetup.Forces(setup).Select(row => row.Value));
         Assert.Equal(["Most city hexes at turn limit, 30 turns", "Off", "Default, all kinds"], HostLobbySetup.Game(setup).Select(row => row.Value));

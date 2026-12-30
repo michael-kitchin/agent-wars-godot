@@ -250,14 +250,14 @@ public sealed class BuildTabModel
             ? production.KeepBuilding is { } kept ? [BuildPopupTexts.ItemLabel(kept)] : []
             : [.. queue.Select(entry => entry.Count > 1 ? string.Create(CultureInfo.InvariantCulture, $"{BuildPopupTexts.ItemLabel(entry.Item)} ×{entry.Count}") : BuildPopupTexts.ItemLabel(entry.Item))];
         double progress = 0;
-        if (next is { } item && BuildRules.ItemCost(rules, item) is > 0 and int cost)
+        if (next is { } item && BuildRules.ItemCost(rules, context.State.Settings, item) is > 0 and int cost)
         {
             progress = Math.Clamp((double)production.StoredPoints / cost, 0, 1);
         }
 
         (BuildRowKind kind, string status) = popup.PausedNote is { } note
             ? (BuildRowKind.Paused, note)
-            : next is { } upcoming ? (BuildRowKind.Building, NextIn(rules, upcoming, production.StoredPoints, capacity)) : (BuildRowKind.Idle, "Nothing queued");
+            : next is { } upcoming ? (BuildRowKind.Building, NextIn(rules, context.State.Settings, upcoming, production.StoredPoints, capacity)) : (BuildRowKind.Idle, "Nothing queued");
         return new BuildTabRow { Cell = cell, Code = code, Name = name, ProductionText = popup.ProductionText, Chips = chips, KeepBuilding = popup.KeepBuilding, KeepEnabled = popup.KeepEnabled, Progress = progress, StatusText = status, IsWarning = kind == BuildRowKind.Paused, Kind = kind, CanHire = canHire, IsBuildHex = true };
     }
 
@@ -281,12 +281,13 @@ public sealed class BuildTabModel
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rules">The map's rules.</param>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="item">The next item.</param>
     /// <param name="stored">The points stored.</param>
     /// <param name="capacity">The hex's production.</param>
-    private static string NextIn(MapRules rules, QueueItem item, int stored, int capacity)
+    private static string NextIn(MapRules rules, MatchSettings settings, QueueItem item, int stored, int capacity)
     {
-        int? turns = QueueMath.Turns(rules, [new QueueEntry(item, 1)], stored, capacity);
+        int? turns = QueueMath.Turns(rules, settings, [new QueueEntry(item, 1)], stored, capacity);
         string shown = turns is { } count ? count.ToString("N0", CultureInfo.InvariantCulture) : "?";
         return $"next in {shown} {(turns == 1 ? "turn" : "turns")}";
     }

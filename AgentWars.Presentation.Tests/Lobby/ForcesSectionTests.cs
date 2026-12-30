@@ -1,8 +1,9 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Lobby;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Lobby;
 
@@ -39,10 +40,10 @@ public sealed class ForcesSectionTests
     [Fact]
     public void TheCapsFollowTheSize()
     {
-        Assert.Equal([12, 8, 8, 6, 2], ForcesSection.Of(null, GameSize.Small).Rows.Select(row => row.Cap));
-        Assert.Equal([24, 16, 16, 12, 4], ForcesSection.Of(null, GameSize.Medium).Rows.Select(row => row.Cap));
-        Assert.Equal([36, 24, 24, 18, 6], ForcesSection.Of(null, GameSize.Large).Rows.Select(row => row.Cap));
-        Assert.Equal([UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile], ForcesSection.Of(null, GameSize.Medium).Rows.Select(row => row.Type));
+        Assert.Equal([12, 8, 8, 6, 2], ForcesSection.Of(null, PlainSettings.Off with { Size = GameSize.Small }).Rows.Select(row => row.Cap));
+        Assert.Equal([24, 16, 16, 12, 4], ForcesSection.Of(null, PlainSettings.Off with { Size = GameSize.Medium }).Rows.Select(row => row.Cap));
+        Assert.Equal([36, 24, 24, 18, 6], ForcesSection.Of(null, PlainSettings.Off with { Size = GameSize.Large }).Rows.Select(row => row.Cap));
+        Assert.Equal([UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air, UnitType.Missile], ForcesSection.Of(null, PlainSettings.Off with { Size = GameSize.Medium }).Rows.Select(row => row.Type));
     }
 
     /// <summary>The prices and the Advanced threshold are the map rules.</summary>
@@ -57,7 +58,7 @@ public sealed class ForcesSectionTests
     {
         MapRules rules = _maps.Map("western_europe").Profile.Rules;
         var summary = new MapSummary("western_europe", "Western Europe", 4, []) { Rules = rules };
-        ForcesSection section = ForcesSection.Of(summary, GameSize.Medium);
+        ForcesSection section = ForcesSection.Of(summary, PlainSettings.Off with { Size = GameSize.Medium });
         Assert.Equal([rules.InfantryCost, rules.ArmorCost, rules.NavalCost, rules.AirCost, rules.MissileCost], section.Rows.Select(row => row.Price!.Value));
         Assert.StartsWith("Advanced tech: ", section.AdvancedLine, StringComparison.Ordinal);
         Assert.EndsWith(rules.AdvancedMinUrbanCells + "+ hexes", section.AdvancedLine, StringComparison.Ordinal);
@@ -73,7 +74,7 @@ public sealed class ForcesSectionTests
     [Fact]
     public void AMapWithoutRulesShowsNoPricesAndNoLine()
     {
-        ForcesSection section = ForcesSection.Of(new MapSummary("x", "X", 2, []), GameSize.Medium);
+        ForcesSection section = ForcesSection.Of(new MapSummary("x", "X", 2, []), PlainSettings.Off with { Size = GameSize.Medium });
         Assert.Equal(string.Empty, section.AdvancedLine);
         Assert.All(section.Rows, row => Assert.Null(row.Price));
     }

@@ -44,8 +44,9 @@ public static class UnitStatusTable
         ArgumentNullException.ThrowIfNull(bonuses);
         bool showBonus = assessments.Any(a => a.Unit?["originBonusHere"] is JsonArray || UnitAssessment.Text(a.Unit, "techLevel") is "basic" or "advanced");
         bool showWeather = assessments.Any(a => a.Unit?["weatherTags"] is JsonArray);
-        string header = $"| Unit ID | Type | Hex |{(showBonus ? " Bonus |" : string.Empty)}{(showWeather ? " Weather |" : string.Empty)} Nearest enemy + distance | Threat severity | Action needed |";
-        string separator = $"|---------|------|-----|{(showBonus ? "-------|" : string.Empty)}{(showWeather ? "---------|" : string.Empty)}---------------------------|-----------------|---------------|";
+        bool showStrength = assessments.Any(a => a.Unit?["hitsLeft"] is not null);
+        string header = $"| Unit ID | Type | Hex |{(showBonus ? " Bonus |" : string.Empty)}{(showWeather ? " Weather |" : string.Empty)}{(showStrength ? " Strength |" : string.Empty)} Nearest enemy + distance | Threat severity | Action needed |";
+        string separator = $"|---------|------|-----|{(showBonus ? "-------|" : string.Empty)}{(showWeather ? "---------|" : string.Empty)}{(showStrength ? "----------|" : string.Empty)}---------------------------|-----------------|---------------|";
         if (assessments.Count == 0)
         {
             return $"{header}\n{separator}\n(No AI units)";
@@ -61,7 +62,8 @@ public static class UnitStatusTable
             string actionCell = !battle && IsQuiet(a, standingOrdersActive, airStrikeRowUnitIds) ? $"{action} (quiet)" : action;
             string bonusCell = showBonus ? $" {BonusCell(a, bonuses)} |" : string.Empty;
             string weatherCell = showWeather ? $" {WeatherCell(a)} |" : string.Empty;
-            lines.Add($"| {a.UnitId} | {type} | {position} |{bonusCell}{weatherCell} {Nearest(a)} | {Severity(a)} | {actionCell} |");
+            string strengthCell = showStrength ? $" {StrengthCell(a)} |" : string.Empty;
+            lines.Add($"| {a.UnitId} | {type} | {position} |{bonusCell}{weatherCell}{strengthCell} {Nearest(a)} | {Severity(a)} | {actionCell} |");
         }
 
         return string.Join('\n', lines);
@@ -110,7 +112,8 @@ public static class UnitStatusTable
         }
 
         string seen = UnitAssessment.Number(enemy, "lastSeen") is { } turn ? $", seen t{ReferenceNumbers.ToText(turn)}" : string.Empty;
-        return $"{UnitAssessment.Text(enemy, "unitId")} @ {ReferenceNumbers.ToText(UnitAssessment.Number(enemy, "hexDistance") ?? 0)} ({UnitAssessment.Text(enemy, "confidence") ?? "current"}{seen})";
+        string strength = enemy["hitsLeft"] is null ? string.Empty : $", strength {ReferenceNumbers.ToText(UnitAssessment.Number(enemy, "hitsLeft") ?? 0)}/{ReferenceNumbers.ToText(UnitAssessment.Number(enemy, "hits") ?? 0)}";
+        return $"{UnitAssessment.Text(enemy, "unitId")} @ {ReferenceNumbers.ToText(UnitAssessment.Number(enemy, "hexDistance") ?? 0)} ({UnitAssessment.Text(enemy, "confidence") ?? "current"}{seen}{strength})";
     }
 
     /// <summary>Writes the worst threat severity.</summary>
@@ -160,6 +163,19 @@ public static class UnitStatusTable
         string tagText = string.Join(", ", TagOrder.Where(tags.Contains).Select(Label));
         return here is not null && tagText.Length > 0 ? $"{here} ({tagText})" : here ?? (tagText.Length > 0 ? tagText : "None");
     }
+
+    /// <summary>The hits a unit has left out of the hits of its type.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Strength column of a match with step losses.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Such as <c>2/3</c>, or a dash for a unit with no strength.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="a">The assessment.</param>
+    private static string StrengthCell(UnitAssessment a) =>
+        UnitAssessment.Number(a.Unit, "hitsLeft") is { } left && UnitAssessment.Number(a.Unit, "hits") is { } hits
+            ? $"{ReferenceNumbers.ToText(left)}/{ReferenceNumbers.ToText(hits)}"
+            : Dash;
 
     /// <summary>Writes the label of a weather name.</summary>
     /// <remarks>

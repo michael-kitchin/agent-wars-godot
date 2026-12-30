@@ -1,3 +1,4 @@
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Surface;
@@ -25,6 +26,9 @@ internal sealed class UnitPieceKit
 
     /// <summary>The lit materials by color, opacity and draw priority.</summary>
     private readonly Dictionary<ModelPaint, ShaderMaterial> _paints = [];
+
+    /// <summary>The crack meshes by level, pattern, place and shade.</summary>
+    private readonly Dictionary<(CrackLevel Level, int Variant, bool IsTop, bool Pale), ArrayMesh> _cracks = [];
 
     private readonly Dictionary<float, ShaderMaterial> _selectionPaints = [];
 
@@ -103,6 +107,29 @@ internal sealed class UnitPieceKit
     /// <summary>Gives the body of a piece of a number of layers.</summary>
     /// <param name="layers">From 1 to <see cref="PieceGeometry.MaxLayers"/>.</param>
     public ArrayMesh Layers(int layers) => _layers[layers - 1] ??= ToMesh(PieceMesh.Layers(layers));
+
+    /// <summary>The dark or the pale mesh of a cracked disk.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each is built once.</para>
+    /// <para>When to use: By a damaged piece.</para>
+    /// <para>Expected outcome: The mesh.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="level">Light or heavy.</param>
+    /// <param name="variant">The pattern.</param>
+    /// <param name="isTop">Whether the disk is the top one.</param>
+    /// <param name="pale">Whether it is the pale edge.</param>
+    public ArrayMesh Crack(CrackLevel level, int variant, bool isTop, bool pale)
+    {
+        var key = (level, variant, isTop, pale);
+        if (!_cracks.TryGetValue(key, out ArrayMesh? mesh))
+        {
+            mesh = ToMesh(CrackMesh.Of(level, variant, isTop, pale));
+            _cracks[key] = mesh;
+        }
+
+        return mesh;
+    }
 
     /// <summary>Gives the cached paint of a body, a tab, a stalk or a foot.</summary>
     /// <param name="color">The color.</param>

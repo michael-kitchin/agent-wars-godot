@@ -129,7 +129,7 @@ public static class MercenariesBriefing
         bool techOn = state.Settings.Bonuses.Tech != BonusLevel.Off;
         var rows = mercenaries
             .Where(unit => MercenaryPrices.IsHireable(unit.Type))
-            .Select(unit => (Id: Storage.StoredText.Of(unit.Id), Type: Storage.StoredText.Of(unit.Type), unit.Cell, Upkeep: MercenaryPrices.Upkeep(unit.Type, techOn && TechRules.IsAdvanced(workspace.Map, unit.Origin.StrategicCell))))
+            .Select(unit => (Id: Storage.StoredText.Of(unit.Id), Type: Storage.StoredText.Of(unit.Type), unit.Cell, Upkeep: MercenaryPrices.Upkeep(state.Settings, unit.Type, techOn && TechRules.IsAdvanced(workspace.Map, unit.Origin.StrategicCell))))
             .OrderBy(row => row.Id, ReferenceOrder.Comparer)
             .ToList();
         var shown = rows.Take(MercenaryFiringRisk.MaxRows * 2).ToList();

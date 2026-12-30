@@ -18,6 +18,7 @@ using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Statistics;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Turns;
@@ -120,7 +121,7 @@ public static class StoredStates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static MatchState TwoSeats() => Start(
-        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true }, Humans = new HumanSettings(10, PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly, KnockedOutSee.EverySide), Battles = BattleSettings.Off with { HumanBeatLimit = null } }, uint.MaxValue - 5,
+        "caribbean", new MatchSettings(GameSize.Medium, new VictorySettings(VictoryRule.MostCityHexesAtTurnLimit, 30), false) { Bonuses = new MatchBonuses(BonusLevel.High, BonusLevel.Off, BonusLevel.Low, BonusLevel.Low, 12), Diplomacy = new DiplomacySettings { AiMessages = false, Agreements = new AgreementOptions(AgreementAllowance.Off, AgreementAllowance.Exclusive, AgreementAllowance.Unlimited, AgreementAllowance.Off, AgreementAllowance.Exclusive), KnockedOutMayMessage = true, RevealDirectMessages = true }, Humans = new HumanSettings(10, PlayerDrops.AskHost, PauseOnDisconnect.AllHumanOnly, KnockedOutSee.EverySide), Battles = BattleSettings.Off with { HumanBeatLimit = null }, StepLosses = true }, uint.MaxValue - 5,
         new SeatRequest(SeatKind.Human), new SeatRequest(SeatKind.Ai));
 
     /// <summary>A state with a knocked-out seat, paused queues, a kept item and stored points.</summary>
@@ -140,7 +141,7 @@ public static class StoredStates
         int mercenaryIndex = Array.IndexOf(units, mercenary);
         MatchUnit plain = units.First(unit => unit.Id != mercenary.Id && unit.Origin.Country is not null);
         units[Array.IndexOf(units, plain)] = plain with { Origin = plain.Origin with { Country = null } };
-        units[mercenaryIndex] = mercenary with { FormedTurn = 7, IsMercenary = true, Origin = mercenary.Origin with { Country = new BirthCountry("Atlantis", "AT"), Area = new OriginArea("at-1", "Northern Atlantis", "AT", "AT-N") } };
+        units[mercenaryIndex] = mercenary with { FormedTurn = 7, IsMercenary = true, StepsLost = 2, Origin = mercenary.Origin with { Country = new BirthCountry("Atlantis", "AT"), Area = new OriginArea("at-1", "Northern Atlantis", "AT", "AT-N") } };
         MatchState changed = state with
         {
             Units = [.. units],
@@ -228,7 +229,12 @@ public static class StoredStates
             new ProductionReport(
                 new SeatId(1), ImmutableSortedDictionary<UnitType, int>.Empty.Add(UnitType.Infantry, 2).Add(UnitType.Armor, 1), [UnitType.Air, UnitType.Naval], 3, 40,
                 [new QueuePause(land[0], [QueuePauseReason.Occupation, QueuePauseReason.UnitCap]), new QueuePause(land[1], [QueuePauseReason.AllCellsFortified])]),
-            2, 1, 30, [own[1].Id, own[2].Id], [land[3], land[4]], [new LostHex(land[1], null), new LostHex(land[2], Owner.Of(new SeatId(3)))]) { Combat = Fought(own, land) };
+            2, 1, 30, [own[1].Id, own[2].Id], [land[3], land[4]], [new LostHex(land[1], null), new LostHex(land[2], Owner.Of(new SeatId(3)))])
+        {
+            Combat = Fought(own, land),
+            Repaired = [new RepairedUnit(own[0].Id, Owner.Of(new SeatId(1)), land[0], 15), new RepairedUnit(own[1].Id, Owner.Of(new SeatId(2)), land[1], 25)],
+            Weathered = [new WeatherStepLoss(own[0].Id, Owner.Of(new SeatId(1)), land[0], WeatherState.Snow, 3, 10), new WeatherStepLoss(own[1].Id, Owner.Of(new SeatId(2)), land[1], WeatherState.Heat, 7, 20)],
+        };
         MatchState busy = state with
         {
             StandingOrders = orders.ToImmutableSortedDictionary(order => order.Unit, order => order),
@@ -319,6 +325,8 @@ public static class StoredStates
             Ferries = [new FerryReport(units[4].Id, land[0], land[2], [land[1], land[2]]), new FerryReport(units[5].Id, land[3], land[4], [land[4]])],
             AirDrops = [new AirDropReport(units[4].Id, land[1], land[5], true, [units[0].Id]), new AirDropReport(units[5].Id, land[2], land[6], false, [units[1].Id, units[2].Id])],
             HeadOnHeld = [units[6].Id, units[3].Id],
+            OwnDamage = [new UnitDamage(units[0].Id, first, land[0], LossCause.Melee, second), new UnitDamage(units[1].Id, first, land[1], LossCause.ReturnFire, null)],
+            EnemyDamage = [new UnitDamage(units[2].Id, Owner.Neutral, land[2], LossCause.ReturnFire, first), new UnitDamage(units[3].Id, second, land[3], LossCause.Melee, first)],
         };
     }
 

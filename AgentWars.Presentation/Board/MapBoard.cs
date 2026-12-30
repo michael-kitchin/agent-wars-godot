@@ -161,10 +161,10 @@ public sealed class MapBoard : IUnitBoard
         if (viewer is { } own)
         {
             Owner owner = Owner.Of(own);
-            units.AddRange(view.Own.Units.Select(unit => new BoardUnit(unit.Id, owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Carrier = unit.Carrier }));
+            units.AddRange(view.Own.Units.Select(unit => new BoardUnit(unit.Id, owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Carrier = unit.Carrier, StepsLost = unit.StepsLost, Crack = CrackLevels.Of(view.Settings, unit.Id.Type, unit.StepsLost) }));
         }
 
-        units.AddRange(view.OtherUnits.Select(unit => new BoardUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = mercenaries?.Contains(unit.Id) == true }));
+        units.AddRange(view.OtherUnits.Select(unit => new BoardUnit(unit.Id, unit.Owner, unit.Cell, unit.DisplayOrder) { OriginCode = unit.OriginCode, IsMercenary = mercenaries?.Contains(unit.Id) == true, StepsLost = unit.StepsLost, Crack = CrackLevels.Of(view.Settings, unit.Id.Type, unit.StepsLost) }));
         ImmutableArray<UnitPile> piles =
         [
             .. units.GroupBy(unit => unit.Cell)

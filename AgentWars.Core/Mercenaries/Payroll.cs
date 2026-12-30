@@ -87,7 +87,7 @@ public static class Payroll
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Paying mercenaries for turn {0}", state.TurnNumber);
-        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(unit.Type, state.Settings.Bonuses.Tech != BonusLevel.Off && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
+        Func<MatchUnit, int> price = upkeepOf ?? (unit => MercenaryPrices.Upkeep(state.Settings, unit.Type, state.Settings.Bonuses.Tech != BonusLevel.Off && TechRules.IsAdvanced(map, unit.Origin.StrategicCell)));
         MatchState current = state;
         ImmutableArray<Desertion>.Builder lost = ImmutableArray.CreateBuilder<Desertion>();
         foreach (MatchSeat seat in state.Seats.Where(candidate => candidate.IsActive))

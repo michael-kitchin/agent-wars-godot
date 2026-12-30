@@ -1,6 +1,8 @@
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Production;
+using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Mercenaries;
@@ -31,15 +33,6 @@ public static class MercenaryPrices
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private const int RehireMultiplier = 2;
-
-    /// <summary>Raise capacity in multiples of a hex's urban cells.</summary>
-    /// <remarks>
-    /// <para>Purpose: Limits how much a hex can raise in one turn.</para>
-    /// <para>When to use: By <see cref="RaiseCapacity"/>.</para>
-    /// <para>Expected outcome: 2.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private const int CapacityMultiplier = 2;
 
     /// <summary>The smallest count that a raise order may hold.</summary>
     /// <remarks>
@@ -76,11 +69,12 @@ public static class MercenaryPrices
     /// <para>Expected outcome: The unit's global cost.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> when the type cannot be hired.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="type">The unit type.</param>
-    public static int ReferenceCost(UnitType type)
+    public static int ReferenceCost(MatchSettings settings, UnitType type)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(IsHireable(type), false);
-        return BuildRules.UnitCost(MapCatalog.Global.Rules, type);
+        return BuildRules.UnitCost(MapCatalog.Global.Rules, settings, type);
     }
 
     /// <summary>Gives one turn of upkeep.</summary>
@@ -90,12 +84,13 @@ public static class MercenaryPrices
     /// <para>Expected outcome: A positive number.</para>
     /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> when the type cannot be hired.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="type">The unit type.</param>
     /// <param name="advanced">Whether the unit counts as advanced under the tech bonus.</param>
-    public static int Upkeep(UnitType type, bool advanced = false)
+    public static int Upkeep(MatchSettings settings, UnitType type, bool advanced)
     {
         GameLog.Trace("Pricing the upkeep of {0}", type);
-        int cost = ReferenceCost(type) * (advanced ? 2 : 1);
+        int cost = ReferenceCost(settings, type) * (advanced ? 2 : 1);
         return (cost + UpkeepDivisor - 1) / UpkeepDivisor;
     }
 
@@ -112,12 +107,13 @@ public static class MercenaryPrices
 
     /// <summary>Gives the units' worth of production that a hex can raise in a turn.</summary>
     /// <remarks>
-    /// <para>Purpose: Twice the urban cells, and nothing on the neutral border.</para>
+    /// <para>Purpose: Twice the urban cells, three times with step losses, and nothing on the neutral border.</para>
     /// <para>When to use: By the hire rules.</para>
     /// <para>Expected outcome: A non-negative number.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match.</param>
     /// <param name="urbanCells">The hex's urban cells now.</param>
     /// <param name="neutralBorder">Whether the hex is on the neutral border.</param>
-    public static int RaiseCapacity(int urbanCells, bool neutralBorder) => neutralBorder ? 0 : Math.Max(0, urbanCells) * CapacityMultiplier;
+    public static int RaiseCapacity(MatchSettings settings, int urbanCells, bool neutralBorder) => neutralBorder ? 0 : Math.Max(0, urbanCells) * StrengthPrices.RaiseCapacityMultiplier(settings);
 }
