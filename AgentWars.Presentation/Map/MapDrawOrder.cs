@@ -13,6 +13,8 @@ public static class MapDrawOrder
     public const int HeatShimmer = -30;
 
     /// <summary>State borders.</summary>
+    public const int StreetGrid = -24;
+
     public const int StateBorders = -23;
 
     /// <summary>Disputed state borders.</summary>
@@ -145,7 +147,7 @@ public static class MapDrawOrder
     /// </remarks>
     public static IReadOnlyList<int> All { get; } =
     [
-        HeatShimmer, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
+        HeatShimmer, StreetGrid, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
         LowerCloudSheet, UpperCloudSheet, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
         PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
     ];

@@ -27,7 +27,7 @@ public static class EffectRows
     public static ImmutableArray<EffectRow> All { get; } =
     [
         new(LookEffect.Hints, "Terrain hints", "Draws the small dunes, rocks, grass tufts, ice floes and reeds on the ground. Trees stay."),
-        new(LookEffect.Blocks, "Urban blocks and rubble", "Draws small blocks on the cities that stand in a match, and broken pieces on the ones that fell."),
+        new(LookEffect.Blocks, "Urban blocks and rubble", "Draws small blocks on the cities that stand in a match, broken pieces on the ones that fell, and streets under both."),
         new(LookEffect.Shallow, "Shallow water", "Draws a lighter band of sea along the coasts."),
         new(LookEffect.Glint, "Sea glint", "Draws the sun's highlight on the water."),
         new(LookEffect.Waves, "Waves", "Draws waves on the sea at the closest view."),

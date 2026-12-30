@@ -165,6 +165,13 @@ internal sealed partial class MapScene : Node3D
         AddLayer(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
+        if (!content.Streets.IsDefaultOrEmpty)
+        {
+            _streets = new StreetLayer(_terrain, content.Streets);
+            _streets.Build(UnexploredIn(looks));
+            AddLayer(_streets);
+        }
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -184,6 +191,9 @@ internal sealed partial class MapScene : Node3D
             ApplySwitches();
         }
     }
+
+    /// <summary>The streets of the urban cells, or null for a scene with none.</summary>
+    private StreetLayer? _streets;
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;
@@ -324,7 +334,9 @@ internal sealed partial class MapScene : Node3D
     /// <param name="looks">One look for each surface cell, in surface order.</param>
     public void ApplyLooks(IReadOnlyList<CellLook> looks)
     {
-        _hints.Hide(UnexploredIn(looks));
+        HashSet<HexCell> unexplored = UnexploredIn(looks);
+        _hints.Hide(unexplored);
+        _streets?.Hide(unexplored);
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
 

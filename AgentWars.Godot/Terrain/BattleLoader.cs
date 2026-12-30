@@ -6,6 +6,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Elevation;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
@@ -71,6 +72,7 @@ internal static class BattleLoader
                 Proof = null,
                 Hints = new HintGround(hinted, [], TerrainLevels.OfBattle(request.Map, surface.Cells), ForestTrees.DeciduousCells(request.Map, surface.Cells)),
                 UrbanLevels = TerrainLevels.OfUrban(request.Map),
+                Streets = !LookSwitches.LaunchedOff(LookEffect.Blocks) && StreetGrid.ForBattle(request.Map, surface.Frame, view) is { } streets ? [streets] : [],
                 Describe = _ => string.Empty,
                 StrategicResolution = request.Map.Profile.Resolutions.Strategic,
                 Battle = true,
