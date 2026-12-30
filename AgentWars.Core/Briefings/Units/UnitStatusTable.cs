@@ -164,14 +164,6 @@ public static class UnitStatusTable
         return here is not null && tagText.Length > 0 ? $"{here} ({tagText})" : here ?? (tagText.Length > 0 ? tagText : "None");
     }
 
-    /// <summary>Writes the label of a weather name.</summary>
-    /// <remarks>
-    /// <para>Purpose: Ports <c>formatWeatherLabel</c>.</para>
-    /// <para>When to use: By <see cref="WeatherCell"/>.</para>
-    /// <para>Expected outcome: Rain, Snow, Heat or Mild.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="weather">The lower-case weather name.</param>
     /// <summary>The hits a unit has left out of the hits of its type.</summary>
     /// <remarks>
     /// <para>Purpose: The Strength column of a match with step losses.</para>
@@ -185,5 +177,13 @@ public static class UnitStatusTable
             ? $"{ReferenceNumbers.ToText(left)}/{ReferenceNumbers.ToText(hits)}"
             : Dash;
 
+    /// <summary>Writes the label of a weather name.</summary>
+    /// <remarks>
+    /// <para>Purpose: Ports <c>formatWeatherLabel</c>.</para>
+    /// <para>When to use: By <see cref="WeatherCell"/>.</para>
+    /// <para>Expected outcome: Rain, Snow, Heat or Mild.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="weather">The lower-case weather name.</param>
     private static string Label(string weather) => weather switch { "rain" => "Rain", "snow" => "Snow", "heat" => "Heat", _ => "Mild" };
 }

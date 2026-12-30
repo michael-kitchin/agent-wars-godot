@@ -228,4 +228,13 @@ public sealed record CoachingGates
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BattleTalkWording? BattleTalk { get; init; }
+
+    /// <summary>Whether the match plays with step losses.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle under step losses wears its units down at the end instead of removing the weakened ones.</para>
+    /// <para>When to use: Set for a battle of a match with the option on.</para>
+    /// <para>Expected outcome: False keeps the exit bullet's sentence about weakened units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool StepLosses { get; init; }
 }

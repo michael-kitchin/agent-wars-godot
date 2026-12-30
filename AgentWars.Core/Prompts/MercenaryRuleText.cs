@@ -94,13 +94,12 @@ public static class MercenaryRuleText
 
     /// <summary>Finds the production points of one credits item.</summary>
     /// <remarks>
-    /// <para>Purpose: The credits rules quote it.</para>
+    /// <para>Purpose: The credits rules quote it. A credits item keeps the map's unadjusted infantry price on purpose, also with step losses.</para>
     /// <para>When to use: Called by the credits texts.</para>
     /// <para>Expected outcome: The infantry cost of the loaded map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="rules">The rules of the loaded map.</param>
-    // A credits item keeps the map's unadjusted infantry price on purpose, also with step losses.
     private static int CreditsItemCost(MapRules rules) => rules.InfantryCost;
 
     /// <summary>Lists the upkeep of each hireable type.</summary>
@@ -110,6 +109,7 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: Text such as <c>infantry 1 (Advanced 1), armor 2 (4), naval 4 (8), air 8 (16)</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match, which set the prices.</param>
     private static string UpkeepList(MatchSettings settings) => string.Join(", ", new[] { UnitType.Infantry, UnitType.Armor, UnitType.Naval, UnitType.Air }.Select(type =>
     {
         int basic = MercenaryPrices.Upkeep(settings, type, false);
@@ -179,6 +179,7 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: Five paragraphs.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match, which set the prices.</param>
     public static string Full(MatchSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -199,6 +200,7 @@ public static class MercenaryRuleText
     /// <para>Expected outcome: One paragraph.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="settings">The options of the match, which set the prices.</param>
     public static string UpkeepOnly(MatchSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

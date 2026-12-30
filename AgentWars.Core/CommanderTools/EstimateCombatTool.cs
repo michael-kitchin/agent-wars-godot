@@ -178,15 +178,6 @@ public static class EstimateCombatTool
         return Finish(answer, field.Warnings, defenders, null, prediction, reasoning, roles);
     }
 
-    /// <summary>Finishes the answer for a target with no defenders.</summary>
-    /// <remarks>
-    /// <para>Purpose: Writes the empty defender summary and the uncontested prediction.</para>
-    /// <para>When to use: When no defender stands at the target and nothing soaks hits.</para>
-    /// <para>Expected outcome: The finished answer.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="answer">The answer so far.</param>
-    /// <param name="warnings">The warnings so far.</param>
     /// <summary>The units of one side that each number of hits destroys.</summary>
     /// <remarks>
     /// <para>Purpose: Return fire on a ranged attack goes to the hex with the most attackers alive, so attackers are grouped by hex there.</para>
@@ -202,6 +193,15 @@ public static class EstimateCombatTool
         return UnitStrength.DestroyedByHits([.. units.Select(unit => (byHex ? hexes.IndexOf(unit.Cell) : 0, unit.Type, unit.HitsLeft))]);
     }
 
+    /// <summary>Finishes the answer for a target with no defenders.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes the empty defender summary and the uncontested prediction.</para>
+    /// <para>When to use: When no defender stands at the target and nothing soaks hits.</para>
+    /// <para>Expected outcome: The finished answer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="answer">The answer so far.</param>
+    /// <param name="warnings">The warnings so far.</param>
     internal static JsonObject Uncontested(JsonObject answer, List<string> warnings)
     {
         answer["defenderSummary"] = new JsonObject { ["units"] = new JsonArray(), ["totalUnits"] = 0, ["canReturnFire"] = false, ["returnFireDetails"] = null };

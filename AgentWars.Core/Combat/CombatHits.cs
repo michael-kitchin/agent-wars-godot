@@ -43,9 +43,11 @@ internal static class CombatHits
         ArgumentNullException.ThrowIfNull(candidates);
         MatchUnit? best = null;
         int bestHits = 0;
+        bool stepLosses = ledger.State.Settings.StepLosses;
         foreach (MatchUnit candidate in candidates)
         {
-            int left = UnitStrength.HitsLeft(ledger.State.Settings, Current(ledger, candidate));
+            // With step losses off every unit has one hit left, so the state need not be searched.
+            int left = stepLosses ? UnitStrength.HitsLeft(ledger.State.Settings, Current(ledger, candidate)) : 1;
             int order = best is null ? -1 : CombatValues.CompareCasualtyOrder(candidate.Type, best.Type);
             if (order < 0 || (order == 0 && left > bestHits))
             {

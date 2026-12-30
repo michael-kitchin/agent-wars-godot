@@ -150,7 +150,6 @@ public static class ProductionPass
         /// <param name="map">The loaded map.</param>
         /// <param name="state">The match state.</param>
         /// <param name="random">The random sources.</param>
-    /// <param name="repairSpent">The points each hex spent on repairs this turn. A hex that is not in it spent nothing.</param>
         public PassRun(GameMap map, MatchState state, IRandomSources random)
         {
             _map = map;

@@ -55,7 +55,7 @@ public sealed record RuleTextGates(MapRules Rules, MatchBonuses Bonuses)
 {
     /// <summary>The options of the match, which change prices.</summary>
     /// <remarks>
-    /// <para>Purpose: Lets the cost and upkeep texts quote what the match charges.</para>
+    /// <para>Purpose: Lets the cost and upkeep texts quote what the match charges. Its bonuses can differ from <see cref="Bonuses"/>: a rules lookup shows the weather rule with the weather bonus off, so the attrition text reads the match's own level here.</para>
     /// <para>When to use: By the texts that name a price.</para>
     /// <para>Expected outcome: The settings of the match that the prompt is for.</para>
     /// <para>Exceptions: None.</para>

@@ -112,6 +112,33 @@ public sealed class BattleEstimateToolTests
         Assert.True(At(result, "defenderSummary", "canReturnFire").GetValue<bool>());
     }
 
+    /// <summary>A battle estimate counts sub-units, so step losses change nothing in it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit still falls to one hit.</para>
+    /// <para>When to use: Run by the test runner.</para>
+    /// <para>Expected outcome: The same answer with the option off and on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="engagement">ranged or melee</param>
+    [Theory]
+    [InlineData("ranged")]
+    [InlineData("melee")]
+    public void StepLossesChangeNoBattleEstimate(string engagement)
+    {
+        string Answer(bool stepLosses)
+        {
+            BattleWorld world = BattleWorld.Start();
+            world = world with { State = world.State with { Settings = world.State.Settings with { StepLosses = stepLosses } } };
+            (BattleView view, SubUnit infantry, ToolLine line) = Duel(world);
+            return Estimate(view, engagement, $"{{\"units\":[\"{infantry.Id}\"]}}", line.Far).ToJsonString();
+        }
+
+        string off = Answer(false);
+
+        Assert.Contains("\"ok\"", off, StringComparison.Ordinal);
+        Assert.Equal(off, Answer(true));
+    }
+
     /// <summary>Lowers untagged armor return fire by three in snow.</summary>
     /// <remarks>
     /// <para>Purpose: Weather at the low level costs armor 3 on ranged attacks, return fire included.</para>

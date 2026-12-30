@@ -90,14 +90,6 @@ internal static class UnitBonusFields
         }
     }
 
-    /// <summary>Gives the lower-case name of a weather state.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference writes <c>mild</c>, <c>rain</c>, <c>snow</c> and <c>heat</c>.</para>
-    /// <para>When to use: When weather goes into a tool answer.</para>
-    /// <para>Expected outcome: The name.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The weather.</param>
     /// <summary>Adds the hits a unit has left, when step losses are on.</summary>
     /// <remarks>
     /// <para>Purpose: Tells the commander how damaged a unit it sees is.</para>
@@ -122,6 +114,14 @@ internal static class UnitBonusFields
         return target;
     }
 
+    /// <summary>Gives the lower-case name of a weather state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference writes <c>mild</c>, <c>rain</c>, <c>snow</c> and <c>heat</c>.</para>
+    /// <para>When to use: When weather goes into a tool answer.</para>
+    /// <para>Expected outcome: The name.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The weather.</param>
     public static string WeatherName(WeatherState state) => state.ToString().ToLowerInvariant();
 
     /// <summary>Gives the text of the place a unit was born in.</summary>

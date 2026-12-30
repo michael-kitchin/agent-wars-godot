@@ -75,6 +75,7 @@ public static class BattleSystemPrompt
             SeatCount = state.Seats.Length,
             Talk = input.Messages ? talk : null,
             BattleTalk = wording,
+            StepLosses = state.Settings.StepLosses,
         };
         ImmutableArray<SidesPromptSeat> sidesSeats = [.. state.Seats.Select(seat => new SidesPromptSeat(seat.Code, seat.Home.DisplayName, seat.Knockout?.Turn))];
         string sides = SidesBlock.Build(own.Code, sidesSeats, units.Any(unit => unit.Owner.Seat is null), false);

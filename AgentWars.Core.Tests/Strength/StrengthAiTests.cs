@@ -6,9 +6,11 @@ using AgentWars.Core.CommanderTools;
 using AgentWars.Core.Consultations;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Orders;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.State;
 using AgentWars.Core.Strength;
+using AgentWars.Core.Tests.Combat;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
 
@@ -90,6 +92,34 @@ public sealed class StrengthAiTests
         Assert.Equal(units.Sum(unit => UnitStrength.HitsLeft(state.Settings, unit)), ladder.Length - 1);
     }
 
+    /// <summary>The estimate's ladder, with attackers grouped by hex, destroys as many as return fire does in ranged combat.</summary>
+    /// <param name="returnHits">The defenders that hit back.</param>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(7)]
+    [InlineData(9)]
+    [InlineData(11)]
+    public void TheLadderByHexAgreesWithReturnFire(int returnHits)
+    {
+        var scene = new CombatScene(2);
+        scene.Change(state => state with { Settings = state.Settings with { StepLosses = true } });
+        HexCell target = scene.Land(0);
+        HexCell[] from = [.. HexGrid.Disk(target, 1).Where(cell => cell != target && scene.Map.Hexes.ContainsKey(cell)).Order().Take(2)];
+        MatchUnit[] attackers = [scene.Place(1, UnitType.Armor, from[0]), scene.Place(1, UnitType.Armor, from[1]), scene.Place(1, UnitType.Armor, from[1]), scene.Place(1, UnitType.Armor, from[1])];
+        for (int defender = 0; defender < returnHits; defender++)
+        {
+            scene.Place(2, UnitType.Armor, target);
+        }
+
+        // The attackers miss and every defender hits back.
+        (CombatLedger ledger, _) = scene.Ledger([.. Enumerable.Repeat(0.99, attackers.Length), .. Enumerable.Repeat(0.0, returnHits)]);
+        RangedFire.Resolve(ledger, [.. attackers.Select(unit => new RangedAttack(unit.Id, target))]);
+
+        var ladder = UnitStrength.DestroyedByHits([.. attackers.Select(unit => (Array.IndexOf(from, unit.Cell), unit.Type, UnitStrength.HitsLeft(scene.State.Settings, unit)))]);
+        Assert.Equal(ladder[returnHits], ledger.Losses.Count);
+        Assert.Equal(returnHits - ledger.Losses.Count, ledger.Damage.Count);
+    }
+
     /// <summary>The rule texts carry the numbers of the map, and say nothing with the option off.</summary>
     /// <param name="mapId">The map.</param>
     /// <param name="threshold">The attrition threshold at High.</param>
@@ -105,6 +135,8 @@ public sealed class StrengthAiTests
         string losses = StrengthRuleText.StepLosses(gates)!;
         Assert.Contains($"infantry {StrengthPrices.RepairPrice(rules, on, UnitType.Infantry)}, armor {StrengthPrices.RepairPrice(rules, on, UnitType.Armor)}", losses, StringComparison.Ordinal);
         Assert.Contains("infantry 4 instead of 8", losses, StringComparison.Ordinal);
+        // The text names armor and naval together, so their counts must stay equal.
+        Assert.All([1, 2, 3], hits => Assert.Equal(BattleStrength.Count(UnitType.Armor, hits), BattleStrength.Count(UnitType.Naval, hits)));
         string attrition = StrengthRuleText.Attrition(gates)!;
         Assert.Contains($"on {threshold} or lower", attrition, StringComparison.Ordinal);
         Assert.Contains($"at least {rules.NavalMinUrbanCells} intact city cells", attrition, StringComparison.Ordinal);

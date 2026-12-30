@@ -28,6 +28,12 @@ public readonly record struct GateUnit(UnitType Type, bool Own);
 public sealed record CombatRuleGateInput
 {
     /// <summary>The options of the match.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries step losses into the rule gates, which change the prices and the rules that are told.</para>
+    /// <para>When to use: When the gates are made.</para>
+    /// <para>Expected outcome: The settings of the match that the prompt is for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public required MatchSettings Settings { get; init; }
 
     /// <summary>The rules of the loaded map.</summary>

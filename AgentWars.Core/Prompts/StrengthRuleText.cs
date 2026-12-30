@@ -37,9 +37,9 @@ public static class StrengthRuleText
         return string.Create(
             CultureInfo.InvariantCulture,
             $"Step losses are on. A unit takes more than one hit to destroy: infantry {Hits(UnitType.Infantry)}, armor {Hits(UnitType.Armor)}, naval {Hits(UnitType.Naval)}, air {Hits(UnitType.Air)}, missile {Hits(UnitType.Missile)}. "
-            + $"A damaged unit fights at full strength. A hit goes to the type that takes it and, within the type, to the unit with the most hits left. "
-            + $"Every defender that can fire at air rolls anti-air, and each success costs an aircraft one hit. "
-            + $"At the end of a turn a damaged unit regains one hit in a city its side controls with no enemy in the hex, when the city's stored points and city cells pay the price: "
+            + $"A damaged unit fights at full strength. The casualty order still picks the type that takes a hit, and within that type the hit goes to the unit with the most hits left. A fortification takes a hit before any unit does, even one that would only damage it. "
+            + $"Each defender that can fire at air rolls anti-air until the aircraft is destroyed, and each success costs it one hit. Unit Status shows a unit's hits left out of its hits as Strength, such as 2/3, and the same for an enemy unit in view. "
+            + $"At the end of a turn a damaged unit that is not aboard a carrier regains one hit in a city its side controls where no other side, Neutral included, has a unit, when the city's stored points and city cells pay the price: "
             + $"infantry {Price(UnitType.Infantry)}, armor {Price(UnitType.Armor)}, naval {Price(UnitType.Naval)} (needs a seaport), air {Price(UnitType.Air)} (needs an airport). The most damaged unit is repaired first, and the price comes out of the city's production. "
             + $"A damaged unit brings fewer sub-units into a tactical battle: {BattleCounts()}.");
     }
@@ -100,6 +100,6 @@ public static class StrengthRuleText
             CultureInfo.InvariantCulture,
             $"infantry {Count(UnitType.Infantry, 1)} instead of {Count(UnitType.Infantry, 2)} with 1 hit left; "
             + $"armor and naval {Count(UnitType.Armor, 2)} with 2 hits left and {Count(UnitType.Armor, 1)} with 1, instead of {Count(UnitType.Armor, 3)}; "
-            + $"air {Count(UnitType.Air, 1)} instead of {Count(UnitType.Air, 2)} with 1");
+            + $"air {Count(UnitType.Air, 1)} instead of {Count(UnitType.Air, 2)} with 1 hit left");
     }
 }
