@@ -14,6 +14,7 @@ using AgentWars.Core.Production;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Turns;
@@ -235,7 +236,8 @@ public static class StrategicTurn
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(ledger.State, ledger.Traversed);
         ledger.State = controlled;
         InvalidAirBase.Remove(ledger);
-        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, ledger.State, random);
+        RepairResult repairs = UnitRepair.Run(map, ledger.State);
+        (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, repairs.State, random, repairs.Spent);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
         MatchState finished = TurnLifecycle.FinishTurn(hires.State, map) with { FoughtThisTurn = [], BattlesThisTurn = 0 };

@@ -1,3 +1,5 @@
+using AgentWars.Core.Maps;
+using AgentWars.Core.Production;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -55,5 +57,22 @@ public static class StrengthPrices
     {
         ArgumentNullException.ThrowIfNull(settings);
         return settings.StepLosses ? 3 : 2;
+    }
+
+    /// <summary>The price of repairing one step of a unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step costs the unit's cost in this match divided by its hits, halves rounded up.</para>
+    /// <para>When to use: By repair, and by texts that quote the price.</para>
+    /// <para>Expected outcome: 15, 27, 50 and 45 for infantry, armor, naval and air on the global map.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a value that is not a unit type.</para>
+    /// </remarks>
+    /// <param name="rules">The rules of the map.</param>
+    /// <param name="settings">The options of the match.</param>
+    /// <param name="type">The unit type.</param>
+    public static int RepairPrice(MapRules rules, MatchSettings settings, UnitType type)
+    {
+        int cost = BuildRules.UnitCost(rules, settings, type);
+        int hits = UnitStrength.MaxHits(settings, type);
+        return ((2 * cost) + hits) / (2 * hits);
     }
 }

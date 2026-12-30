@@ -80,7 +80,7 @@ public sealed class RecordedProductionTests
         UnitMove[] moves = [.. result.GetProperty("moves").EnumerateArray().Select(row => new UnitMove(UnitId.TryParse(row[0].GetString()) ?? throw new InvalidDataException("Bad unit"), Cell(row[3])))];
         IReadOnlyDictionary<Owner, ImmutableSortedSet<HexCell>> traversed = Traversal.Collect(map.Hexes.Keys.ToHashSet(), planned.Units, moves);
         (MatchState controlled, ImmutableArray<ControlChange> changes) = ControlResolution.Resolve(state, traversed);
-        (MatchState produced, _) = ProductionPass.Run(map, controlled, new SeededRandomSources());
+        (MatchState produced, _) = ProductionPass.Run(map, controlled, new SeededRandomSources(), System.Collections.Immutable.ImmutableDictionary<HexCell, int>.Empty);
         MatchState after = PayAndHire(turn, map, produced, owners, before);
 
         HashSet<Owner> knocked = [.. result.GetProperty("knockedOut").EnumerateArray().Select(seat => owners[seat.GetString() ?? string.Empty])];

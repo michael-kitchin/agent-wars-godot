@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
@@ -109,7 +110,7 @@ public sealed class StrengthPricesTests
         };
         state = state.WithProduction(hex, new HexProduction(ImmutableArray.Create(new QueueEntry(QueueItem.Infantry, 2)), 0, null));
 
-        (MatchState after, _) = ProductionPass.Run(map, state, new SeededRandomSources());
+        (MatchState after, _) = ProductionPass.Run(map, state, new SeededRandomSources(), System.Collections.Immutable.ImmutableDictionary<HexCell, int>.Empty);
 
         Assert.Single(after.Units, unit => unit.Type == UnitType.Infantry);
         Assert.Equal(10, after.Production[hex].StoredPoints);

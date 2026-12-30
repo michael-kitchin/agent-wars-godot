@@ -347,6 +347,17 @@ Hires then fill in one shuffle seeded from the match seed and the turn, with no 
 
 - **Strategic movement** is a flat hex budget (`getMovementBudget`): infantry 1, armor 2, naval 2, air 0. Entering a hex does not cost extra movement. Armor that enters a rugged, arctic, or city hex ends its move there; armor already on that hex may leave. A longer route continues on the next turn, and the turn count includes that halt. With the weather bonus on, armor and naval can be shorter (§4.9). That shorter budget does not stack with the armor stop. Naval movement is restricted to water and coastal hexes (`NAVAL_MOVEMENT_PROMPT_RULE`).
 
+### 2.2 Repair in a city
+
+This is a rule of the port for the step losses option; the reference has none. At the end of a turn, after control changes and before production, each damaged unit may regain **one** step (`UnitRepair` in `AgentWars.Core/Strength/`) when all of these hold:
+
+- It is not carried by another unit.
+- Its hex is controlled by its owner, is not a neutral border hex, has at least one intact city cell, and holds no unit of another owner.
+- A naval unit's hex has a seaport, and an air unit's hex has an airport.
+- The hex can pay.
+
+The price of a step is the unit's build cost in this match on this map (§2) divided by its hits, halves rounded up (`StrengthPrices.RepairPrice`): infantry 15, armor 27, naval 50 and air 45 on the global map. A hex pays from this turn's production points, its stored points plus its intact city cells, and what it spends is taken off what its build queue can spend that turn. In a hex, the unit with the most steps lost is repaired first, then by unit ID as ordinal text, until the next price does not fit. A hex with nothing queued keeps its stored points when the turn's income covers the price. Neutral never repairs.
+
 ---
 
 ## 3. Offensive and defensive strengths and weaknesses
@@ -483,6 +494,8 @@ Using the **post-movement** positions:
 ### 4.7 Resolution ordering and determinism
 
 This order ensures: cargo is aboard before shooting; missile launches resolve first, then air strikes; ranged attacks resolve when targets are still where the player aimed; movement is applied only after ranged resolution; ferry validation uses post-movement ground truth. Casualties are applied immediately after each engagement.
+
+With step losses on, the end of the turn adds repair after control changes and the check of air bases, and before production (§2.2).
 
 Within each phase, process engagements in a **deterministic order** (attacker/defender hex H3 index ascending). With a single game seed, replay is deterministic. The head-on contact roll (§4.3) has its own seed and draws nothing from the combat RNG, so it never changes a combat die.
 
@@ -654,7 +667,7 @@ Before positions are read, `prepareNeutralTransportsForTurn` (the port's `Neutra
       target's air cover). If hit, assign casualty to target hex using
       casualty priority. Defending units with range ≥ 1 in the target hex
       return fire (roll ≤ attack value, no cover); no range-to-base check.
-      Any hit destroys the air unit.
+      Any hit destroys the air unit, unless step losses are on (§4.9).
    d. For infrastructure targets: see §8.3.
    e. Apply all casualties and infrastructure destruction immediately.
 6. Ranged phase (pre-move positions, post-air-strike casualties):
@@ -689,6 +702,8 @@ Before positions are read, `prepareNeutralTransportsForTurn` (the port's `Neutra
 11. Post-melee air unit check: if an airport hex is no longer owned by the
     air unit's player, the based air unit is destroyed, and infantry
     aboard it is destroyed with it.
+11a. Step losses on: control is resolved first, then repair in cities
+    (§2.2), before production.
 12. Production, then mercenary payroll and hires (§2.1), then the game-over
     check and knockouts, then clear pending orders, advance the turn, refresh
     fog, and set phase back to planning (strategic only). Production spends a

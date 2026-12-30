@@ -39,9 +39,11 @@ public static class ProductionPass
     /// <param name="map">The loaded map.</param>
     /// <param name="state">The match state.</param>
     /// <param name="random">The random sources.</param>
-    public static (MatchState State, ImmutableArray<ProductionReport> Reports) Run(GameMap map, MatchState state, IRandomSources random)
+    /// <param name="repairSpent">The points each hex spent on repairs this turn. A hex that is not in it spent nothing.</param>
+    public static (MatchState State, ImmutableArray<ProductionReport> Reports) Run(GameMap map, MatchState state, IRandomSources random, IReadOnlyDictionary<HexCell, int> repairSpent)
     {
         ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(repairSpent);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(random);
         GameLog.Debug("Running production for turn {0}", state.TurnNumber);
@@ -50,7 +52,7 @@ public static class ProductionPass
         {
             if (owner.Seat is { } seat)
             {
-                pass.ProcessHex(hex, seat);
+                pass.ProcessHex(hex, seat, repairSpent.GetValueOrDefault(hex));
             }
         }
 
@@ -148,6 +150,7 @@ public static class ProductionPass
         /// <param name="map">The loaded map.</param>
         /// <param name="state">The match state.</param>
         /// <param name="random">The random sources.</param>
+    /// <param name="repairSpent">The points each hex spent on repairs this turn. A hex that is not in it spent nothing.</param>
         public PassRun(GameMap map, MatchState state, IRandomSources random)
         {
             _map = map;
@@ -178,19 +181,27 @@ public static class ProductionPass
         /// </remarks>
         /// <param name="hex">The strategic hex.</param>
         /// <param name="seat">The seat that controls it.</param>
-        public void ProcessHex(HexCell hex, SeatId seat)
+        /// <param name="repairs">The points the hex spent on repairs, taken off what it can spend.</param>
+        public void ProcessHex(HexCell hex, SeatId seat, int repairs)
         {
             HexInfrastructure infra = _state.Infrastructure.GetValueOrDefault(hex);
             HexProduction production = _state.Production.GetValueOrDefault(hex) ?? new HexProduction([], 0, null);
             if (infra.UrbanCells <= 0 || (production.Queue.IsDefaultOrEmpty && production.KeepBuilding is null))
             {
+                // A hex with nothing queued keeps no new income, so repairs take from its store only what the income could not cover.
+                if (repairs > 0 && _state.Production.ContainsKey(hex))
+                {
+                    int left = Math.Min(production.StoredPoints, production.StoredPoints + Math.Max(0, infra.UrbanCells) - repairs);
+                    _state = _state.WithProduction(hex, production with { StoredPoints = Math.Max(0, left) });
+                }
+
                 return;
             }
 
             bool border = _map.Hexes.TryGetValue(hex, out StrategicHex? strategic) && strategic.Role == HexRole.NeutralBorder;
             ImmutableArray<HexCell> fortifiable = Fortifications.FortifiableCells(_map, _state, hex);
             int fortifiableLeft = border ? 0 : fortifiable.Length;
-            int points = production.StoredPoints + (border ? 0 : infra.UrbanCells);
+            int points = Math.Max(0, production.StoredPoints + (border ? 0 : infra.UrbanCells) - repairs);
             if (!IsBuildable(seat, hex))
             {
                 PauseUnbuildable(hex, seat, production, points, fortifiableLeft);

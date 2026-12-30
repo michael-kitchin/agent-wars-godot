@@ -80,7 +80,7 @@ public sealed class ControlAndProductionTests
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="state">The state.</param>
-    private static (MatchState State, ImmutableArray<ProductionReport> Reports) Produce(GameMap map, MatchState state) => ProductionPass.Run(map, state, new SeededRandomSources());
+    private static (MatchState State, ImmutableArray<ProductionReport> Reports) Produce(GameMap map, MatchState state) => ProductionPass.Run(map, state, new SeededRandomSources(), System.Collections.Immutable.ImmutableDictionary<HexCell, int>.Empty);
 
     /// <summary>One owner alone on a hex takes it, and a hex with several owners keeps its controller.</summary>
     /// <remarks>
