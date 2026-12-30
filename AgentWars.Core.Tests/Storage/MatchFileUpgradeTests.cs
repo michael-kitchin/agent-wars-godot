@@ -337,6 +337,23 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.All(state.Units, unit => Assert.Equal(0, unit.StepsLost));
     }
 
+    /// <summary>A step losses key that is neither 1 nor 0 refuses the file, as every other flag does.</summary>
+    [Fact]
+    public void AStepLossesKeyThatIsNoFlagIsRefused()
+    {
+        string path;
+        using (MatchFile file = MatchFile.Create(_folder.Path, TimeProvider.System))
+        {
+            path = file.FilePath;
+            MatchTables.Initialize(file, _map);
+            MatchTables.Replace(file, _map, StoredStates.TwoSeats());
+        }
+
+        Run(path, "UPDATE game_config SET value = 'yes' WHERE key = 'step_losses_enabled'");
+
+        Assert.Contains("step_losses_enabled", Assert.Throws<MatchStorageException>(() => MatchStateReader.Read(path, _map)).Message, StringComparison.Ordinal);
+    }
+
     /// <summary>A failure in the statement that version 10 added leaves a version 9 file as it was.</summary>
     [Fact]
     public void AFailureLeavesAVersionNineFileAtNine()

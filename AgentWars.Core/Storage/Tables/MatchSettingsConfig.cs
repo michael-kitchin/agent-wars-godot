@@ -71,8 +71,8 @@ internal sealed class MatchSettingsConfig : IConfigGroup
         var victory = new VictorySettings(StoredText.ParseVictoryRule(ConfigValues.Require(values, "victory_rule")), ConfigValues.OptionalInt(values, "turn_limit"));
         var settings = new MatchSettings(StoredText.ParseSize(ConfigValues.Require(values, "game_size")), victory, ConfigValues.RequireFlag(values, "fog_of_war_enabled"))
         {
-            // A match saved before the option has no key and plays without it.
-            StepLosses = values.TryGetValue(StepLossesKey, out string? stepLosses) && string.Equals(stepLosses, "1", StringComparison.Ordinal),
+            // A match saved before the option has no key and plays without it. A key that is there is read like every other flag.
+            StepLosses = values.ContainsKey(StepLossesKey) && ConfigValues.RequireFlag(values, StepLossesKey),
         };
         return state with { MapId = ConfigValues.Require(values, MapKey), Seed = seed, Settings = settings };
     }
