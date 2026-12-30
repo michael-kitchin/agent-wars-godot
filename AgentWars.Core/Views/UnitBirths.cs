@@ -6,6 +6,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
@@ -33,7 +34,8 @@ public static class UnitBirths
     /// <param name="view">The view that the records go with.</param>
     /// <param name="gone">The units that the last turn removed, by their number.</param>
     /// <param name="viewer">The seat the view is for, or null for an observer of every side.</param>
-    public static ImmutableArray<UnitBirth> Of(GameMap map, MatchState state, MatchView view, IReadOnlyDictionary<UnitId, MatchUnit> gone, SeatId? viewer)
+    /// <param name="readsAll">Whether the viewer may read every record though it looks as a seat, as an observer does, and as anyone does once the match has ended.</param>
+    public static ImmutableArray<UnitBirth> Of(GameMap map, MatchState state, MatchView view, IReadOnlyDictionary<UnitId, MatchUnit> gone, SeatId? viewer, bool readsAll = false)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
@@ -51,9 +53,36 @@ public static class UnitBirths
             .. wanted.Order()
                 .Select(id => known.GetValueOrDefault(id) ?? gone.GetValueOrDefault(id))
                 .OfType<MatchUnit>()
-                .Select(unit => Of(map, state, unit, viewer, known.ContainsKey(unit.Id))),
+                .Select(unit => Of(map, state, unit, viewer, known.ContainsKey(unit.Id)) with { Service = RecordOf(state, unit, known.ContainsKey(unit.Id) && MayRead(state, unit, viewer, readsAll)) }),
         ];
     }
+
+    /// <summary>Tells whether the viewer may read a unit's record.</summary>
+    /// <remarks>
+    /// <para>Purpose: A record says where a unit has been, so another side's stays hidden while the match runs.</para>
+    /// <para>When to use: By the birth builder.</para>
+    /// <para>Expected outcome: True for an observer, for the owner and once the match has a result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="unit">The unit.</param>
+    /// <param name="viewer">The seat that looks, or none for an observer.</param>
+    /// <param name="readsAll">Whether the caller already knows that the viewer may read every record.</param>
+    private static bool MayRead(MatchState state, MatchUnit unit, SeatId? viewer, bool readsAll) =>
+        readsAll || viewer is not { } seat || unit.Owner == Owner.Of(seat) || state.Result is not null;
+
+    /// <summary>Gives the record that goes with a birth.</summary>
+    /// <remarks>
+    /// <para>Purpose: A missile has no service, and a destroyed unit's record is gone, so an empty one would claim it was Green.</para>
+    /// <para>When to use: By the birth builder.</para>
+    /// <para>Expected outcome: The record, or null.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The match.</param>
+    /// <param name="unit">The unit.</param>
+    /// <param name="shown">Whether the unit is alive and the viewer may read it.</param>
+    private static ServiceRecord? RecordOf(MatchState state, MatchUnit unit, bool shown) =>
+        shown && unit.Type != UnitType.Missile ? ServiceLookup.Of(state, unit.Id) : null;
 
     /// <summary>Lists the last turn reports whose casualties the records may name.</summary>
     /// <remarks>

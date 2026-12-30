@@ -48,5 +48,6 @@ internal sealed class BirthLedger
     /// <param name="state">The match.</param>
     /// <param name="view">The view.</param>
     /// <param name="viewer">The seat the view is for, or null for every side.</param>
-    public ImmutableArray<UnitBirth> For(GameMap map, MatchState state, MatchView view, SeatId? viewer) => UnitBirths.Of(map, state, view, _gone, viewer);
+    /// <param name="readsAll">Whether the client may read every service record, as an observer may.</param>
+    public ImmutableArray<UnitBirth> For(GameMap map, MatchState state, MatchView view, SeatId? viewer, bool readsAll = false) => UnitBirths.Of(map, state, view, _gone, viewer, readsAll);
 }

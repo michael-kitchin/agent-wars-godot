@@ -48,6 +48,7 @@ public static class PlanningState
             TurnNumber = view.TurnNumber,
             Phase = view.Phase,
             Result = view.Result,
+            ServiceRecords = view.Own.Units.Where(unit => unit.Service is not null).ToImmutableSortedDictionary(unit => unit.Id, unit => unit.Service!),
             Control = view.Controllers.ToImmutableSortedDictionary(control => control.Cell, control => control.Owner),
             Infrastructure = infrastructure,
             Production = view.Own.Queues.ToImmutableSortedDictionary(plan => plan.Cell, plan => new HexProduction(plan.Queue, plan.StoredPoints, plan.KeepBuilding)),

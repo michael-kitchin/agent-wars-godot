@@ -49,7 +49,8 @@ public static class ReplaySteps
     /// <param name="map">The match's map.</param>
     /// <param name="turn">The turn to show.</param>
     /// <param name="viewer">Through whose eyes.</param>
-    public static ReplayStep Build(MatchRecordReader reader, GameMap map, int turn, ReplayViewer viewer)
+    /// <param name="hasEnded">Whether the match has ended, after which every viewer reads every service record.</param>
+    public static ReplayStep Build(MatchRecordReader reader, GameMap map, int turn, ReplayViewer viewer, bool hasEnded = false)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(map);
@@ -73,7 +74,7 @@ public static class ReplaySteps
             ViewBefore = before,
             Playback = PlaybackOf(reader, events, viewer),
             Sights = viewer.IsEverySide ? SightsOf(reader, events) : [],
-            Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat),
+            Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat, hasEnded),
         };
     }
 

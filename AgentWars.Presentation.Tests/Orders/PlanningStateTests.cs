@@ -151,6 +151,20 @@ public sealed class PlanningStateTests
         Assert.Equal(truth.Seats.Select(seat => seat.Id), rebuilt.Seats.Select(seat => seat.Id));
     }
 
+    /// <summary>The rebuilt state holds the records of the seat's own units, so the client's rank rules answer as the host's do.</summary>
+    [Fact]
+    public void TheRebuiltStateHoldsOwnServiceRecords()
+    {
+        GameMap map = _maps.Map("western_europe");
+        MatchState truth = OpeningMatch.Start(map, true, SeatKind.Human, SeatKind.Ai);
+        MatchUnit veteran = truth.Units.First(unit => unit.Owner == Owner.Of(new SeatId(1)) && unit.Type == UnitType.Infantry);
+        truth = truth with { ServiceRecords = truth.ServiceRecords.SetItem(veteran.Id, new AgentWars.Core.Service.ServiceRecord { FightsUnderFire = 5 }) };
+
+        MatchState rebuilt = PlanningState.From(map, OpeningMatch.ViewOf(map, truth, 1));
+
+        Assert.Equal(5, rebuilt.ServiceRecords[veteran.Id].FightsUnderFire);
+    }
+
     /// <summary>A damaged own unit and a damaged enemy unit that the seat sees keep their steps lost in the view and the rebuilt state.</summary>
     [Fact]
     public void DamageReachesTheViewAndTheRebuiltState()

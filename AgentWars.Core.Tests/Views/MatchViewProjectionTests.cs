@@ -111,6 +111,7 @@ public sealed class MatchViewProjectionTests
         MatchState changed = with with
         {
             Seed = with.Seed + 1,
+            ServiceRecords = with.ServiceRecords.SetItem(hidden.Id, new AgentWars.Core.Service.ServiceRecord { Kills = 4 }),
             Units = [.. with.Units.Select(unit => unit.Id == hidden.Id ? unit with { Cell = hiddenC } : unit)],
             Control = with.Control.SetItem(hiddenB, Owner.Of(state.Seats[^1].Id)),
             FortifiedCells = with.FortifiedCells.SetItem(hiddenB, [hiddenB]),

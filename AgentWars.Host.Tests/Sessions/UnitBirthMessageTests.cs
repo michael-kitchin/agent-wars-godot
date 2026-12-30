@@ -34,6 +34,13 @@ public sealed class UnitBirthMessageTests(MapFixture maps) : IClassFixture<MapFi
 
         Assert.Equal(update.View.Own.Units.Length + update.View.OtherUnits.Length, update.Births.Length);
         Assert.NotEmpty(update.Births);
+        Assert.All(update.View.Own.Units.Where(unit => unit.Id.Type != AgentWars.Core.Units.UnitType.Missile), unit => Assert.NotNull(unit.Service));
+        var theirs = update.View.OtherUnits.Select(unit => unit.Id).ToHashSet();
+        Assert.All(update.Births.Where(birth => theirs.Contains(birth.Unit)), birth => Assert.Null(birth.Service));
+
+        var read = Assert.IsType<SeatViewUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(update)));
+        Assert.Equal(update.Births.Select(birth => birth.Service), read.Births.Select(birth => birth.Service));
+        Assert.Equal(update.View.Own.Units.Select(unit => unit.Service), read.View.Own.Units.Select(unit => unit.Service));
     }
 
     /// <summary>An observer of all sides gets a record for each unit.</summary>
@@ -70,6 +77,7 @@ public sealed class UnitBirthMessageTests(MapFixture maps) : IClassFixture<MapFi
         await client.SendAsync(new ObserveRequest(new SeatId(2)));
 
         ObserverViewUpdate update = await client.WaitForAsync<ObserverViewUpdate>(_ => true);
+        Assert.All(update.Births.Where(birth => birth.Unit.Type != AgentWars.Core.Units.UnitType.Missile), birth => Assert.NotNull(birth.Service));
 
         HashSet<AgentWars.Core.Units.UnitId> inView = [.. update.View.Own.Units.Select(unit => unit.Id), .. update.View.OtherUnits.Select(unit => unit.Id)];
         Assert.All(update.Births, birth => Assert.Contains(birth.Unit, inView));

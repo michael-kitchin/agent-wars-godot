@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Service;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 
@@ -18,6 +19,15 @@ namespace AgentWars.Core.Views;
 /// <param name="FormedTurn">The turn it was formed.</param>
 public sealed record UnitBirth(UnitId Unit, HexCell Cell, TerrainKind Terrain, string? Place, int FormedTurn)
 {
+    /// <summary>What the unit has done, when the viewer may read it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Service section of the unit tip.</para>
+    /// <para>When to use: Read it for the tooltip.</para>
+    /// <para>Expected outcome: The record for the viewer's own unit, for every unit seen by an observer and for every unit after the match ends, or null. A missile and a destroyed unit have none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ServiceRecord? Service { get; init; }
+
     /// <summary>The flag code of the unit's birth area.</summary>
     /// <remarks>
     /// <para>Purpose: The flag before the unit's name and the Origin row.</para>
