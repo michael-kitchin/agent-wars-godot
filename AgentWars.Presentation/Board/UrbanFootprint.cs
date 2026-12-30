@@ -27,12 +27,13 @@ public static class UrbanFootprint
     /// </remarks>
     /// <param name="spot">The block's spot.</param>
     /// <param name="cell">The block's cell.</param>
-    public static HintSpot Apply(HintSpot spot, HexCell cell)
+    /// <param name="index">The block's number in its cell.</param>
+    public static HintSpot Apply(HintSpot spot, HexCell cell, int index = 0)
     {
         ArgumentNullException.ThrowIfNull(spot);
         string text = $"{cell}:footprint";
-        double narrow = ShortLow + ((1.0 - ShortLow) * HintPlacement.Unit(text, 0, 5));
-        bool along = HintPlacement.Unit(text, 0, 6) < AlongShare;
+        double narrow = ShortLow + ((1.0 - ShortLow) * HintPlacement.Unit(text, index, 5));
+        bool along = HintPlacement.Unit(text, index, 6) < AlongShare;
         return spot with { StretchX = along ? 1.0 : narrow, StretchZ = along ? narrow : 1.0 };
     }
 }

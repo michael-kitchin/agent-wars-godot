@@ -99,7 +99,7 @@ public sealed class StreetGridTests
         double yaw = spots.Standing(hex, 0)[0].Yaw;
         double x = other.X - first.X;
         double z = other.Z - first.Z;
-        double spacing = StreetSizes.WorldSpacingShare * UrbanSlots.Spacing(surface.Frame, patch.Vertices.Length > 0 ? map.Profile.Resolutions.TacticalChildrenOf(hex).Order().First(cell => IsStreetCell(map, cell)) : hex);
+        double spacing = StreetSizes.WorldSpacingShare * StreetLattice.CellSpacing(surface.Frame, patch.Vertices.Length > 0 ? map.Profile.Resolutions.TacticalChildrenOf(hex).Order().First(cell => IsStreetCell(map, cell)) : hex);
 
         Assert.Equal(((x * Math.Cos(yaw)) - (z * Math.Sin(yaw))) / spacing, other.U - first.U, 6);
         StreetPatch again = StreetGrid.ForHex(map, surface.Frame, hex)!;

@@ -49,22 +49,11 @@ public sealed class UrbanSpotsTests
         return MapBoard.Create(map, view with { Damage = [.. damage] }, new SeatId(1));
     }
 
-    /// <summary>Tells the world point of a tactical cell.</summary>
-    /// <remarks>
-    /// <para>Purpose: Compares a spot with a cell.</para>
-    /// <para>When to use: By the tests.</para>
-    /// <para>Expected outcome: The cell's middle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="surface">The surface.</param>
-    /// <param name="cell">The cell.</param>
-    private static WorldPoint PointOf(MapSurface surface, HexCell cell) => surface.Frame.WorldAt(HexGrid.Center(cell));
-
     /// <summary>Tells whether a spot stands on a cell.</summary>
     /// <remarks>
-    /// <para>Purpose: A spot is inside its cell, at most half an inradius from the middle.</para>
+    /// <para>Purpose: A spot is in the middle of a street square whose middle lies in its cell.</para>
     /// <para>When to use: By the tests.</para>
-    /// <para>Expected outcome: True when no neighbor's middle is nearer than the cell's.</para>
+    /// <para>Expected outcome: True when the cell holds the point.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="surface">The surface.</param>
@@ -72,8 +61,7 @@ public sealed class UrbanSpotsTests
     /// <param name="cell">The cell.</param>
     private static bool IsOn(MapSurface surface, HintSpot spot, HexCell cell)
     {
-        double Away(HexCell other) => Math.Pow(PointOf(surface, other).X - spot.Point.X, 2) + Math.Pow(PointOf(surface, other).Z - spot.Point.Z, 2);
-        return HexGrid.Disk(cell, 1).All(other => Away(cell) <= Away(other));
+        return HexGrid.CellAt(surface.Frame.LatLngAtWorld(spot.Point.X, spot.Point.Z), cell.Resolution) == cell;
     }
 
     /// <summary>No block stands where rubble lies, for 0, 1, 3 and all losses.</summary>
@@ -364,9 +352,9 @@ public sealed class UrbanSpotsTests
                 HintLevel level = levels[cells[index]];
                 double height = standing[index].Scale * standing[index].Height;
                 Assert.InRange(height, UrbanHeights.Block(level, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(level, 1.0, UrbanHeights.WorldTop));
-                // A block is narrowed where its cells are close, and its heap is as wide as it.
+                // A block is shrunk to fit its street square, and its heap is as wide as it.
                 double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
-                Assert.InRange(standing[index].Width, 0.7 * share, share + 1e-9);
+                Assert.InRange(standing[index].Width, 0.4 * share, share + 1e-9);
                 double rise = HintKinds.StepOf(HintKind.Rubble, level).HeightShare;
                 Assert.InRange(heaps[index].Height, rise * HintKinds.RubbleRise.Low, rise * HintKinds.RubbleRise.High);
                 Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);

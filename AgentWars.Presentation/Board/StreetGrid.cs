@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
-using AgentWars.Core.Terrain;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Surface;
 
@@ -59,19 +58,15 @@ public static class StreetGrid
     /// <param name="spacingShare">The line spacing as a share of the cell spacing.</param>
     private static StreetPatch? Build(GameMap map, SurfaceFrame frame, HexCell hex, IEnumerable<HexCell> cells, double spacingShare)
     {
-        double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
-        WorldPoint anchor = frame.WorldAt(HexGrid.Center(hex));
-        HexCell[] urban = [.. cells.Where(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.IsUrban && tactical.Terrain != TerrainKind.Water && Math.Abs(HexGrid.Center(cell).Latitude) < frame.Projection.MaxAbsLatitude - 0.01)];
-        if (urban.Length == 0)
+        HexCell[] urban = [.. StreetLattice.UrbanOnLand(map, frame, cells)];
+        if (StreetLattice.For(map, frame, hex, urban, spacingShare) is not { } lattice)
         {
             return null;
         }
 
-        double cellSpacing = UrbanSlots.Spacing(frame, urban[0]);
-        double spacing = spacingShare * cellSpacing;
-        double lift = StreetSizes.LiftShare * cellSpacing;
-        double yaw = CityTurn.YawOf(hex, frame);
-        (double cosine, double sine) = (Math.Cos(yaw), Math.Sin(yaw));
+        double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
+        WorldPoint anchor = lattice.Anchor;
+        double lift = StreetSizes.LiftShare * lattice.Spacing / spacingShare;
         List<StreetVertex> vertices = [];
         List<int> indices = [];
         foreach (HexCell cell in urban)
@@ -83,9 +78,8 @@ public static class StreetGrid
         // The grid coordinates come last, so that every corner reads one anchor, turn and spacing.
         ImmutableArray<StreetVertex> placed = [.. vertices.Select(corner =>
         {
-            double x = corner.X - anchor.X;
-            double z = corner.Z - anchor.Z;
-            return corner with { U = ((x * cosine) - (z * sine)) / spacing, V = ((x * sine) + (z * cosine)) / spacing, Lift = lift };
+            (double u, double v) = lattice.GridOf(new WorldPoint(corner.X, corner.Z));
+            return corner with { U = u, V = v, Lift = lift };
         })];
         return new StreetPatch(hex, placed, [.. indices]);
     }
@@ -94,7 +88,7 @@ public static class StreetGrid
     /// <param name="point">The point.</param>
     /// <param name="anchor">The anchor.</param>
     /// <param name="worldWidth">The world's width, or 0.</param>
-    private static WorldPoint Unwrap(WorldPoint point, WorldPoint anchor, double worldWidth) => new(anchor.X + UrbanSlots.Short(point.X - anchor.X, worldWidth), point.Z);
+    private static WorldPoint Unwrap(WorldPoint point, WorldPoint anchor, double worldWidth) => new(anchor.X + StreetLattice.Short(point.X - anchor.X, worldWidth), point.Z);
 
     /// <summary>Fans a cell's outline into triangles from its middle and splits each into four, so that the overlay can bend with the ground.</summary>
     /// <param name="vertices">Receives the corners, shared between the triangles of the cell.</param>

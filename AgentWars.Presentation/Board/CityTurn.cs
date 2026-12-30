@@ -31,7 +31,7 @@ public static class CityTurn
 
     /// <summary>Gives the yaw that turns a square's edge to a hex's angle on a frame.</summary>
     /// <remarks>
-    /// <para>Purpose: North is not one world direction on every projection, so it is measured at the hex's middle through the frame. A yaw takes +X toward -Z (<see cref="SlotSquare"/>), so seen from above it grows against the clock, and an angle east of north, which runs with the clock, is taken from the yaw of north.</para>
+    /// <para>Purpose: North is not one world direction on every projection, so it is measured at the hex's middle through the frame. A yaw takes +X toward -Z (<see cref="Surface.HintSpot.Yaw"/>), so seen from above it grows against the clock, and an angle east of north, which runs with the clock, is taken from the yaw of north.</para>
     /// <para>When to use: When a hex's blocks or streets are prepared, with the map's frame or the battle's.</para>
     /// <para>Expected outcome: A yaw in radians.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null frame.</para>

@@ -108,7 +108,7 @@ public static class HintPlacement
     /// <summary>Places the block of one urban tactical cell.</summary>
     /// <remarks>
     /// <para>Purpose: A block stands at the middle of its tactical cell, with the turn, height and shade from the cell's hash.</para>
-    /// <para>When to use: When the city cluster of a battle cell is placed. The world map chooses its blocks' places with <see cref="Board.UrbanSlots"/>.</para>
+    /// <para>When to use: When the city cluster of a battle cell is placed. The world map chooses its blocks' places with <see cref="Board.UrbanSpots"/>.</para>
     /// <para>Expected outcome: One spot, or null when the cell's middle is off the map or a block or a heap there would reach over water. The level is not known here, so the block is taken at its widest.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
