@@ -95,11 +95,8 @@ public static class UrbanSlots
         WorldPoint center = frame.WorldAt(HexGrid.Center(cell));
         double nearest = double.PositiveInfinity;
         bool border = false;
-        foreach (HexCell neighbor in HexGrid.Disk(cell, 1).Where(other => other != cell))
+        foreach ((HexCell neighbor, double x, double z) in Neighbours(frame, cell, center))
         {
-            WorldPoint at = frame.WorldAt(HexGrid.Center(neighbor));
-            double x = Short(at.X - center.X, wrap);
-            double z = at.Z - center.Z;
             nearest = Math.Min(nearest, Math.Sqrt((x * x) + (z * z)));
             border |= HexGrid.Parent(neighbor, hex.Resolution) != hex;
         }
@@ -115,6 +112,35 @@ public static class UrbanSlots
         });
 
         return new SlotSite(cell, hex, center) { Width = Width(full, nearest), FallbackWidth = Math.Min(full, FallbackShare * nearest), Inradius = inradius, Border = border, CityTurn = Board.CityTurn.YawOf(hex, frame) };
+    }
+
+    /// <summary>Gives the distance from a cell's middle to the nearest neighbor's middle, which is the cell spacing of a map at that place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The street grid and the blocks measure a map's cells the same way.</para>
+    /// <para>When to use: When a size is a share of the cell spacing.</para>
+    /// <para>Expected outcome: A distance in world units.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null frame.</para>
+    /// </remarks>
+    /// <param name="frame">The frame.</param>
+    /// <param name="cell">The cell.</param>
+    public static double Spacing(SurfaceFrame frame, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        return Neighbours(frame, cell, frame.WorldAt(HexGrid.Center(cell))).Min(item => Math.Sqrt((item.X * item.X) + (item.Z * item.Z)));
+    }
+
+    /// <summary>Lists a cell's neighbors with their offsets from its middle, the short way round a world that wraps.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="cell">The cell.</param>
+    /// <param name="center">The cell's middle.</param>
+    private static IEnumerable<(HexCell Cell, double X, double Z)> Neighbours(SurfaceFrame frame, HexCell cell, WorldPoint center)
+    {
+        double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
+        return HexGrid.Disk(cell, 1).Where(other => other != cell).Select(other =>
+        {
+            WorldPoint at = frame.WorldAt(HexGrid.Center(other));
+            return (other, Short(at.X - center.X, wrap), at.Z - center.Z);
+        });
     }
 
     /// <summary>Says whether two blocks' squares overlap.</summary>
@@ -236,5 +262,5 @@ public static class UrbanSlots
     /// <summary>Gives the short way between two places of a world that wraps.</summary>
     /// <param name="difference">The difference of their X values.</param>
     /// <param name="worldWidth">The world's width, or 0 for one that does not wrap.</param>
-    private static double Short(double difference, double worldWidth) => worldWidth > 0.0 ? difference - (worldWidth * Math.Round(difference / worldWidth)) : difference;
+    internal static double Short(double difference, double worldWidth) => worldWidth > 0.0 ? difference - (worldWidth * Math.Round(difference / worldWidth)) : difference;
 }
