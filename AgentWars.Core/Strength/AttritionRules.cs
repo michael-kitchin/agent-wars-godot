@@ -1,6 +1,7 @@
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -94,7 +95,8 @@ public static class AttritionRules
             || unit.Type is not (UnitType.Infantry or UnitType.Armor)
             || unit.Owner.Seat is null
             || unit.Carrier is not null
-            || UnitStrength.HitsLeft(state.Settings, unit) <= 1)
+            || UnitStrength.HitsLeft(state.Settings, unit) <= 1
+            || RankBenefits.IgnoresWeather(state.Settings, unit.Type, ServiceLookup.Of(state, unit.Id)))
         {
             return false;
         }
