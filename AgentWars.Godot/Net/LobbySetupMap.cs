@@ -30,6 +30,7 @@ internal static class LobbySetupMap
             TurnLimit = setup.TurnLimit ?? AgentWars.Core.Outcomes.VictorySettings.DefaultTurnLimit,
             FogOfWar = setup.FogOfWar,
             SightCues = setup.SightCues,
+            StepLosses = setup.StepLosses,
             Origin = setup.Bonuses.Origin,
             Terrain = setup.Bonuses.Terrain,
             Weather = setup.Bonuses.Weather,
@@ -58,6 +59,9 @@ internal static class LobbySetupMap
             options.FogOfWar && options.SightCues,
             new MatchBonusLevels(options.Origin, options.Terrain, options.Weather, options.Tech),
             options.AiMessages,
-            options.Agreements);
+            options.Agreements)
+        {
+            StepLosses = options.StepLosses,
+        };
     }
 }

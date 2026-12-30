@@ -1,5 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.State;
+using AgentWars.Core.Combat;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -125,6 +128,40 @@ internal static class HexTooltipTerrain
 
         WeatherState weather = WeatherRules.StateAt(context.Map, cell, context.State.TurnNumber, bonuses.StartMonth);
         return HexTooltipLine.Labeled("Weather", [new TipRun(weather.ToString(), Icon: WeatherIcon(weather))]);
+    }
+
+    /// <summary>The odds of weather attrition on a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says before Ready what the weather here may cost, or that the viewer's city shelters.</para>
+    /// <para>When to use: After the weather line.</para>
+    /// <para>Expected outcome: Null with step losses or the weather bonus off, in mild weather and on an unexplored hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="context">The hex tip's facts.</param>
+    /// <param name="cell">The hex.</param>
+    public static ImmutableArray<TipRun>? Attrition(HexTooltipContext context, HexCell cell)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        MatchBonuses bonuses = context.State.Settings.Bonuses;
+        if (!context.State.Settings.StepLosses || bonuses.Weather == BonusLevel.Off || !context.IsExplored(cell))
+        {
+            return null;
+        }
+
+        WeatherState weather = WeatherRules.StateAt(context.Map, cell, context.State.TurnNumber, bonuses.StartMonth);
+        if (weather == WeatherState.Mild)
+        {
+            return null;
+        }
+
+        if (context.Viewer is { } viewer && AttritionRules.IsShelteredHex(context.Map, context.State, cell, Owner.Of(viewer)))
+        {
+            return HexTooltipLine.Labeled("Attrition", "none here (city shelter)");
+        }
+
+        int percent = AttritionRules.Threshold(context.Map.Profile.Id, bonuses.Weather) * 100 / CombatValues.DieSides;
+        string word = weather.ToString().ToLowerInvariant();
+        return HexTooltipLine.Labeled("Attrition", string.Create(CultureInfo.InvariantCulture, $"{percent}% for infantry and armor without a {word} bonus"));
     }
 
     /// <summary>Gives the Effects line.</summary>

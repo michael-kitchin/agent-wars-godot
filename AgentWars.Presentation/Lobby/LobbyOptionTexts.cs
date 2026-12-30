@@ -42,6 +42,15 @@ public static class LobbyOptionTexts
     /// <summary>The tip of the Auto-start AI checkbox, from the reference.</summary>
     public const string AutoStartTip = "Leave this checked to turn opponent planning on when the match starts, when at least one AI opponent on this screen has an API key and a model. Uncheck it, or start without them, and planning stays off.";
 
+    /// <summary>The tip of the Step losses box.</summary>
+    /// <remarks>
+    /// <para>Purpose: Says what the option changes.</para>
+    /// <para>When to use: On the new-game screen, in the lobby and on the Match tab.</para>
+    /// <para>Expected outcome: The sentence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const string StepLossesTip = "Check this to make units take more than one hit to destroy. Units then cost more, and a damaged unit can be repaired in a city its side controls.";
+
     /// <summary>The tip of the fog of war box.</summary>
     public const string FogTip = "Leave this checked to hide places and enemy units you have not seen. Uncheck it to show the whole map for the next match.";
 

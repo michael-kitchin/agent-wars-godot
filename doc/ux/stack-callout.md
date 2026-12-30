@@ -15,6 +15,8 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 ## Information Displayed
 
 - One row per unit in the hex, sorted by side, then type, then name. Each row shows the unit's origin flag, then its name.
+- With step losses on, the name of a damaged unit ends with its hits left out of the hits of its type, such as "2/3". A whole unit reads as before.
+- With step losses on and the weather bonus on, the viewer's own unit that may lose a step if it ends the turn in this hex has the icon of the weather after its name, with the tip "May lose a step to the weather if it ends the turn here." A unit in a city that shelters it, and a unit with a birth bonus against that weather, have no mark.
 - After each name stand the icons of the unit's bonuses, in the order tech, terrain, weather, by the rules of the Bonuses tip: only for a bonus that the match has on and the unit's birth has a fact for, and one weather icon for each weather tag of its birth hex. Rows of every side show them, and a unit with no birth record shows none. Resting on an icon shows the unit's Bonuses tip. The origin flag already shows the home area. The callout widens to hold the longest row.
 - The rows are also the layers of the hex's piece, the first row on top, and a selected unit's layer shows a gold band ([map-surface.md](map-surface.md)).
 - In a match of three or more seats, another seat's unit reads "{side} · {unit}" with the numbered seat flag before the side name. A two-seat match keeps the plain name. A Neutral unit uses its plain name.
@@ -25,7 +27,7 @@ It stays closed for a click on a hex with exactly one stationary selectable unit
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 
-The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". A unit that the host sent no record for has no tip. The tip on a piece takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". With step losses on, a "Strength:" line with the hits left out of the hits of the type stands above "Bonuses:", and the viewer's own damaged unit also names what a repair costs on this map, such as "1/2 (repair 15 points)". A unit that the host sent no record for has no tip. The tip on a piece takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
 
 ## Inputs and Responses
 
@@ -72,6 +74,7 @@ Toggles exist only on this seat's units. Another human's units read like any ene
 - **The order of sides.** Rows sort by seat number with Neutral last, then type and unit name. The reference sorts the text of its side id.
 - **The numbered seat flag** before a side's name is the user's decision.
 - **Bonus icons in the rows.** The reference shows a unit's bonuses only in its tip. Here each row also shows their icons (the owner's decision of December 26, 2026).
+- **Strength and the attrition mark** are not in the reference. They show step losses, which the user asked for.
 
 ## Open Questions
 

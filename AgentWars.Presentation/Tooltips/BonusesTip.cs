@@ -119,6 +119,11 @@ public static class BonusesTip
             lines.Add(HexTooltipLine.Labeled("Mercenary", identity.Mercenary.Trim()));
         }
 
+        if (!string.IsNullOrWhiteSpace(identity.Strength))
+        {
+            lines.Add(HexTooltipLine.Labeled("Strength", identity.Strength));
+        }
+
         return lines;
     }
 

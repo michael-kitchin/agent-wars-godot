@@ -70,4 +70,13 @@ public sealed record BoardUnit(UnitId Id, Owner Owner, HexCell Cell, int Display
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public string? Label { get; init; }
+
+    /// <summary>The steps the unit has lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged unit shows its strength and, on the map, cracks.</para>
+    /// <para>When to use: With step losses on.</para>
+    /// <para>Expected outcome: 0 for a whole unit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
 }

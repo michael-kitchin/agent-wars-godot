@@ -42,12 +42,13 @@ public static class HostLobbySetup
         string victory = setup.Rule == AgentWars.Core.Outcomes.VictoryRule.MostCityHexesAtTurnLimit
             ? $"{LobbyOptionTexts.RuleLabel(setup.Rule)}, {LobbyOptionTexts.TurnLimitLabel(setup.TurnLimit)}"
             : LobbyOptionTexts.RuleLabel(setup.Rule);
-        return
+        ImmutableArray<HostLobbySetupRow> rows =
         [
             new("Victory", "Victory", victory),
             new("Fog", "Fog of war", setup.FogOfWar ? "On" : "Off"),
             new("Agreements", "Agreements", Agreements(setup)),
         ];
+        return setup.StepLosses ? rows.Insert(2, new("StepLosses", "Step losses", "On")) : rows;
     }
 
     /// <summary>Sums the agreement allowances in one phrase.</summary>

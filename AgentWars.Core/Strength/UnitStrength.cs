@@ -51,8 +51,20 @@ public static class UnitStrength
     public static int HitsLeft(MatchSettings settings, MatchUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return Math.Max(1, MaxHits(settings, unit.Type) - unit.StepsLost);
+        return HitsLeft(settings, unit.Type, unit.StepsLost);
     }
+
+    /// <summary>The hits left of a unit of a type that has lost some steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: For a caller that holds a view row and no match unit.</para>
+    /// <para>When to use: To show strength.</para>
+    /// <para>Expected outcome: At least 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The options of the match.</param>
+    /// <param name="type">The unit type.</param>
+    /// <param name="stepsLost">The steps lost.</param>
+    public static int HitsLeft(MatchSettings settings, UnitType type, int stepsLost) => Math.Max(1, MaxHits(settings, type) - stepsLost);
 
     /// <summary>How many units each number of hits destroys, by the rule of who takes a hit.</summary>
     /// <remarks>

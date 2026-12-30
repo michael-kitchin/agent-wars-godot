@@ -29,3 +29,4 @@
 | Implement the plan | User | The test that lists what an enemy unit's view holds may be changed to expect the new lost-steps member, beyond the plan's allowed kinds of test edit. | User choice |
 
 | Complete the plan | Agent (sonnet) | The stored-state test fixture now gives values for the new turn report lists, and no expected value changed. | The storage coverage test requires every stored member to vary across its samples, as the plan already says for the new unit and option members. |
+| Complete the plan | Agent (sonnet) | The Match tab and the joiner's lobby summary show a Step losses row only when the option is on. | With the option off nothing new shows, and two existing tests pin the Match tab's row list. |

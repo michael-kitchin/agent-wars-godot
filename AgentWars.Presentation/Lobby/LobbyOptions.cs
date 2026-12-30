@@ -107,6 +107,15 @@ public sealed record LobbyOptions
     /// </remarks>
     public bool SightCues { get; init; } = true;
 
+    /// <summary>Gets whether units take more than one hit to destroy.</summary>
+    /// <remarks>
+    /// <para>Purpose: The match option of step losses.</para>
+    /// <para>When to use: On the new-game screen and in the lobby.</para>
+    /// <para>Expected outcome: Off by default.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool StepLosses { get; init; }
+
     /// <summary>Whether the models plan from the first turn.</summary>
     /// <remarks>
     /// <para>Purpose: Auto-start AI of the reference. It matters only when a side has a key and a model.</para>
@@ -202,6 +211,7 @@ public sealed record LobbyOptions
         new(Size, VictorySettings.ForRequest(Rule, TurnLimit), FogOfWar)
         {
             SightCues = FogOfWar && SightCues,
+            StepLosses = StepLosses,
             Bonuses = new MatchBonuses(Origin, Terrain, Weather, Tech, StartMonth),
             Diplomacy = DiplomacySettings.Default with { AiMessages = AiMessages, Agreements = Agreements },
             Battles = observing ? (AiOnlyBattles == AiOnlyBattles.None ? BattleSettings.Off : new BattleSettings(AiOnlyBattles, BeatLimit, HumanBattles.Off)) : new BattleSettings(AiOnlyBattles.None, AiOnlyBeatLimit.DefaultLimit, WithHumans),

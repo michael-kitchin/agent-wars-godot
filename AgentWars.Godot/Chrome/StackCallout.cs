@@ -249,6 +249,30 @@ internal sealed partial class StackCallout : PanelContainer
         ChromeTheme.PaddedButton(button, horizontal, vertical);
     }
 
+    /// <summary>The mark of a unit the weather may wear down.</summary>
+    /// <remarks>
+    /// <para>Purpose: Draws the weather of its hex with a tip.</para>
+    /// <para>When to use: For an exposed unit of the viewer.</para>
+    /// <para>Expected outcome: A small picture.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="weather">The weather icon.</param>
+    private static TextureRect AttritionMark(TipIcon weather)
+    {
+        var mark = new TextureRect
+        {
+            Name = "Attrition",
+            Texture = TipPictures.Of(weather),
+            CustomMinimumSize = new Vector2(TipPictures.IconSize, TipPictures.IconSize),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Pass,
+        };
+        mark.SetTip(ControlTips.AttritionMarkTip);
+        return mark;
+    }
+
     /// <summary>Builds one row.</summary>
     /// <remarks>
     /// <para>Purpose: The toggle or a spacer of its size, the seat flag for another seat's unit, the origin flag and the name.</para>
@@ -271,6 +295,11 @@ internal sealed partial class StackCallout : PanelContainer
         }
 
         box.AddChild(new Label { Text = row.Text });
+        if (row.WeatherMark is { } weather)
+        {
+            box.AddChild(AttritionMark(weather));
+        }
+
         var icons = new HBoxContainer { Name = "Bonuses", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         icons.AddThemeConstantOverride("separation", 2);
         foreach (Control icon in atlas.Icons(row.Unit.Id))

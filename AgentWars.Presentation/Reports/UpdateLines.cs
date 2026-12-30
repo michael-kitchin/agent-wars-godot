@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Production;
 using AgentWars.Core.Text;
@@ -55,6 +56,49 @@ public static class UpdateLines
         }
 
         return [.. lines.Select(ReportLine.Of)];
+    }
+
+    /// <summary>The lines about damaged, repaired and worn units.</summary>
+    /// <remarks>
+    /// <para>Purpose: Each unit counts once, however many hits it took, and a damaged unit that was also lost is left to the losses.</para>
+    /// <para>When to use: After the primary lines.</para>
+    /// <para>Expected outcome: Nothing with step losses off, because the report's lists are then empty.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="report">The report.</param>
+    /// <param name="own">Whether it is the viewer's own report, and not the merged report of an observer.</param>
+    /// <param name="name">The name of a unit.</param>
+    public static ImmutableArray<ReportLine> Strength(TurnReport report, bool own, Func<UnitId, string> name)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(name);
+        HashSet<UnitId> lost = [.. report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses).Select(loss => loss.Unit)];
+        IEnumerable<UnitDamage> damage = own ? report.Combat.OwnDamage : report.Combat.OwnDamage.Concat(report.Combat.EnemyDamage);
+        List<ReportLine> lines = [];
+        AddUnits(lines, damage.Select(row => row.Unit).Where(unit => !lost.Contains(unit)), "damaged", name);
+        AddUnits(lines, report.Repaired.Select(row => row.Unit), "repaired", name);
+        AddUnits(lines, report.Weathered.Select(row => row.Unit), "worn by weather", name);
+        return [.. lines];
+    }
+
+    /// <summary>Adds a line that counts and names units, when there are any.</summary>
+    /// <remarks>
+    /// <para>Purpose: One wording for the three lines.</para>
+    /// <para>When to use: By <see cref="Strength"/>.</para>
+    /// <para>Expected outcome: Such as "2 units damaged: Armor 1 and Infantry 3."</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lines">The lines.</param>
+    /// <param name="units">The units, which may repeat.</param>
+    /// <param name="what">What happened to them.</param>
+    /// <param name="name">The name of a unit.</param>
+    private static void AddUnits(List<ReportLine> lines, IEnumerable<UnitId> units, string what, Func<UnitId, string> name)
+    {
+        string[] names = [.. units.Distinct().Select(name)];
+        if (names.Length > 0)
+        {
+            lines.Add(ReportLine.Of(string.Create(CultureInfo.InvariantCulture, $"{names.Length:N0} {Counted.Word(names.Length, "unit", "units")} {what}: {ProseList.WithSerialComma(names)}.")));
+        }
     }
 
     /// <summary>Writes the lines about queues that paused.</summary>

@@ -1,3 +1,4 @@
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
@@ -49,9 +50,27 @@ public static class AttritionRules
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(unit);
-        return state.Control.TryGetValue(unit.Cell, out var owner)
-            && owner == unit.Owner
-            && state.Infrastructure.GetValueOrDefault(unit.Cell).UrbanCells >= map.Profile.Rules.NavalMinUrbanCells;
+        return IsShelteredHex(map, state, unit.Cell, unit.Owner);
+    }
+
+    /// <summary>Whether a hex shelters the units of an owner.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same test as <see cref="IsSheltered"/>, for a hex with no unit in question.</para>
+    /// <para>When to use: For the hex tip.</para>
+    /// <para>Expected outcome: True when the owner controls the hex and it has enough intact city cells.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <param name="state">The match state.</param>
+    /// <param name="cell">The hex.</param>
+    /// <param name="owner">The owner.</param>
+    public static bool IsShelteredHex(GameMap map, MatchState state, HexCell cell, Owner owner)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Control.TryGetValue(cell, out Owner controller)
+            && controller == owner
+            && state.Infrastructure.GetValueOrDefault(cell).UrbanCells >= map.Profile.Rules.NavalMinUrbanCells;
     }
 
     /// <summary>Whether a unit rolls for attrition at the end of a turn.</summary>

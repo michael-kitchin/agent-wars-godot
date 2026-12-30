@@ -63,6 +63,8 @@ internal sealed partial class GameOptionsPopover : PanelContainer
     /// <summary>The Sight cues box, which is locked while fog of war is off.</summary>
     private CheckBox _cues = null!;
 
+    private CheckBox _steps = null!;
+
     /// <summary>The AI-only battles picker.</summary>
     private OptionPick<AiOnlyBattles>? _modePick;
 
@@ -183,6 +185,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
 
         _rulePick!.Set(options.Rule);
         _fog.SetPressedNoSignal(options.FogOfWar);
+        _steps.SetPressedNoSignal(options.StepLosses);
         ShowCues(options);
         _levels["Origin"].Set(options.Origin);
         _levels["Tech"].Set(options.Tech);
@@ -467,6 +470,10 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         _fog.Toggled += on => _change(_options with { FogOfWar = on });
         _fog.SetTip(LobbyOptionTexts.FogTip);
         _form.AddSelfLabelled(_fog);
+        _steps = new CheckBox { Text = "Step losses", ButtonPressed = _options.StepLosses, Name = "StepLosses" };
+        _steps.Toggled += on => _change(_options with { StepLosses = on });
+        _steps.SetTip(LobbyOptionTexts.StepLossesTip);
+        _form.AddSelfLabelled(_steps);
         SightCuesFogRule rule = SightCuesFogRule.Of(_options.FogOfWar, _options.SightCues);
         _cues = new CheckBox { Text = "Sight cues", Disabled = rule.Disabled, ButtonPressed = rule.Checked, Name = "SightCues" };
         _cues.Toggled += on => _change(_options with { SightCues = on });

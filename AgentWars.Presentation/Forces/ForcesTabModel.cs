@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Presentation.Board;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Text;
@@ -174,7 +175,7 @@ public sealed class ForcesTabModel
             .. view.Own.Units
                 .OrderBy(unit => Array.IndexOf(Types, unit.Id.Type))
                 .ThenBy(unit => unit.Id)
-                .Select(unit => new ForcesTabRow { Unit = unit.Id, Name = UnitLabels.Of(unit.Id), OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Cell = unit.Cell, Code = codes.GetValueOrDefault(unit.Cell) ?? "?", Status = statuses[unit.Id], IsSelectable = unit.Carrier is null }),
+                .Select(unit => new ForcesTabRow { Unit = unit.Id, Name = StrengthText.After(UnitLabels.Of(unit.Id), view.Settings, unit.Id.Type, unit.StepsLost), OriginCode = unit.OriginCode, IsMercenary = unit.IsMercenary, Cell = unit.Cell, Code = codes.GetValueOrDefault(unit.Cell) ?? "?", Status = statuses[unit.Id], IsSelectable = unit.Carrier is null }),
         ];
         UnitCaps caps = UnitCaps.ForSize(view.Settings.Size);
         ImmutableDictionary<UnitType, (int Fielded, int Cap)> counts = Types.ToImmutableDictionary(type => type, type => (SideTotals.Fielded(view, type), caps.For(type)));

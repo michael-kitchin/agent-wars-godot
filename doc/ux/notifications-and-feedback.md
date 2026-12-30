@@ -39,6 +39,8 @@ An AI commander's words show in a window at the top of the map, left of the cons
 
 ### The Map Toast
 
+With step losses on, a turn's toast also says which of the viewer's units were damaged, repaired or worn by weather, as the Reports tab does ([reports-tab.md](reports-tab.md)).
+
 It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is a third of that map wide, at least 62 px high and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text with a dismiss control (×).
 
 The chat panel ([chat-panel.md](chat-panel.md)), which uses the same corner, hides while the toast shows.
