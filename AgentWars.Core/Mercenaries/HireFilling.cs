@@ -5,6 +5,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Scenarios;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -185,6 +186,10 @@ public static class HireFilling
             (UnitId id, int display, MatchSeat counted) = owner.NextUnit(order.Type);
             var unit = new MatchUnit(id, Owner.Of(seat), order.Cell, BirthOriginSelection.Select(map, order.Cell, current.Seed, id, current.Rubble), display) { FormedTurn = current.TurnNumber + 1, IsMercenary = true };
             current = current.WithSeat(seat, _ => counted) with { Units = current.Units.Add(unit) };
+            if (order.Type != UnitType.Missile)
+            {
+                current = current with { ServiceRecords = current.ServiceRecords.SetItem(id, new ServiceRecord { Hire = HireOrigin.Raised }) };
+            }
         }
 
         used[order.Cell] = used.GetValueOrDefault(order.Cell) + (count * option.UnitCost);

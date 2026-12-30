@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.State;
@@ -41,6 +42,14 @@ public static class UnitTransfer
             }
 
             changed.Add(unit with { Owner = Owner.Neutral, IsMercenary = false });
+            if (unit.Owner.Seat is { } former && unit.Type != UnitType.Missile)
+            {
+                ServiceRecord record = ServiceLookup.Of(current, unit.Id);
+                if (!record.FormerSeats.Contains(former))
+                {
+                    current = current with { ServiceRecords = current.ServiceRecords.SetItem(unit.Id, record with { FormerSeats = record.FormerSeats.Add(former) }) };
+                }
+            }
             StandingOrder order = unit.Type == UnitType.Missile
                 ? NewUnitOrders.HoldFire(unit.Id, Owner.Neutral, unit.Cell, state.TurnNumber)
                 : NewUnitOrders.Defend(unit.Id, Owner.Neutral, unit.Cell, state.TurnNumber);
@@ -78,8 +87,10 @@ public static class UnitTransfer
         MatchSeat taker = state.Seats.First(candidate => candidate.Id == seat);
         (int display, MatchSeat counted) = taker.NextDisplayOrder(found.Type);
         MatchUnit given = found with { Owner = Owner.Of(seat), IsMercenary = true, DisplayOrder = display };
+        ServiceRecord record = ServiceLookup.Of(state, unit);
         MatchState next = state with
         {
+            ServiceRecords = record.Hire == HireOrigin.Raised ? state.ServiceRecords : state.ServiceRecords.SetItem(unit, record with { Hire = HireOrigin.HiredFromNeutral }),
             StandingOrders = state.StandingOrders.Remove(unit),
             Units = [.. state.Units.Select(candidate => candidate.Id == unit ? given : candidate)],
         };

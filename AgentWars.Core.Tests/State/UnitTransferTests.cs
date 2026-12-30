@@ -5,6 +5,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Core.Units;
@@ -43,6 +44,27 @@ public sealed class UnitTransferTests
         MatchUnit missile = MercenaryFixture.Unit(opening, Owner.Of(One), opening.Seats[0].Code, UnitType.Missile, cell, 70);
         MatchUnit infantry = MercenaryFixture.Unit(opening, Owner.Of(One), opening.Seats[0].Code, UnitType.Infantry, cell, 71, true);
         return (opening with { Units = [.. opening.Units, missile, infantry] }, missile, infantry);
+    }
+
+    /// <summary>A unit remembers the seats that held it and how it was hired, and keeps the rest of its record.</summary>
+    [Fact]
+    public void ARecordKeepsItsFormerSeatsAndHireOrigin()
+    {
+        (MatchState state, _, MatchUnit infantry) = Start();
+        state = state with { ServiceRecords = state.ServiceRecords.SetItem(infantry.Id, new ServiceRecord { Kills = 2 }) };
+
+        MatchState hired = UnitTransfer.ToSeat(UnitTransfer.ToNeutral(state, [infantry.Id]), infantry.Id, new SeatId(3));
+
+        ServiceRecord record = ServiceLookup.Of(hired, infantry.Id);
+        Assert.Equal(HireOrigin.HiredFromNeutral, record.Hire);
+        Assert.Equal([One], record.FormerSeats);
+        Assert.Equal(2, record.Kills);
+
+        MatchState raised = UnitTransfer.ToSeat(
+            UnitTransfer.ToNeutral(state with { ServiceRecords = state.ServiceRecords.SetItem(infantry.Id, new ServiceRecord { Hire = HireOrigin.Raised }) }, [infantry.Id]),
+            infantry.Id,
+            One);
+        Assert.Equal(HireOrigin.Raised, ServiceLookup.Of(raised, infantry.Id).Hire);
     }
 
     /// <summary>A unit that turns Neutral gets a hold fire or defend order and stops being a mercenary.</summary>

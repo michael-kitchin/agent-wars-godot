@@ -4,6 +4,7 @@ using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Battles.Beats;
 using AgentWars.Core.Units;
@@ -99,6 +100,33 @@ public sealed class BattleEndTests
 
         Assert.Empty(ended.Destroyed);
         Assert.Equal(AgentWars.Core.Strength.UnitStrength.MaxHits(state.Settings, parent.Type) - 1, ended.State.Units.Single(unit => unit.Id == parent.Id).StepsLost);
+    }
+
+    /// <summary>A battle gives each survivor one fight under fire, its lost steps as hits, and one kill for each parent destroyed on the other side, cargo apart.</summary>
+    [Fact]
+    public void ABattleWritesFightsHitsAndKillsIntoTheRecords()
+    {
+        BattleWorld world = BattleWorld.Start();
+        (MatchState state, MatchUnit parent, _) = HumanBattle(world, _ => 1);
+        MatchUnit foe = state.Units.First(unit => state.Battle!.InitialPlaced.ContainsKey(unit.Id) && unit.Owner == world.Ai);
+        MatchUnit sunk = state.Units.First(unit => unit.Owner == world.Ai && unit.Id != foe.Id);
+        MatchUnit cargo = state.Units.First(unit => unit.Owner == world.Ai && unit.Id != foe.Id && unit.Id != sunk.Id) with { Carrier = sunk.Id };
+        int turn = state.Battle!.StrategicTurn;
+        state = state with
+        {
+            Settings = state.Settings with { StepLosses = true },
+            Units = [.. state.Units.Where(unit => unit.Id != sunk.Id && unit.Id != cargo.Id)],
+            Battle = state.Battle with { DestroyedParents = [new DestroyedBattleParent(sunk, "sunk"), new DestroyedBattleParent(cargo, "cargo")] },
+            ServiceRecords = state.ServiceRecords.SetItem(foe.Id, new ServiceRecord { Fights = 1, LastFoughtTurn = turn }),
+        };
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        ServiceRecord mine = ServiceLookup.Of(ended.State, parent.Id);
+        Assert.Equal((1, 1, 1), (mine.Fights, mine.FightsUnderFire, mine.Kills));
+        Assert.True(mine.HitsTaken > 0);
+        ServiceRecord theirs = ServiceLookup.Of(ended.State, foe.Id);
+        Assert.Equal((1, 1, 0), (theirs.Fights, theirs.FightsUnderFire, theirs.Kills));
     }
 
     /// <summary>Ending when there is no battle leaves the match as it is.</summary>
