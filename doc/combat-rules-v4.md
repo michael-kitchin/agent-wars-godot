@@ -417,7 +417,7 @@ Using the **current** (pre-movement) positions:
 
 **One action per turn:** An air unit may strike, drop, or ferry, and only one of those. An explicit strike drops the ferry and the drop. An explicit drop drops the ferry. A generated strike does not replace an explicit ferry or drop.
 
-**Air drop:** `resolveAirDropPhase` runs after air-strike transport losses and before the ranged-fire list is built. The air unit stays on its airport. Every embarked infantry unit lands on a land hex within strike range, including a hex another side occupies. There is no attack roll against the defenders. Units on that hex may shoot the air unit down the way they counter an air strike. The reference gave that shot a raw number, so it always hit; the port rolls a normal die for each defender that can shoot, until one hits (Reference Bugs Fixed in the Port, item 3). If one hits, all of that infantry is lost and never lands. Anti-air dice join `airStrikeDiceRolls` with `kind: 'antiAir'`. Strategic infantry does not shoot (`getRange` is 0). Armor does. In a battle, a drop covers the footprint, a cell fortified by the other side is illegal, and a drop onto an enemy cell is fought in that beat's melee if both remain. Tactical infantry can shoot a drop down.
+**Air drop:** `resolveAirDropPhase` runs after air-strike transport losses and before the ranged-fire list is built. The air unit stays on its airport. Every embarked infantry unit lands on a land hex within strike range, including a hex another side occupies. There is no attack roll against the defenders. Units on that hex may shoot the air unit down the way they counter an air strike. The reference gave that shot a raw number, so it always hit; the port rolls a normal die for each defender that can shoot, until one hits (Reference Bugs Fixed in the Port, item 3). If one hits, all of that infantry is lost and never lands. With step losses on (§4.9), each defender rolls and each hit costs the air unit one step; an air unit that survives lands its infantry whole, and only a destroyed one loses it. Anti-air dice join `airStrikeDiceRolls` with `kind: 'antiAir'`. Strategic infantry does not shoot (`getRange` is 0). Armor does. In a battle, a drop covers the footprint, a cell fortified by the other side is illegal, and a drop onto an enemy cell is fought in that beat's melee if both remain. Tactical infantry can shoot a drop down.
 
 An AI seat's air operation supplies the ferry and the drop for that air unit. Ready adds one of those orders and replaces any other strike, ferry, or drop already stored for the same unit. The air unit holds fire for the rest of the operation.
 
@@ -765,8 +765,8 @@ Tactical ranged baselines are larger; see §12.5.
 An air unit with a strike order targeting an enemy-occupied hex resolves as follows:
 
 1. The air unit rolls d20. Hit if roll ≤ 10 (attack value), less the target's air cover (§4.9): 9 against forest, urban, or rubble.
-2. If hit, assign one casualty to the target hex using the standard casualty priority. A fortification of the controller soaks that hit first (§4.9). The air unit's roll still happens. Anti-air does not soak.
-3. **Counter-fire:** Every defending unit in the target hex with **strategic** range ≥ 1 rolls d20; hit if roll ≤ that unit's attack value. Cover never lowers counter-fire. If any counter-fire roll hits, the air unit is destroyed. There is no range-to-base check.
+2. If hit, assign one hit to the target hex by the standard casualty priority (§4.9). A fortification of the controller soaks that hit first (§4.9). The air unit's roll still happens. Anti-air does not soak.
+3. **Counter-fire:** Every defending unit in the target hex with **strategic** range ≥ 1 rolls d20; hit if roll ≤ that unit's attack value. Cover never lowers counter-fire. If any counter-fire roll hits, the air unit is destroyed, and the rolls stop at the first hit. With step losses on (§4.9), every defender rolls, each hit costs the air unit one step, and the rolls stop only when a hit destroys it. There is no range-to-base check.
    - Armor (range 1, attack 10): returns fire, hitting on 1–10 (50%).
    - Naval (range 2, attack 7): returns fire, hitting on 1–7 (35%).
    - Infantry (range 0): cannot return fire against air on the strategic map.
@@ -809,6 +809,8 @@ Destroyed urban hexes, airports, and seaports do not rebuild. This applies globa
 | Urban hex | 10 (50%), destroys 9 tactical cells on the global map, or the regional manifest value | Ground defenses (fixed roll, unaffected by hex occupation) | ≤ 3 (15%) |
 | Airport | 10 (50%) | AA defenses (fixed roll, unaffected by hex occupation) | ≤ 7 (35%) |
 | Seaport | 10 (50%) | Seaport defenses (fixed roll, unaffected by hex occupation) | ≤ 3 (15%) |
+
+With step losses on, a successful counter-fire roll of either kind costs the air unit one step, and destroys it only when it has no hit left (§4.9). Where §8.3 says the air unit is destroyed on a counter-fire roll, this applies.
 
 The values in §8 are the printed values. With an origin bonus on (§4.9), a qualifying air unit's strike roll and a qualifying defender's counter-fire roll each add the bonus amount (2 at Default, 4 at High). An Advanced unit also adds its tech bonus (§4.9). Infrastructure counter-fire never changes.
 

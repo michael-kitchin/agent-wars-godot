@@ -48,7 +48,7 @@ internal static class AirDrops
 
     /// <summary>Carries out one drop.</summary>
     /// <remarks>
-    /// <para>Purpose: The defenders are the other owners' units in the target hex, without the land units that sit out. Each that can fire rolls until one hits.</para>
+    /// <para>Purpose: The defenders are the other owners' units in the target hex, without the land units that sit out. Each that can fire rolls until the air unit is destroyed, and a unit that survives lands its infantry whole.</para>
     /// <para>When to use: By <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: The ledger is updated.</para>
     /// <para>Exceptions: None.</para>
@@ -61,7 +61,7 @@ internal static class AirDrops
     {
         MatchState state = ledger.State;
         List<MatchUnit> defenders = [.. state.Units.Where(unit => unit.Cell == target && unit.Owner != carrier.Owner && (unit.Type is not (UnitType.Infantry or UnitType.Armor) || !Cargo.SitsOut(ledger.Map, state, unit)))];
-        if (defenders.Count > 0 && AntiAirFire.Roll(ledger, target, defenders) is { } shooter)
+        if (defenders.Count > 0 && AntiAirFire.Roll(ledger, target, defenders, carrier) is { } shooter)
         {
             ImmutableArray<MatchUnit> aboard = [.. Cargo.Passengers(state, carrier.Id)];
             CombatLosses.RemoveKeepingCargo(ledger, carrier, target, LossCause.AntiAir, shooter.Owner);
@@ -79,7 +79,8 @@ internal static class AirDrops
         }
 
         HashSet<UnitId> landing = [.. infantry.Select(unit => unit.Id)];
-        ledger.State = state with { Units = [.. state.Units.Select(unit => landing.Contains(unit.Id) ? unit with { Carrier = null, Cell = target } : unit)] };
+        // Built from the ledger's state, not the snapshot above, so that the carrier keeps the damage the anti-air fire just did.
+        ledger.State = ledger.State with { Units = [.. ledger.State.Units.Select(unit => landing.Contains(unit.Id) ? unit with { Carrier = null, Cell = target } : unit)] };
         ledger.Drops.Add(new AirDropRecord(carrier.Id, carrier.Owner, carrier.Cell, target, true, [.. infantry.Select(unit => unit.Id)]));
         ledger.Flights.Add(new FlightRecord { Unit = carrier.Id, Owner = carrier.Owner, From = carrier.Cell, To = target, Returns = true, Landed = [.. infantry.Select(unit => unit.Id)], AttackDie = null, Aboard = [.. infantry.Select(unit => unit.Id)] });
     }

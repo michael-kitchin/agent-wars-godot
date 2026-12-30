@@ -107,7 +107,7 @@ internal static class AirStrikes
             }
         }
 
-        if (AntiAirFire.Roll(ledger, target, defenders) is { } shooter)
+        if (AntiAirFire.Roll(ledger, target, defenders, striker) is { } shooter)
         {
             CombatLosses.RemoveKeepingCargo(ledger, striker, target, LossCause.AntiAir, shooter.Owner);
         }
@@ -157,7 +157,7 @@ internal static class AirStrikes
         var source = new RollSource(DieRollKind.CounterFire, null, null, target, type);
         if (DieRolling.Roll(ledger, ledger.AirDice, source, CombatValues.CounterFireThreshold(type)) && ledger.State.Units.Any(unit => unit.Id == striker.Id))
         {
-            CombatLosses.RemoveKeepingCargo(ledger, striker, target, LossCause.AntiAir, null);
+            CombatHits.Apply(ledger, striker, new HitSource(target, LossCause.AntiAir, null));
         }
     }
 
