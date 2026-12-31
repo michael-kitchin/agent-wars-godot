@@ -102,4 +102,26 @@ public sealed class RepositoryWorkflowTests
             Assert.False(StartsFromPullRequest(file), $"{file.Name}: rule 'release is not a pull request workflow' failed.");
         }
     }
+
+    /// <summary>The release workflow reads by default, and only its draft job may write, and only the repository's contents.</summary>
+    /// <remarks>
+    /// <para>Purpose: The draft job creates a release with the run's own token, so the write permission must stay on that one job and never spread to the jobs that build what players download.</para>
+    /// <para>When to use: Runs with the guardrail tests. Giving another job a write permission is a reviewed change to this test.</para>
+    /// <para>Expected outcome: The top-level permissions are all <c>read</c>, the job <c>draft-release</c> exists with exactly <c>contents: write</c>, and every other job writes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheDraftJobOfTheReleaseWorkflowWrites()
+    {
+        WorkflowFile file = Assert.Single(Workflows(), file => file.Name == "release.yml");
+        Assert.NotEmpty(file.TopLevelPermissionValues);
+        Assert.All(file.TopLevelPermissionValues, value => Assert.Equal("read", value));
+        WorkflowJob draft = Assert.Single(file.Jobs, job => job.Name == "draft-release");
+        Assert.Equal(["write"], draft.PermissionValues);
+        Assert.False(draft.HoldsSecrets, $"{file.Name}: rule 'the draft job reads no secret' failed.");
+        foreach (WorkflowJob job in file.Jobs.Where(job => job.Name != "draft-release"))
+        {
+            Assert.DoesNotContain(job.PermissionValues, value => value.Contains("write", StringComparison.OrdinalIgnoreCase));
+        }
+    }
 }
