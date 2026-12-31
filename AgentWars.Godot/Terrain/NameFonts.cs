@@ -31,6 +31,15 @@ internal sealed class NameFonts
     /// </remarks>
     private const float Embolden = 0.5f;
 
+    /// <summary>How much heavier than its file a heavy name is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: State and city names are read over city blocks, so they are about a weight step heavier again (<see cref="PlaceNameStyle.Heavy"/>).</para>
+    /// <para>When to use: By <see cref="Of"/>.</para>
+    /// <para>Expected outcome: 0.9.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private const float HeavyEmbolden = 0.9f;
+
     /// <summary>The faces, by weight and italic.</summary>
     /// <remarks>
     /// <para>Purpose: The base of each variation.</para>
@@ -47,7 +56,7 @@ internal sealed class NameFonts
     /// <para>Expected outcome: A handful of entries.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly ConcurrentDictionary<(int Weight, bool Italic, int Spacing), FontVariation> _variations = new();
+    private readonly ConcurrentDictionary<(int Weight, bool Italic, int Spacing, bool Heavy), FontVariation> _variations = new();
 
     /// <summary>The widths measured so far.</summary>
     /// <remarks>
@@ -56,7 +65,7 @@ internal sealed class NameFonts
     /// <para>Expected outcome: Grows with the names seen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private readonly ConcurrentDictionary<(string Text, int Weight, bool Italic, int Size, int Spacing), double> _widths = new();
+    private readonly ConcurrentDictionary<(string Text, int Weight, bool Italic, int Size, int Spacing, bool Heavy), double> _widths = new();
 
     /// <summary>Loads the six font files.</summary>
     /// <remarks>
@@ -88,7 +97,7 @@ internal sealed class NameFonts
     {
         int spacing = NameTextSize.LetterSpacing(style);
         // Every face is drawn heavier than its file, so a name reads over relief with a thin halo, at the owner's request.
-        return _variations.GetOrAdd((style.Weight, style.Italic, spacing), key => new FontVariation { BaseFont = _faces[(key.Weight, key.Italic)], SpacingGlyph = key.Spacing, VariationEmbolden = Embolden });
+        return _variations.GetOrAdd((style.Weight, style.Italic, spacing, style.Heavy), key => new FontVariation { BaseFont = _faces[(key.Weight, key.Italic)], SpacingGlyph = key.Spacing, VariationEmbolden = key.Heavy ? HeavyEmbolden : Embolden });
     }
 
     /// <summary>Measures a text in screen pixels.</summary>
@@ -103,7 +112,7 @@ internal sealed class NameFonts
     public double Width(string text, PlaceNameStyle style)
     {
         int size = NameTextSize.FontSize(style);
-        (string, int, bool, int, int) key = (text, style.Weight, style.Italic, size, NameTextSize.LetterSpacing(style));
+        (string, int, bool, int, int, bool) key = (text, style.Weight, style.Italic, size, NameTextSize.LetterSpacing(style), style.Heavy);
         return _widths.GetOrAdd(key, _ => Of(style).GetStringSize(text, HorizontalAlignment.Left, -1f, size).X / NameTextSize.Scale);
     }
 }

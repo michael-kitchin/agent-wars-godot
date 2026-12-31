@@ -1343,3 +1343,21 @@ Counts by level, added heights in the low band, heaps match blocks, lights never
 `doc/ux/map-surface.md`, Clearance lights and Known Deviations.
 
 **Commit the phase.**
+
+## Phase 28: State And City Names Read Over City Blocks
+
+**Cause:** names already draw with no depth test after the blocks, but a 1 px halo and a light weight let dark text blend into the gray blocks.
+
+### Phase 28 Steps
+
+1. `PlaceNameStyle.Heavy`: state names and city names get a 2 px opaque halo and more emboldening (`NameFonts`, 0.9 against 0.5). Other names keep their look.
+
+### Phase 28 Tests
+
+`PlaceNameRulesTests`, `CityNamePlacementTests`, and a picture of Paris.
+
+### Phase 28 Documents
+
+`doc/ux/map-surface.md`, Names and Known Deviations.
+
+**Commit the phase.**
