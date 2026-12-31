@@ -61,7 +61,7 @@ The first row is you. Each other row is an AI opponent, with a button under the 
 | Provider | Which OpenRouter host serves the model: Highest Throughput (the default), Lowest Price, Lowest Latency, or Priority Service (Nitro). |
 | Doctrine | How much risk the commander accepts. **Aggressive** attacks early, accepts losses, and strikes cities it doesn't plan to hold. **Balanced** uses speed and surprise, attacks weak points, and avoids the enemy's strengths. **Cautious** guards its home, fights only at an advantage, and grows its forces before attacking. **Random** draws one of those and reveals it when the match ends. |
 
-A key that you type is kept encrypted for your Windows account on Windows. On Linux and macOS it is kept in memory only, so type it again in each session. The game never writes a key to its log or to a match file.
+On Windows, the first AI side's key is saved encrypted for your Windows account. Keys for other sides last until you close the game, and so does every key on Linux and macOS, so type those again in each session. The game never writes a key to its log or to a match file.
 
 The popover's last button copies another row's settings. In the first opponent's settings it reads **Copy from Last Game** and fills the row from the game you played last. In a later row it copies the row above it, and **Add another opponent** does that for you. A copy keeps the opponent's own nickname.
 

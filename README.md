@@ -299,7 +299,7 @@ The macOS download is a universal build, an app in a zip.
 
 Each AI commander is led by a language model that you pay for through [OpenRouter](https://openrouter.ai). Make an account there, create a key, and type it into the commander's settings on the new-game screen, with the model you want. A side with no model or no key is played by the built-in commander, so you can play without a key.
 
-On Windows, a key that you type is saved encrypted for your Windows account. On Linux and macOS it lasts until you close the game. A key is never written to the log or to a match file.
+On Windows, the first AI side's key is saved encrypted for your Windows account, and keys for other sides last until you close the game. On Linux and macOS, every key lasts until you close the game. A key is never written to the log or to a match file.
 
 ## How to Play
 
@@ -332,7 +332,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 ## Reporting and Building
 
-**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log holds no keys and no messages, and the game's own lines show your home folder as `~`. It stays on your computer unless you send it.
+**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log holds no keys, and the game writes no messages to it, but a failed model call leaves the provider's error text there, so read it before you share it. The game's own lines show your home folder as `~`. It stays on your computer unless you send it.
 
 **Saved matches.** The game writes every match to a file as it plays, in `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. Open one with Continue or Load game on the title screen, with Load game… in the game menu, with Host multiplayer and Load saved match, or from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
 
@@ -347,6 +347,8 @@ Two to six sides can play one match over a network, each led by a person or by a
 - **Rules:** the C# engine passed its parity check against the Electron game (3.10.3) ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and has since fixed the bugs it had copied from that game.
 - **Checks:** the tests run on every pull request, on Windows and Linux. The three-platform release build runs on a version tag, or on demand.
 - **Plan:** [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md). The Electron build (3.10.3) remains the live game.
+- **Contributions:** this is mostly a personal R&D project, but feel free to report issues (responses will be best-effort) or create a PR (acceptance is up to me).
+- **Security:** to report a vulnerability or other security problem, see [SECURITY.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/SECURITY.md).
 
 ### Known Limits
 

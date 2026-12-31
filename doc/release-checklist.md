@@ -14,11 +14,11 @@ The repository is published as it is, with its whole history. The commits' autho
 4. **Decide each finding.** It is either made up or accepted, and then `tools/history_scan/allowed.tsv` gets an entry with a reason, or it is a real problem. A real problem in a past commit can only be removed by rewriting history, which is your decision alone, and nothing here does it.
 
    An entry is one line of tab-separated fields: the kind, a path glob, the reason, and optionally the commits it is limited to, separated by commas. The glob follows Python's `fnmatch` rules and is matched against the finding's real path, or against `(commit message)` or `(tag message)`. A commit is a full id or a prefix of at least seven characters, as the scan prints it. When today's file no longer holds the finding, give the commits, so that the entry cannot hide a new finding in the same file. An entry without a reason is refused, and the scan reports an entry that matches nothing as stale, so remove it.
-5. **Check the files that must be there:** `LICENSE`, `THIRD-PARTY-NOTICES.md`, and the README's note on the non-commercial data term.
+5. **Check the files that must be there:** `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SECURITY.md`, the issue form in `.github/ISSUE_TEMPLATE`, and the README's note on the non-commercial data term.
 
 ## Making It Public
 
-All of these are on GitHub and are yours to do. Some of the settings below exist only for a public repository, so do them right after the first step, before you announce anything.
+All of these are on GitHub and are yours to do. Some of the settings below exist only for a public repository, so do them right after the first step, before you announce anything. Steps 8 to 10 also work while the repository is private, so you can do them first.
 
 1. Change the repository's visibility to public.
 2. Under Actions settings, require approval for workflows from outside contributors' pull requests.
@@ -26,6 +26,10 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 4. Create the environment `release`, with you as the required reviewer, and limit its deployments to tags that match `v*`. It is ready for signing and holds nothing yet.
 5. Add no secrets yet.
 6. Confirm that the default permission of the workflows' token is read-only.
+7. Turn on private vulnerability reporting and Dependabot alerts under the security settings. `SECURITY.md` sends reporters there, and the button is missing until private reporting is on.
+8. Set the description, the website and the topics in the About box, and upload a social preview picture in the settings.
+9. Turn off Wiki and Projects, which the Electron repository doesn't use either.
+10. Create the issue form's `needs-triage` label and the triage labels (`area:`, `sev:`, `backlog` and `cannot-reproduce`) by copying them from the Electron repository: `gh label clone michael-kitchin/agent-wars --repo michael-kitchin/agent-wars-godot`. Labels that already exist are left as they are.
 
 ## Publishing the Preview
 
@@ -39,6 +43,7 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 6. Check the sum: run `Get-FileHash -Algorithm SHA256 <zip>` and compare it with `SHA256SUMS.txt`.
 7. Test on a clean Windows machine, with a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download.
 8. Create a GitHub pre-release from the tag, with the downloads that passed their tests and `SHA256SUMS.txt` attached, and paste the release notes below. Drop the Linux paragraph of the notes when the Linux download is not attached.
+9. Update the README: Play It says that the Windows build "will be" on Releases, and a comment at the top marks the place of the release badge.
 
 ### Checks by Hand Before a Release
 
@@ -64,9 +69,9 @@ Automated tests cannot make these checks, so a person makes them on the exported
 >
 > **Linux.** The Linux download needs two libraries and a Vulkan graphics driver, which the README lists. It was started in a clean Ubuntu 24.04 container and has had little testing on a desktop, so please report what you find.
 >
-> **Your key.** A model key that you type is saved encrypted for your Windows account on Windows, and kept in memory only on Linux.
+> **Your key.** On Windows, the first AI side's model key is saved encrypted for your Windows account. Keys for other sides, and every key on Linux, last until you close the game.
 >
-> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no key or message, and shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
+> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no keys, and the game doesn't write messages to it, but a failed model call leaves the provider's error text there, so read it before you share it. It shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
 >
 > **Saved matches.** The game saves every match. Continue on the title screen and Load game open one again, and the host of a match between computers opens it in a new lobby, where the other players join again.
 >
