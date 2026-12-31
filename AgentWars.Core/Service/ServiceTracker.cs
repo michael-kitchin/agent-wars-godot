@@ -58,10 +58,27 @@ internal static class ServiceTracker
         foreach (MatchUnit unit in state.Units)
         {
             int? pending = ledger.LeftToBattle.Contains(unit.Cell) ? turn : null;
-            book.Edit(unit.Id, record => record.BattleTurn == pending ? record : record with { BattleTurn = pending }, includeMissiles: true);
+            book.Edit(unit.Id, record => record.BattleTurn == pending ? record : record with { BattleTurn = pending });
         }
 
         return state with { ServiceRecords = records.Where(pair => !pair.Value.Equals(ServiceRecord.Empty)).ToImmutableSortedDictionary() };
+    }
+
+    /// <summary>Drops the records of units that are gone.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit removed later in the resolution than <see cref="Apply"/>, such as by the end of the turn, keeps no record.</para>
+    /// <para>When to use: Once at the end of each resolved turn.</para>
+    /// <para>Expected outcome: The state with a record only for each unit that is left, or the same state when nothing is gone. No number is drawn.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null state.</para>
+    /// </remarks>
+    /// <param name="state">The state at the end of the turn.</param>
+    public static MatchState Prune(MatchState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        HashSet<UnitId> alive = [.. state.Units.Select(unit => unit.Id)];
+        return state.ServiceRecords.Keys.All(alive.Contains)
+            ? state
+            : state with { ServiceRecords = state.ServiceRecords.RemoveRange(state.ServiceRecords.Keys.Where(unit => !alive.Contains(unit)).ToArray()) };
     }
 
     /// <summary>Counts a turn's fight and fight under fire, each once a turn.</summary>

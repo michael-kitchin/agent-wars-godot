@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The street grid comes next, under every line. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -12,9 +12,10 @@ public static class MapDrawOrder
     /// <summary>The heat shimmer, first of all, so that it moves only the opaque ground and everything drawn after it stays crisp.</summary>
     public const int HeatShimmer = -30;
 
-    /// <summary>State borders.</summary>
+    /// <summary>The street grid and paved tint of the cities, under every line, so that each border draws over the streets.</summary>
     public const int StreetGrid = -25;
 
+    /// <summary>State borders.</summary>
     public const int StateBorders = -24;
 
     /// <summary>Disputed state borders.</summary>
@@ -32,6 +33,7 @@ public static class MapDrawOrder
     /// <summary>Railways.</summary>
     public const int Railways = -19;
 
+    /// <summary>The clearance lights on the tallest city blocks, over the ground lines and under the cloud sheets.</summary>
     public const int CityLights = -18;
 
     /// <summary>The lower cloud sheet, over the ground lines, which the cloud hazes with the ground.</summary>

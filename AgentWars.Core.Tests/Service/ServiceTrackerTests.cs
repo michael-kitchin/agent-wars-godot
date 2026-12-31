@@ -160,17 +160,41 @@ public sealed class ServiceTrackerTests
         Assert.Equal([cities[1], cities[0]], ServiceLookup.Of(scene.State, unit.Id).Honors);
     }
 
-    /// <summary>A hex left to a battle marks its units with the turn, and the next turn clears the mark.</summary>
+    /// <summary>A hex left to a battle marks its units with the turn, a missile there gets no record, and the next turn clears the mark.</summary>
     [Fact]
     public void APendingBattleIsMarkedForOneTurn()
     {
         var scene = new CombatScene(2);
         HexCell cell = scene.Land(20);
         MatchUnit unit = scene.Place(1, UnitType.Infantry, cell);
+        MatchUnit missile = scene.Place(1, UnitType.Missile, cell);
 
         scene.Change(_ => Apply(scene, ledger => ledger.LeftToBattle.Add(cell)));
         Assert.Equal(scene.State.TurnNumber, ServiceLookup.Of(scene.State, unit.Id).BattleTurn);
+        Assert.False(scene.State.ServiceRecords.ContainsKey(missile.Id));
         scene.Change(_ => Apply(scene));
         Assert.False(scene.State.ServiceRecords.ContainsKey(unit.Id));
+    }
+
+    /// <summary>The end of a turn drops the record of a unit that is gone and keeps the others.</summary>
+    [Fact]
+    public void TheEndOfATurnDropsTheRecordsOfUnitsThatAreGone()
+    {
+        var scene = new CombatScene(2);
+        HexCell cell = scene.Land(20);
+        MatchUnit kept = scene.Place(1, UnitType.Infantry, cell);
+        MatchUnit gone = scene.Place(2, UnitType.Infantry, cell);
+        scene.Change(state => state with
+        {
+            ServiceRecords = state.ServiceRecords.Add(kept.Id, new ServiceRecord { Fights = 1 }).Add(gone.Id, new ServiceRecord { Fights = 2 }),
+        });
+        MatchState unchanged = ServiceTracker.Prune(scene.State);
+        scene.Change(state => state with { Units = [.. state.Units.Where(unit => unit.Id != gone.Id)] });
+
+        MatchState pruned = ServiceTracker.Prune(scene.State);
+
+        Assert.Same(pruned, ServiceTracker.Prune(pruned));
+        Assert.Equal(2, unchanged.ServiceRecords.Count);
+        Assert.Equal([kept.Id], pruned.ServiceRecords.Keys);
     }
 }

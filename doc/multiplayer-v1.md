@@ -434,7 +434,7 @@ The origin flag code of a unit is its subdivision code, or else its country code
 
 These facts come as `UnitBirth` records beside the view (`Births` of the view updates, of `MatchEnded` and of what the client reads), for each unit in the view and each casualty that the seat's last turn report names, and never inside `MatchView`. An AI commander never gets one, so no briefing, tool result or prompt changes. A unit out of sight has no record, and the host keeps the births of the units that a turn removed only until the next turn resolves.
 
-**Service records** (what a unit has done) go out in two places. A seat's own units carry theirs in its view. A birth record carries a unit's record when the viewer may read it: the viewer's own unit, every unit for an observer (also one who views as a seat), and every unit for everyone once the match has ended, playback included. A missile and a destroyed unit have none.
+**Service records** (what a unit has done) go out in two places. A seat's own units carry theirs in its view. A birth record carries a unit's record when the viewer may read it: the viewer's own unit, every unit for an observer (also one who views as a seat), and every unit for everyone once the match has ended, playback included. A knocked-out player who may see every side reads only their own units' records, like a seated player, until the match ends. A missile and a destroyed unit have none.
 
 With fog off a view holds every unit, controller, fortified count and damaged hex, and no intel. A view never holds the seed, or another seat's orders, queues, points, credits, hires, sequences or intel. A knocked-out seat gets the same projection, which is the Own view default below.
 

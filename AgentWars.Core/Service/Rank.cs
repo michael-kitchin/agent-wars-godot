@@ -15,7 +15,7 @@ public enum Rank
     /// <summary>A unit that has been under fire a few times.</summary>
     Seasoned = 1,
 
-    /// <summary>A unit whose experience keeps the weather off.</summary>
+    /// <summary>A unit whose experience keeps the weather off, when it is infantry or armor.</summary>
     Veteran = 2,
 
     /// <summary>The most experienced units.</summary>

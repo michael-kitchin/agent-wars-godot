@@ -49,7 +49,7 @@ The strategic system message and situation message as `ConsultPrompt.Build` emit
 | Section | Builder | Notes |
 | --- | --- | --- |
 | The narrative paragraph | `StrategicNarrative.Build` | never empty |
-| `## Unit Status and Threats` | `UnitStatusTable.Build` | one row for each own unit, with a `Strength` column (hits left and hits, such as `2/3`) when step losses are on, a `Rank` column with the rank of each own unit that is not a missile, and with the strength of a nearest enemy that is in view. `(No AI units)` when none |
+| `## Unit Status and Threats` | `UnitStatusTable.Build` | one row for each own unit, with a `Strength` column (hits left and hits, such as `2/3`) when step losses are on, a `Rank` column with the rank of each own unit that is not a missile when step losses are on, and with the strength of a nearest enemy that is in view. `(No AI units)` when none |
 | `## Attention Flags` | `AttentionFlags.Build` and `StatusInjection` | see 2.2 |
 | `## Operational Map` | `BestOptionsTable.Section` | the map window, then `### Best Options This Turn` when a unit has an option |
 | `## Campaign Objective` | `CampaignObjectiveSection.Build` | orders on and a campaign plan |

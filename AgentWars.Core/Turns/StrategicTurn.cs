@@ -243,7 +243,7 @@ public static class StrategicTurn
         (MatchState produced, ImmutableArray<ProductionReport> built) = ProductionPass.Run(map, repairs.State, random, repairs.Spent);
         (MatchState paid, ImmutableArray<Desertion> deserted) = Payroll.Run(map, produced, random);
         HireOutcome hires = HireFilling.Fill(map, paid, random, hiresInOrder);
-        MatchState finished = TurnLifecycle.FinishTurn(hires.State, map) with { FoughtThisTurn = [], BattlesThisTurn = 0 };
+        MatchState finished = ServiceTracker.Prune(TurnLifecycle.FinishTurn(hires.State, map)) with { FoughtThisTurn = [], BattlesThisTurn = 0 };
         ImmutableArray<SeatId> active = [.. finished.Seats.Where(seat => seat.IsActive && extras.LedSeats.Contains(seat.Id)).Select(seat => seat.Id)];
         Dictionary<SeatId, ImmutableArray<UnitId>> contacts = active.ToDictionary(seat => seat, seat => IntelRefresh.NewContacts(map, finished, seat));
         Dictionary<SeatId, ImmutableArray<UnitId>> watchers = finished.Seats.Where(seat => seat.IsActive && seat.Kind == SeatKind.Human && !extras.LedSeats.Contains(seat.Id)).ToDictionary(seat => seat.Id, seat => IntelRefresh.NewContacts(map, finished, seat.Id));

@@ -25,10 +25,9 @@ internal sealed class ServiceBook(IReadOnlyDictionary<UnitId, MatchUnit> alive, 
     /// <summary>Edits the record of a unit that is left.</summary>
     /// <param name="unit">The unit's id.</param>
     /// <param name="edit">The edit.</param>
-    /// <param name="includeMissiles">Whether a missile's record is edited too.</param>
-    public void Edit(UnitId unit, Func<ServiceRecord, ServiceRecord> edit, bool includeMissiles = false)
+    public void Edit(UnitId unit, Func<ServiceRecord, ServiceRecord> edit)
     {
-        if (alive.TryGetValue(unit, out MatchUnit? found) && (includeMissiles || found.Type != UnitType.Missile))
+        if (alive.TryGetValue(unit, out MatchUnit? found) && found.Type != UnitType.Missile)
         {
             records[unit] = edit(Of(unit));
         }

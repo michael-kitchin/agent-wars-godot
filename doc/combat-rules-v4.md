@@ -1197,7 +1197,7 @@ Neutral infantry and armor take every empty hex they enter, including a hex they
 
 ## 15. The Service Record
 
-The port keeps a record of what each unit has done. The reference has none. `MatchState.ServiceRecords` holds the records by unit ID, a unit with no entry has an empty one, and a missile has no service. `ServiceTracker` adds each resolved strategic turn to them, after control is resolved and the air units without a base are removed, and before weather attrition and repair. It draws no number. A destroyed unit's record goes with it.
+The port keeps a record of what each unit has done. The reference has none. `MatchState.ServiceRecords` holds the records by unit ID, a unit with no entry has an empty one, and a missile has no service. `ServiceTracker` adds each resolved strategic turn to them, after control is resolved and the air units without a base are removed, and before weather attrition and repair. It draws no number. A destroyed unit's record goes with it, at the end of the resolution or battle that removed it, or of the next resolution for a unit removed during planning (`ServiceTracker.Prune` takes any unit removed after the tracker ran).
 
 - **A fight** counts once per strategic turn, for a unit that did at least one of these: fired or was fired on in ranged fire, return fire included; took part in a melee; flew an air strike or an air drop; stood among the victims of an air strike on units.
 - **A fight under fire** is a fight in which the unit was fired on (a defender of ranged fire, or an attacker that return fire could reach or did hit), took part in a melee, flew a strike or a drop against a hex that held a unit able to fire anti-air at it, or stood among the victims of a strike on units. A unit gets at most one a turn.

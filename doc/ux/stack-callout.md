@@ -63,7 +63,7 @@ The tip wraps a long row only after a comma or between parts: the words inside a
 
 - Enemy units in the callout never become selected.
 - "- All" shows only while Shift is held, next to "+ All".
-- A plain click on one stationary selectable unit never schedules the callout.
+- A plain click on a hex whose only unit is a stationary selectable unit of this seat never schedules the callout.
 - An embarked land unit is not selectable from the callout.
 - The callout only lists what this seat's view holds.
 

@@ -56,6 +56,7 @@ public static class RankBenefits
     /// <returns>The full price, or half of it rounded up.</returns>
     public static int RepairPrice(MapRules rules, MatchSettings settings, UnitType type, ServiceRecord record)
     {
+        ArgumentNullException.ThrowIfNull(rules);
         int price = StrengthPrices.RepairPrice(rules, settings, type);
         return HalvesRepair(settings, type, record) ? (price + 1) / 2 : price;
     }

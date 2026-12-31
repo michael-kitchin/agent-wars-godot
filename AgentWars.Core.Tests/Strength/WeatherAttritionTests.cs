@@ -102,7 +102,7 @@ public sealed class WeatherAttritionTests
         Assert.Equal(loses ? 1 : 0, result.Losses.Length);
     }
 
-    /// <summary>A Veteran soldier takes no weather loss and draws nothing, while a Green one beside it loses a step, and a Veteran ship still rolls.</summary>
+    /// <summary>A Veteran soldier takes no weather loss and draws nothing, while a Green one beside it loses a step.</summary>
     [Fact]
     public void AVeteranSoldierNeverRollsForWeather()
     {
@@ -118,6 +118,7 @@ public sealed class WeatherAttritionTests
         (AttritionResult result, RememberingRandomSources random) = Run(scene, state, 0.0);
 
         Assert.Equal(green.Id, Assert.Single(result.Losses).Unit);
+        Assert.Single(random.Streams.SelectMany(row => row.Values));
         Assert.False(AttritionRules.IsExposed(scene.Map, state, veteran, state.TurnNumber));
         Assert.True(AttritionRules.IsExposed(scene.Map, state, green, state.TurnNumber));
     }

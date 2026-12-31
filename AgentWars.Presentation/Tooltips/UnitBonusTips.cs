@@ -1,12 +1,13 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Globalization;
-using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Service;
-using AgentWars.Core.Geometry;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -156,15 +157,6 @@ public sealed class UnitBonusTips
         return (identity, birth);
     }
 
-    /// <summary>Writes the mercenary line of a unit's tip.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shows the upkeep of an own mercenary, the side of another's, or "For Hire".</para>
-    /// <para>When to use: By the tip builder.</para>
-    /// <para>Expected outcome: The text, or null when the unit is not a mercenary.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="record">The unit's birth record.</param>
-    /// <param name="tech">Whether tech bonuses are on.</param>
     /// <summary>Writes a unit's Service section.</summary>
     /// <remarks>
     /// <para>Purpose: A record is absent for a unit whose service the viewer may not read.</para>
@@ -172,7 +164,12 @@ public sealed class UnitBonusTips
     /// <para>Expected outcome: The lines, or empty with no record.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private System.Collections.Immutable.ImmutableArray<System.Collections.Immutable.ImmutableArray<TipRun>> ServiceOf(UnitId unit, ServiceRecord? record, int formedTurn, HexCell birthCell, bool mercenary)
+    /// <param name="unit">The unit.</param>
+    /// <param name="record">The unit's record, or null when the viewer may not read it.</param>
+    /// <param name="formedTurn">The turn the unit was formed.</param>
+    /// <param name="birthCell">The cell the unit was formed or hired in.</param>
+    /// <param name="mercenary">Whether the unit was hired as a mercenary.</param>
+    private ImmutableArray<ImmutableArray<TipRun>> ServiceOf(UnitId unit, ServiceRecord? record, int formedTurn, HexCell birthCell, bool mercenary)
     {
         if (record is null)
         {
@@ -193,6 +190,15 @@ public sealed class UnitBonusTips
         });
     }
 
+    /// <summary>Writes the mercenary line of a unit's tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: Shows the upkeep of an own mercenary, the side of another's, or "For Hire".</para>
+    /// <para>When to use: By the tip builder.</para>
+    /// <para>Expected outcome: The text, or null when the unit is not a mercenary.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="record">The unit's birth record.</param>
+    /// <param name="tech">Whether tech bonuses are on.</param>
     private string? MercenaryText(UnitBirth record, bool tech)
     {
         if (record.IsMercenary && MercenaryPrices.IsHireable(record.Unit.Type) && _own.ContainsKey(record.Unit))

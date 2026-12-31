@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>How the clearance lights of a city look, pulse and fade.</summary>
 /// <remarks>
-/// <para>Purpose: The one place for the numbers and rules of the lights. The client's shader, <c>AgentWars.Godot/Terrain/city_light.gdshader</c>, copies <see cref="Brightness"/> and <see cref="HaloSize"/>, and takes its constants from here.</para>
+/// <para>Purpose: The one place for the numbers and rules of the lights. The client's shader, <c>AgentWars.Godot/Terrain/city_light.gdshaderinc</c>, copies <see cref="Brightness"/> and <see cref="HaloSize"/>, and takes its constants from here.</para>
 /// <para>When to use: When lights are chosen and drawn.</para>
 /// <para>Expected outcome: Values from the constants.</para>
 /// <para>Exceptions: None.</para>
