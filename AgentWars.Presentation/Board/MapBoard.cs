@@ -239,7 +239,7 @@ public sealed class MapBoard : IUnitBoard
 
     /// <summary>Gives how a hex is drawn on the ground.</summary>
     /// <remarks>
-    /// <para>Purpose: Joins terrain color, the territory border, the home line, whether the hex is explored, and selection into one look. The ground is never tinted.</para>
+    /// <para>Purpose: Joins terrain color, the territory border, the home line, whether the hex is explored, and selection into one look. The ground color is never a side's color: the border glow is drawn over it.</para>
     /// <para>When to use: For every hex when a view arrives, and when the selected hex changes.</para>
     /// <para>Expected outcome: The terrain's color. A hex whose controller the seat knows has a border in the controller's map color, or in the Neutral outline color for Neutral. A home hex always has a border, gray when nobody holds it or the seat does not know, and a dashed line in its seat's map color, or dark gray when several homes share it.</para>
     /// <para>Exceptions: None.</para>

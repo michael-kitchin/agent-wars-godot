@@ -34,6 +34,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private CellLookLayer _looks = null!;
 
+    /// <summary>The border glow of this scene's terrain.</summary>
+    private BorderGlowLayer _glow = null!;
+
     /// <summary>The picker of this scene's surface.</summary>
     /// <remarks>
     /// <para>Purpose: Turns a ray into a cell.</para>
@@ -168,6 +171,8 @@ internal sealed partial class MapScene : Node3D
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
+        _glow = new BorderGlowLayer(_terrain);
+        _layers.AddSwitched(_glow);
         Weather = new MapWeather(_terrain) { Name = "Weather" };
         AddChild(Weather);
         AddLayer(Weather);
@@ -348,6 +353,10 @@ internal sealed partial class MapScene : Node3D
         _streets?.Hide(unexplored);
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
+
+    /// <summary>Lets each known side's color glow along the edges of its territory.</summary>
+    /// <param name="board">The board.</param>
+    public void ShowGlow(MapBoard board) => _glow.Show(board);
 
     /// <summary>Turns the sample pieces of a map proof to the camera.</summary>
     /// <param name="pose">The camera's pose.</param>

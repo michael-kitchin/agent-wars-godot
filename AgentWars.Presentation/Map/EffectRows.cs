@@ -28,6 +28,7 @@ public static class EffectRows
     [
         new(LookEffect.Hints, "Terrain hints", "Draws the small dunes, rocks, grass tufts, ice floes and reeds on the ground. Trees stay."),
         new(LookEffect.Blocks, "Urban blocks and rubble", "Draws small blocks on the cities that stand in a match, broken pieces on the ones that fell, streets under both, and lights on the tall blocks."),
+        new(LookEffect.Glow, "Border glow", "Each side's color glows inward along the edges of its territory."),
         new(LookEffect.Shallow, "Shallow water", "Draws a lighter band of sea along the coasts."),
         new(LookEffect.Glint, "Sea glint", "Draws the sun's highlight on the water."),
         new(LookEffect.Waves, "Waves", "Draws waves on the sea at the closest view."),

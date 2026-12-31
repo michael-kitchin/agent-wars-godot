@@ -15,6 +15,9 @@ public enum LookEffect
     /// <summary>The small blocks on standing urban cells.</summary>
     Blocks,
 
+    /// <summary>The glow of each side's color along the edges of its territory.</summary>
+    Glow,
+
     /// <summary>The lighter band of shallow water along coasts.</summary>
     Shallow,
 

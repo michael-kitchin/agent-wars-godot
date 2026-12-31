@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>How one hex looks on the ground.</summary>
 /// <remarks>
-/// <para>Purpose: The ground color, the territory border's color and presence, the home line's color, and whether the hex is explored or selected. The ground is never tinted. The terrain class picks the ground's material.</para>
+/// <para>Purpose: The ground color, the territory border's color and presence, the home line's color, and whether the hex is explored or selected. The ground color is never a side's color, although the border glow lays that color over the edges of a territory. The terrain class picks the ground's material.</para>
 /// <para>When to use: One for each cell of a surface, passed to <see cref="CellLookTable.EncodeColors"/>.</para>
 /// <para>Expected outcome: A value that compares by its fields.</para>
 /// <para>Exceptions: None.</para>
