@@ -56,6 +56,23 @@ public sealed class WeatherZoomTests
         Assert.Equal(1.0, WeatherZoom.MotionStrength(WeatherZoom.Closeness(At(7), At(20), Aspect)), 9);
     }
 
+    /// <summary>Rain, snow and rubble smoke start a little wider than the shimmer, and both are full at seven hexes.</summary>
+    /// <remarks>
+    /// <para>Purpose: The falling weather shows from a slightly wider zoom than the other moving effects.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: At 8.2 hexes there is falling weather and no shimmer, none at 10 and all at 7.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void FallingWeatherStartsWiderThanMotion()
+    {
+        double at82 = WeatherZoom.Closeness(At(8.2), At(20), Aspect);
+        Assert.Equal(0.0, WeatherZoom.MotionStrength(at82));
+        Assert.InRange(WeatherZoom.FallStrength(at82), 0.01, 0.99);
+        Assert.Equal(0.0, WeatherZoom.FallStrength(WeatherZoom.Closeness(At(10), At(20), Aspect)));
+        Assert.Equal(1.0, WeatherZoom.FallStrength(WeatherZoom.Closeness(At(7), At(20), Aspect)), 9);
+    }
+
     /// <summary>A map whose widest view shows seven hexes or fewer is at full strength everywhere.</summary>
     /// <remarks>
     /// <para>Purpose: The formula would not work there.</para>
@@ -86,6 +103,7 @@ public sealed class WeatherZoomTests
         {
             Assert.InRange(WeatherZoom.CloudStrength(pair.Second) - WeatherZoom.CloudStrength(pair.First), 0.0, 0.03);
             Assert.InRange(WeatherZoom.MotionStrength(pair.Second) - WeatherZoom.MotionStrength(pair.First), 0.0, 0.2);
+            Assert.InRange(WeatherZoom.FallStrength(pair.Second) - WeatherZoom.FallStrength(pair.First), 0.0, 0.15);
         });
     }
 }

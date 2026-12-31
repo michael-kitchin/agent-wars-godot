@@ -31,6 +31,8 @@ internal sealed class WeatherUniforms
 
     private float _motion;
 
+    private float _fall;
+
     private float _clock;
 
     private Vector2 _drift;
@@ -109,7 +111,7 @@ internal sealed class WeatherUniforms
         _materials.ForEach(material => material.SetShaderParameter("snow_cover", _snowCover));
     }
 
-    /// <summary>Gives the strengths of the ground treatment, the cloud and the moving effects.</summary>
+    /// <summary>Gives the strengths of the ground treatment, the cloud, the moving effects and the falling rain and snow.</summary>
     /// <remarks>
     /// <para>Purpose: A camera that glides changes them a little every frame.</para>
     /// <para>When to use: Each frame.</para>
@@ -118,15 +120,16 @@ internal sealed class WeatherUniforms
     /// </remarks>
     /// <param name="ground">The ground's strength.</param>
     /// <param name="cloud">The cloud's strength.</param>
-    /// <param name="motion">The strength of the falling particles and the shimmer.</param>
-    public void SetStrengths(float ground, float cloud, float motion)
+    /// <param name="motion">The strength of the shimmer.</param>
+    /// <param name="fall">The strength of the falling particles.</param>
+    public void SetStrengths(float ground, float cloud, float motion, float fall)
     {
-        if (!Differs(ground, _ground) && !Differs(cloud, _cloud) && !Differs(motion, _motion))
+        if (!Differs(ground, _ground) && !Differs(cloud, _cloud) && !Differs(motion, _motion) && !Differs(fall, _fall))
         {
             return;
         }
 
-        (_ground, _cloud, _motion) = (ground, cloud, motion);
+        (_ground, _cloud, _motion, _fall) = (ground, cloud, motion, fall);
         _materials.ForEach(ApplyStrengths);
     }
 
@@ -173,6 +176,7 @@ internal sealed class WeatherUniforms
         material.SetShaderParameter("weather_ground", _ground);
         material.SetShaderParameter("weather_cloud", _cloud);
         material.SetShaderParameter("weather_motion", _motion);
+        material.SetShaderParameter("weather_fall", _fall);
     }
 
     private void ApplyClock(ShaderMaterial material)

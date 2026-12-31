@@ -52,6 +52,9 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
 
     private double _motion;
 
+    /// <summary>The strength of the rain, snow and smoke that the camera's distance calls for, before Reduce motion.</summary>
+    public double FallNearness { get; private set; }
+
     /// <summary>Makes the weather of a built terrain, mild everywhere.</summary>
     /// <param name="terrain">The terrain, with its material built.</param>
     public MapWeather(TerrainView terrain)
@@ -131,8 +134,10 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
     {
         double closeness = WeatherZoom.Closeness(pose.Distance, _limits.Of(_surface.Frame, aspect).MaxDistance, aspect);
         _motion = Chrome.MotionSetting.Reduced ? 0.0 : WeatherZoom.MotionStrength(closeness);
-        _terrain.Weather.SetStrengths((float)WeatherZoom.GroundStrength(closeness), (float)WeatherZoom.CloudStrength(closeness), (float)_motion);
-        _particles.Follow(pose, _motion);
+        FallNearness = WeatherZoom.FallStrength(closeness);
+        double fall = Chrome.MotionSetting.Reduced ? 0.0 : FallNearness;
+        _terrain.Weather.SetStrengths((float)WeatherZoom.GroundStrength(closeness), (float)WeatherZoom.CloudStrength(closeness), (float)_motion, (float)fall);
+        _particles.Follow(pose, fall);
         _shimmer.Follow(_motion);
     }
 

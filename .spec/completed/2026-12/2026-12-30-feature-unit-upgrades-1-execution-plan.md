@@ -1396,3 +1396,19 @@ Counts by level, added heights in the low band, heaps match blocks, lights never
 `doc/ux/map-surface.md`, `doc/architecture-v1.md`, `doc/how-to-play.md`.
 
 **Commit the phase.**
+
+## Phase 31: Falling Weather From Wider Views And Clearer Rain Clouds
+
+**Goal:** rain and snow particles start at a slightly wider zoom, and rain clouds have more defined shapes and contrast. Snow clouds stay as they are.
+
+## Phase 32: The Smoke Effect And Cinder Sides
+
+**Goal:** a Smoke row in MAP EFFECTS and a `smoke` name for `effects-off=`; the sides of rubble heaps mix the building gray with a glowing cinder orange, seeded by the hex and heap. Reduce motion holds the glow steady.
+
+## Phase 33: Smoke Over Rubble
+
+**Goal:** a plume rises from rubble hexes and battle rubble cells, drifts downwind, grows and fades, at the zooms of rain and snow, in every weather, capped per hex and in total and seeded by the hex. Reduce motion slows it.
+
+## Phase 34: Smoke Documents, Pictures And Measurements
+
+**Goal:** documents updated, frame times and memory compared, screenshots taken, documentation pictures that changed retaken.

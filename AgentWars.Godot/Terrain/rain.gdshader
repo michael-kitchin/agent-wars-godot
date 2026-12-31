@@ -24,11 +24,11 @@ void vertex() {
 	float seed = INSTANCE_CUSTOM.x;
 	float phase = fract(seed * 7.13 - weather_clock * fall_speed / column_height);
 	float holds = weather_wraps || (abs(uv.x - 0.5) <= 0.5 && abs(uv.y - 0.5) <= 0.5) ? 1.0 : 0.0;
-	opacity = weather_at(base).r * holds * weather_motion * smoothstep(0.0, 0.08, phase) * smoothstep(0.0, 0.08, 1.0 - phase) * mix(bottom_opacity, top_opacity, UV.y);
+	opacity = weather_at(base).r * holds * weather_fall * smoothstep(0.0, 0.08, phase) * smoothstep(0.0, 0.08, 1.0 - phase) * mix(bottom_opacity, top_opacity, UV.y);
 	float height_above = phase * column_height + UV.y * streak_length;
 	float ground = meters(textureLod(heights, on_map(uv), 0.0).r) * height_scale;
 	VERTEX = vec3(height_above * slant, ground + height_above, 0.0);
-	if (weather_at(base).r * holds * weather_motion < 0.01) {
+	if (weather_at(base).r * holds * weather_fall < 0.01) {
 		// Far below everything, where the whole streak is clipped away.
 		VERTEX = vec3(0.0, -1.0e6, 0.0);
 	}
