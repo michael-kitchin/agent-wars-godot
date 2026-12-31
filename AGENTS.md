@@ -58,7 +58,7 @@ Run these from the repository root:
 
 ### Pull Request Checks
 
-`.github/workflows/checks.yml` runs on every pull request, on Windows and Linux. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs, and runs the unit tests of `tools/tests` and the five pipelines.
+`.github/workflows/checks.yml` runs on every pull request, on Windows and Linux, and on every push to `main` that changes more than documents (Markdown files, `doc/`, `.spec/`, the issue forms and the license), so `main` has a status of its own. A newer push to the same pull request cancels a run still going; a push to `main` never does. It builds `AgentWars.slnx`, runs every test project in it (the guardrail checks and the `TwoProcess` tests included), verifies the map packs, and runs the unit tests of `tools/tests` and the five pipelines.
 
 It needs no model key, no Godot program and no raw map sources. It does not run the Godot load check, so run that by hand when you change `AgentWars.Godot`.
 

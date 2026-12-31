@@ -15,8 +15,6 @@ Agent Wars is a WEGO game ("we go"), where nobody can see what the others are pl
 
 ## Why This Exists
 
-<!-- Draft in the owner's voice: review before publishing. -->
-
 The Electron game was my crash course in agentic development, and I said at the time that I planned to regenerate it in C#/[Godot](https://godotengine.org/) once I'd learned what I came for. This is that regeneration. I wanted to find out whether agents could carry a finished, rule-heavy game across to a different language and engine, and what it'd cost in hours and tokens (the numbers are further down).
 
 I chose this approach because:
@@ -31,15 +29,11 @@ You can learn more about me on [LinkedIn](https://www.linkedin.com/in/mkitchin/)
 
 ## Why I'm Sharing This
 
-<!-- Draft in the owner's voice: review before publishing. -->
-
 For the same reason as before: to offer what I've learned, and to give others a chance to blow up their (not) favorite LLMs, too. The port adds a second reason, which is a worked example of moving a codebase between stacks with agents, with the plans, the decisions and the effort numbers all in the open.
 
 I still don't intend to charge money for Agent Wars, now or ever.
 
 ### Where We Go From Here
-
-<!-- Draft in the owner's voice: review before publishing. -->
 
 I currently plan to:
 
@@ -176,8 +170,6 @@ The opponent plans and manages its forces through groups of tools: engine servic
 Memory writes and standing-order changes travel in the model's JSON reply. The full catalog is in [doc/ai-tools.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/ai-tools.md).
 
 ## How It Was Built
-
-<!-- Draft in the owner's voice: review before publishing. -->
 
 Every line of production code was written by coding agents, in [Claude Code](https://claude.com/claude-code). I wrote the prompts that drove the agents and the rules they follow (the rules are in `.cursor/rules/` and imported by `CLAUDE.md`); the agents also wrote the plans and most of the documentation. All of it is in the repository: the plans and decisions of each milestone are in `.spec/`, and the product documentation is in [doc/](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md).
 
