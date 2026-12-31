@@ -57,40 +57,68 @@ public static class InfraMarks
                 continue;
             }
 
-            HexInfrastructure start = marksOf.TryGetValue(strategicHex.Cell, out HexMarks? found) ? found.Start : strategicHex.Infrastructure;
-            HexInfrastructure now = found?.Now ?? start;
-            int lostCities = start.UrbanCells - now.UrbanCells;
-            int lostAirports = start.Airports - now.Airports;
-            int lostSeaports = start.Seaports - now.Seaports;
-            foreach (HexCell cell in board.Map.Profile.Resolutions.TacticalChildrenOf(strategicHex.Cell).Order())
-            {
-                if (!board.Map.TacticalCells.TryGetValue(cell, out TacticalCell tactical))
-                {
-                    continue;
-                }
-
-                if (tactical.IsAirport || tactical.IsSeaport)
-                {
-                    bool lost = (tactical.IsAirport && lostAirports-- > 0) || (tactical.IsSeaport && !tactical.IsAirport && lostSeaports-- > 0);
-                    marks.Add(new InfraMark(strategicHex.Cell, cell, lost ? InfraKind.Rubble : tactical.IsAirport ? InfraKind.Airport : InfraKind.Seaport));
-                    if (tactical.IsAirport && tactical.IsSeaport && !lost)
-                    {
-                        marks.Add(new InfraMark(strategicHex.Cell, cell, InfraKind.Seaport));
-                    }
-                }
-                else
-                {
-                    // Rubble is counted over the urban cells in cell order, named or not. A named cell that is not urban still gets its disk.
-                    bool rubble = tactical.IsUrban && lostCities-- > 0;
-                    if (rubble || board.Map.CityNames.ContainsKey(cell))
-                    {
-                        marks.Add(new InfraMark(strategicHex.Cell, cell, rubble ? InfraKind.Rubble : InfraKind.City));
-                    }
-                }
-            }
+            AddHex(board, strategicHex, marksOf.GetValueOrDefault(strategicHex.Cell), marks);
         }
 
         return marks.ToImmutable();
+    }
+
+    /// <summary>Lists the cells of a hex that lost their city, airport or seaport, with each cell's terrain.</summary>
+    /// <remarks>
+    /// <para>Purpose: The smoke over a lost cell that shows no heap follows the same rule as the rubble mark.</para>
+    /// <para>When to use: For a hex with rubble and no heaps.</para>
+    /// <para>Expected outcome: One entry for each rubble mark of the hex.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null board or marks.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    /// <param name="hex">The hex's marks.</param>
+    public static ImmutableArray<(HexCell Cell, TerrainKind Terrain)> LostCells(MapBoard board, HexMarks hex)
+    {
+        ArgumentNullException.ThrowIfNull(board);
+        ArgumentNullException.ThrowIfNull(hex);
+        ImmutableArray<InfraMark>.Builder marks = ImmutableArray.CreateBuilder<InfraMark>();
+        AddHex(board, board.Map.Hexes[hex.Cell], hex, marks);
+        return [.. marks.Where(mark => mark.Kind == InfraKind.Rubble).Select(mark => (mark.Cell, board.Map.TacticalCells[mark.Cell].Terrain))];
+    }
+
+    /// <summary>Adds the marks of one hex.</summary>
+    /// <param name="board">The board.</param>
+    /// <param name="strategicHex">The hex.</param>
+    /// <param name="found">Its infrastructure now and at the start, or null when it has none marked.</param>
+    /// <param name="marks">Receives the marks.</param>
+    private static void AddHex(MapBoard board, StrategicHex strategicHex, HexMarks? found, ImmutableArray<InfraMark>.Builder marks)
+    {
+        HexInfrastructure start = found?.Start ?? strategicHex.Infrastructure;
+        HexInfrastructure now = found?.Now ?? start;
+        int lostCities = start.UrbanCells - now.UrbanCells;
+        int lostAirports = start.Airports - now.Airports;
+        int lostSeaports = start.Seaports - now.Seaports;
+        foreach (HexCell cell in board.Map.Profile.Resolutions.TacticalChildrenOf(strategicHex.Cell).Order())
+        {
+            if (!board.Map.TacticalCells.TryGetValue(cell, out TacticalCell tactical))
+            {
+                continue;
+            }
+
+            if (tactical.IsAirport || tactical.IsSeaport)
+            {
+                bool lost = (tactical.IsAirport && lostAirports-- > 0) || (tactical.IsSeaport && !tactical.IsAirport && lostSeaports-- > 0);
+                marks.Add(new InfraMark(strategicHex.Cell, cell, lost ? InfraKind.Rubble : tactical.IsAirport ? InfraKind.Airport : InfraKind.Seaport));
+                if (tactical.IsAirport && tactical.IsSeaport && !lost)
+                {
+                    marks.Add(new InfraMark(strategicHex.Cell, cell, InfraKind.Seaport));
+                }
+            }
+            else
+            {
+                // Rubble is counted over the urban cells in cell order, named or not. A named cell that is not urban still gets its disk.
+                bool rubble = tactical.IsUrban && lostCities-- > 0;
+                if (rubble || board.Map.CityNames.ContainsKey(cell))
+                {
+                    marks.Add(new InfraMark(strategicHex.Cell, cell, rubble ? InfraKind.Rubble : InfraKind.City));
+                }
+            }
+        }
     }
 
     /// <summary>Says whether a cell is water, so that no rubble lies on it.</summary>

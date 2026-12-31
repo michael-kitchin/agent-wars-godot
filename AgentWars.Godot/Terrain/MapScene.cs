@@ -89,6 +89,7 @@ internal sealed partial class MapScene : Node3D
     {
         Weather.Follow(pose, aspect);
         _lights?.Follow(pose, aspect);
+        _smoke?.Follow(Weather.FallNearness);
         _hints.Glow(Chrome.MotionSetting.Reduced);
     }
 
@@ -197,6 +198,12 @@ internal sealed partial class MapScene : Node3D
             AddLayer(_lights);
         }
 
+        if (content.Proof is null && !LookSwitches.LaunchedOff(LookEffect.Smoke))
+        {
+            _smoke = new SmokeLayer(_terrain, content.Battle ? SmokeLook.BattleScale : 1.0);
+            AddLayer(_smoke);
+        }
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -222,6 +229,12 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>The clearance lights, or null for a scene with none.</summary>
     private CityLightLayer? _lights;
+
+    /// <summary>The smoke over rubble, or null for a scene with none.</summary>
+    private SmokeLayer? _smoke;
+
+    /// <summary>The smoke over rubble, or null for a scene with none.</summary>
+    public SmokeLayer? Smoke => _smoke;
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;
@@ -416,6 +429,7 @@ internal sealed partial class MapScene : Node3D
             ]);
         }
 
+        _smoke?.Show(SmokeSources.ForBoard(board, _content?.Urban, _content!.Ground.Surface));
         return _blocks.PieceCells;
     }
 
