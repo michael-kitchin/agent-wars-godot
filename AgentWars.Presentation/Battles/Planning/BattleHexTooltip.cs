@@ -1,3 +1,6 @@
+using AgentWars.Presentation.Board;
+using AgentWars.Core.Units;
+using AgentWars.Core.State;
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Fire;
@@ -87,10 +90,28 @@ public static class BattleHexTooltip
     public static TipText? UnitTip(BattlePlanning planning, HexCell cell, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
     {
         ArgumentNullException.ThrowIfNull(planning);
-        return LoneUnit(planning, cell) is { } unit && identityOf?.Invoke(unit) is { } token
-            ? BonusesTip.Describe(token.Birth, planning.Context.State.Settings.Bonuses, token.Identity)
-            : null;
+        if (LoneUnit(planning, cell) is not { } unit || identityOf?.Invoke(unit) is not { } token)
+        {
+            return null;
+        }
+
+        MatchSettings settings = planning.Context.State.Settings;
+        return BonusesTip.Describe(token.Birth, settings.Bonuses, token.Identity is { } identity ? identity with { Strength = StrengthOf(settings, unit) } : null);
     }
+
+    /// <summary>The hits a sub-unit has left, for its tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit's own strength, not its parent's from before the battle. Nothing is repaired in a battle, so there is no price.</para>
+    /// <para>When to use: By <see cref="UnitTip"/>.</para>
+    /// <para>Expected outcome: Null with step losses off and for a missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The options of the match.</param>
+    /// <param name="unit">The sub-unit.</param>
+    private static StrengthLine? StrengthOf(MatchSettings settings, SubUnit unit) =>
+        unit.Type != UnitType.Missile && StrengthText.Of(settings, unit.Type, unit.StepsLost) is { } numbers
+            ? new StrengthLine(numbers, DamageMarks.Of(settings, unit.Type, unit.StepsLost), null)
+            : null;
 
     /// <summary>Tells whether a cell has a unit tip, without writing it.</summary>
     /// <remarks>

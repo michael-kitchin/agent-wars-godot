@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Geometry;
@@ -15,7 +14,10 @@ using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
+using AgentWars.Presentation.Tests.Support;
 using AgentWars.Presentation.Tests.Surface;
+using AgentWars.Presentation.Tooltips;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Battles.Planning;
 
@@ -81,10 +83,31 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         (_, BattlePlanning planning, BattleUnitBoard board) = Open(false);
         UnitPile pile = board.Piles.First(candidate => candidate.Units.Any(unit => unit.Owner != planning.Player));
 
-        StackCalloutModel model = StackCalloutModel.Create(owner => "Foe", true, pile, UnitSelection.Empty, PlanningBattles.One);
+        StackCalloutModel model = StackCalloutModel.Create(owner => "Foe", true, pile, UnitSelection.Empty, PlanningBattles.One, PlainSettings.Off);
 
         Assert.All(model.Rows.Where(row => row.Unit.Owner != planning.Player), row => Assert.StartsWith("Foe · ", row.Text, StringComparison.Ordinal));
         Assert.DoesNotContain("-i", string.Concat(model.Rows.Select(row => row.Text)), StringComparison.Ordinal);
+    }
+
+    /// <summary>With step losses a sub-unit's row has its damage mark and no weather mark, and a missile's row has neither.</summary>
+    [Fact]
+    public void TheCalloutMarksADamagedSubUnit()
+    {
+        AgentWars.Core.Geometry.HexCell cell = BattleSamples.Cells[0];
+        BattleView view = BattleSamples.View(
+            1,
+            BattleSamples.Row(BattleSamples.Sub(1, UnitType.Armor, 1, 1), cell) with { StepsLost = 1 },
+            BattleSamples.Row(BattleSamples.Sub(1, UnitType.Armor, 1, 2), cell),
+            BattleSamples.Row(BattleSamples.Sub(1, UnitType.Missile, 1, 1), cell));
+        UnitPile pile = BattleUnitBoard.Create(view, PlanningBattles.One, new HashSet<SeatId>()).PileAt(cell)!;
+        pile = pile with { Units = [.. pile.Units.Select((unit, index) => unit with { StepsLost = unit.Type == UnitType.Armor && unit.Id == TacticalLossIds.Encode(BattleSamples.Sub(1, UnitType.Armor, 1, 1)) ? 1 : 0 })] };
+
+        StackCalloutModel model = StackCalloutModel.Create(owner => "Foe", false, pile, UnitSelection.Empty, PlanningBattles.One, PlainSettings.On);
+
+        Assert.Equal(TipIcon.YellowCross, model.Rows.Single(row => row.Unit.StepsLost == 1).DamageMark);
+        Assert.Equal(TipIcon.Check, model.Rows.Single(row => row.Unit.Type == UnitType.Armor && row.Unit.StepsLost == 0).DamageMark);
+        Assert.Equal(TipIcon.None, model.Rows.Single(row => row.Unit.Type == UnitType.Missile).DamageMark);
+        Assert.All(model.Rows, row => Assert.Null(row.WeatherMark));
     }
 
     /// <summary>A ship's stack offers loading, and the unit it carries is named without a stand-in ID.</summary>

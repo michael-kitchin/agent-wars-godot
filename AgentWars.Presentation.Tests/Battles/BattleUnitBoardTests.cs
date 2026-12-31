@@ -1,10 +1,12 @@
-using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Tests.Support;
+using System.Collections.Immutable;
 
 namespace AgentWars.Presentation.Tests.Battles;
 
@@ -107,6 +109,24 @@ public sealed class BattleUnitBoardTests
         Assert.Single(board.Piles);
         Assert.True(board.IsMirrored(AgentWars.Core.State.Owner.Neutral));
         Assert.Equal(10, BattleOutcome.After(view, new AgentWars.Core.Battles.Beats.BeatPlayback()).Beat);
+    }
+
+    /// <summary>A damaged sub-unit of either side cracks with step losses on, and none does with them off or with no settings.</summary>
+    [Fact]
+    public void ADamagedSubUnitCracks()
+    {
+        SubUnitId own = BattleSamples.Sub(1, UnitType.Armor, 1, 1);
+        SubUnitId foe = BattleSamples.Sub(2, UnitType.Infantry, 1, 1);
+        BattleView view = BattleSamples.View(1, BattleSamples.Row(own, BattleSamples.Cells[0]) with { StepsLost = 1 }, BattleSamples.Row(foe, BattleSamples.Cells[1]) with { StepsLost = 1 });
+
+        BattleUnitBoard on = BattleUnitBoard.Create(view, new SeatId(1), NoAi, settings: PlainSettings.On);
+        BattleUnitBoard off = BattleUnitBoard.Create(view, new SeatId(1), NoAi, settings: PlainSettings.Off);
+        BattleUnitBoard unset = BattleUnitBoard.Create(view, new SeatId(1), NoAi);
+
+        Assert.Equal((1, CrackLevel.Light), (on.PileAt(BattleSamples.Cells[0])!.Units[0].StepsLost, on.PileAt(BattleSamples.Cells[0])!.Units[0].Crack));
+        Assert.Equal(CrackLevel.Heavy, on.PileAt(BattleSamples.Cells[1])!.Units[0].Crack);
+        Assert.Equal(CrackLevel.None, off.PileAt(BattleSamples.Cells[0])!.Units[0].Crack);
+        Assert.Equal(CrackLevel.None, unset.PileAt(BattleSamples.Cells[1])!.Units[0].Crack);
     }
 
     /// <summary>A sub-unit flies the flag of the world unit it came from.</summary>

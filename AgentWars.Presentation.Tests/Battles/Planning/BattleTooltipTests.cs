@@ -64,6 +64,27 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.False(BattleHexTooltip.HasUnitTip(planning, empty, null));
     }
 
+    /// <summary>A lone sub-unit's tip shows its own hits left with step losses on, and no Strength line with them off.</summary>
+    [Fact]
+    public void ALoneSubUnitsTipShowsItsOwnStrength()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit lone = state.Battle!.SubUnits.First(row => row.Owner == Owner.Of(PlanningBattles.One) && row.Type == UnitType.Armor);
+        HexCell empty = PlanningBattles.Rebuild(map, state).Context.Cells.First(cell => state.Battle.SubUnits.All(other => other.Cell != cell));
+        Battle spread = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == lone.Id ? row with { Cell = empty, StepsLost = 1 } : row)] };
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit unit) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        string Tip(bool stepLosses) => TextOf(BattleHexTooltip.UnitTip(
+            PlanningBattles.Rebuild(map, state with { Battle = spread, Settings = state.Settings with { StepLosses = stepLosses } }),
+            empty,
+            Identify)!);
+
+        Assert.Contains("2/3", Tip(true), StringComparison.Ordinal);
+        Assert.DoesNotContain("2/3", Tip(false), StringComparison.Ordinal);
+        Assert.DoesNotContain("repair", Tip(true), StringComparison.Ordinal);
+    }
+
     /// <summary>The first line holds the cell's code, then its place name with the country's flag.</summary>
     [Fact]
     public void TheFirstLineNamesThePlaceOfTheCell()

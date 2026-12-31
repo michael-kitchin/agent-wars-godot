@@ -85,7 +85,7 @@ public sealed class StackCalloutModel
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
-        StackCalloutModel model = Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer);
+        StackCalloutModel model = Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer, view.Settings);
         return view.Settings.StepLosses ? model.WithMarks(map, view, viewer) : model;
     }
 
@@ -93,7 +93,7 @@ public sealed class StackCalloutModel
     /// <remarks>
     /// <para>Purpose: A battle has no map and match view of this kind, so the names of its sides come from a function.</para>
     /// <para>When to use: By the battle's callout, and by the overload above.</para>
-    /// <para>Expected outcome: One row per unit, in the order of the world map's list.</para>
+    /// <para>Expected outcome: One row per unit, in the order of the world map's list. With step losses on, each row but a missile's has its damage mark, and none has a weather mark, because weather wears nothing down in a battle.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="sideName">Names the side of an owner.</param>
@@ -101,11 +101,13 @@ public sealed class StackCalloutModel
     /// <param name="pile">The stack.</param>
     /// <param name="selection">The selection.</param>
     /// <param name="viewer">The viewing seat.</param>
-    public static StackCalloutModel Create(Func<Owner, string> sideName, bool named, UnitPile pile, UnitSelection selection, SeatId? viewer)
+    /// <param name="settings">The options of the match.</param>
+    public static StackCalloutModel Create(Func<Owner, string> sideName, bool named, UnitPile pile, UnitSelection selection, SeatId? viewer, MatchSettings settings)
     {
         ArgumentNullException.ThrowIfNull(sideName);
         ArgumentNullException.ThrowIfNull(pile);
         ArgumentNullException.ThrowIfNull(selection);
+        ArgumentNullException.ThrowIfNull(settings);
         ImmutableArray<CalloutRow> rows =
         [
             .. CalloutOrder.Of(pile.Units)
@@ -114,7 +116,10 @@ public sealed class StackCalloutModel
                 bool own = viewer is { } seat && unit.Owner.Seat == seat;
                 bool prefixed = named && !own && unit.Owner.Seat is not null;
                 string text = prefixed ? $"{sideName(unit.Owner)} · {unit.Name}" : unit.Name;
-                return new CalloutRow(unit, text, prefixed ? unit.Owner.Seat : null, own && unit.Carrier is null, selection.Contains(unit.Id));
+                return new CalloutRow(unit, text, prefixed ? unit.Owner.Seat : null, own && unit.Carrier is null, selection.Contains(unit.Id))
+                {
+                    DamageMark = unit.Id.Type == UnitType.Missile ? TipIcon.None : DamageMarks.Of(settings, unit.Id.Type, unit.StepsLost),
+                };
             }),
         ];
         return new StackCalloutModel(rows, [.. rows.Where(row => row.HasToggle).Select(row => row.Unit.Id)], selection);
