@@ -250,6 +250,8 @@ dotnet test AgentWars.Host.Tests --filter "FullyQualifiedName~SampleBattleMatchT
 
 `AgentWars.Host.Tests` also writes `world-orders.sqlite` for the documentation pictures when `AGENT_WARS_SAMPLE_ORDERS` names a folder, and skips that test otherwise (`SampleOrderMatchTests`). It is a Western Europe match with fog of war off, where seat 1 is a person and stands beside a ship with two infantry, an armor unit next to an enemy infantry unit, and a missile with an enemy four hexes away. `python -m tools.doc_shots` makes it and opens it with `load=`.
 
+`AgentWars.Host.Tests` also writes `unit-service.sqlite` for the documentation pictures when `AGENT_WARS_SAMPLE_SERVICE` names a folder, and skips that test otherwise (`SampleServiceMatchTests`). It is turn 30 of a Western Europe match in January with fog of war off, step losses on and every bonus at Default, where seat 1 is a person and has armor units that have lost steps, an Old Guard armor unit, a Veteran mercenary air unit and armor units in snow, and its seed makes the next turn damage, repair and wear down units of seat 1. `python -m tools.doc_shots` makes it and opens it with `load=`.
+
 `AgentWars.Host.Tests` also writes `build-forty.sqlite` for the `buildtime=` option when `AGENT_WARS_SAMPLE_BUILDS` names a folder, and skips that test otherwise (`SampleBuildMatchTests`). It is a global match with fog of war off, where seat 1 is a person and controls 40 urban hexes, each with a queue of two infantry, and only some of them can build armor:
 
 ```powershell

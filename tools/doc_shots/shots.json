@@ -915,6 +915,150 @@
     "padding": 0
   },
   {
+    "file": "damage-map-pieces.png",
+    "size": [
+      736,
+      241
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "damage-map-pieces",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "damage-stack-list.png",
+    "size": [
+      200,
+      110
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "damage-stack-list",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "damage-unit-tip.png",
+    "size": [
+      219,
+      193
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "damage-unit-tip",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 8
+  },
+  {
+    "file": "damage-report.png",
+    "size": [
+      508,
+      144
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "damage-report",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
+    "file": "service-old-guard-armor.png",
+    "size": [
+      267,
+      261
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "service-old-guard-armor",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 8
+  },
+  {
+    "file": "service-veteran-air.png",
+    "size": [
+      217,
+      278
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "service-veteran-air",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 8
+  },
+  {
+    "file": "weather-attrition-hex-tip.png",
+    "size": [
+      196,
+      251
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "weather-attrition-hex-tip",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 8
+  },
+  {
+    "file": "weather-attrition-stack-list.png",
+    "size": [
+      212,
+      86
+    ],
+    "kind": "crop",
+    "window": [
+      1920,
+      1080
+    ],
+    "docshot": "weather-attrition-stack-list",
+    "inputs": [
+      "sample-service"
+    ],
+    "options": [],
+    "padding": 0
+  },
+  {
     "file": "weather-mixed.png",
     "size": [
       1426,

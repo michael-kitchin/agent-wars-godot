@@ -9,7 +9,7 @@ from typing import Final
 
 MANIFEST: Final[Path] = Path(__file__).with_name("shots.json")
 KINDS: Final[tuple[str, ...]] = ("full", "crop", "transparent")
-INPUTS: Final[tuple[str, ...]] = ("western-europe-match", "observed-match", "sample-battles", "sample-orders", "sample-recordings")
+INPUTS: Final[tuple[str, ...]] = ("western-europe-match", "observed-match", "sample-battles", "sample-orders", "sample-service", "sample-recordings")
 
 
 class ShotError(Exception):
