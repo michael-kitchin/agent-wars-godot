@@ -11,6 +11,7 @@ shader_type spatial;
 #include "res://Terrain/ground_materials.gdshaderinc"
 #include "res://Terrain/haze.gdshaderinc"
 #include "res://Terrain/weather_look.gdshaderinc"
+#include "res://Terrain/dimming.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -110,6 +111,8 @@ void fragment() {
 	if (neutral > 0.0 && water < 1.0) {
 		color *= mix(1.0, DOT_INK, unexplored_dots(map_uv) * neutral * (1.0 - water));
 	}
+	// A hex out of sight is dimmed under the coastline and every mark, so the lines and seat colors keep theirs.
+	color = dimmed_color(color, texelFetch(cell_flags, ivec2(number, 0), 0).a);
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
 	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
 	if (coast_on > 0.0) {

@@ -251,11 +251,13 @@ public sealed class MapBoard : IUnitBoard
         bool explored = IsExplored(cell) && _map.Hexes.ContainsKey(cell);
         RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? GroundColors.Of(_map)[cell] : TerrainPalette.Unexplored;
         TerrainKind? terrain = hex is not null && explored ? TerrainPalette.MaterialKindOf(cell, hex.Terrain) : null;
+        // A hex that fog hides from the viewer now, though it was explored.
+        bool dimmed = _fog && explored && !_visible.Contains(cell);
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain };
+            return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain, Dimmed = dimmed };
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -265,7 +267,7 @@ public sealed class MapBoard : IUnitBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain };
+        return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain, Dimmed = dimmed };
     }
 
     /// <summary>Gives a hex's controller as this seat knows it.</summary>

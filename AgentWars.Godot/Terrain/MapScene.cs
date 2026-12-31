@@ -178,6 +178,7 @@ internal sealed partial class MapScene : Node3D
         AddLayer(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
+        _layers.AddSwitched(new DimmingLayer(_terrain, _hints.Materials));
         if (!content.Streets.IsDefaultOrEmpty)
         {
             _streets = new StreetLayer(_terrain, content.Streets);

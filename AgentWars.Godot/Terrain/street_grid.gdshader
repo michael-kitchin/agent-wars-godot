@@ -13,6 +13,7 @@ stencil_mode read, compare_not_equal, 1;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
 #include "res://Terrain/haze.gdshaderinc"
+#include "res://Terrain/dimming.gdshaderinc"
 
 // The line and tint colors with their opacities in alpha, from StreetSizes.
 uniform vec4 line_color : source_color = vec4(0.227, 0.235, 0.251, 0.85);
@@ -56,8 +57,9 @@ void fragment() {
 	if (alpha < 0.004) {
 		discard;
 	}
-	ALBEDO = mix(color, haze_color, haze_amount(VERTEX));
 	HexMarks marks;
 	hex_marks_at(map_uv, texture(cover, on_map(map_uv)).rg, -VERTEX.z, PROJECTION_MATRIX[1][1], VIEWPORT_SIZE.y, marks);
+	color = dimmed_color(color, texelFetch(cell_flags, ivec2(marks.number, 0), 0).a);
+	ALBEDO = mix(color, haze_color, haze_amount(VERTEX));
 	ALPHA = alpha * (1.0 - hex_mark_cover(marks));
 }

@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The bytes of the two small textures that tell the shader how each hex looks.</summary>
 /// <remarks>
-/// <para>Purpose: Each texture has one column for each cell number, so column 0 is the ground off the map. <c>cell_colors</c> is RGBA with three rows: the ground color, then the border color with 255 as alpha when the hex has a border, then the home line color with 255 as alpha on a home hex. <c>cell_flags</c> is RGBA with one row: 255 in red on a hex that the seat has not explored, selection in green, and 255 in blue when the cell is on the map.</para>
+/// <para>Purpose: Each texture has one column for each cell number, so column 0 is the ground off the map. <c>cell_colors</c> is RGBA with three rows: the ground color, then the border color with 255 as alpha when the hex has a border, then the home line color with 255 as alpha on a home hex. <c>cell_flags</c> is RGBA with one row: 255 in red on a hex that the seat has not explored, selection in green, 255 in blue when the cell is on the map, and 255 in alpha on an explored hex out of sight.</para>
 /// <para>When to use: When a map loads, and again for the flags when the selection changes.</para>
 /// <para>Expected outcome: Byte arrays that upload as textures.</para>
 /// <para>Exceptions: None.</para>
@@ -36,9 +36,9 @@ public static class CellLookTable
         return bytes;
     }
 
-    /// <summary>Encodes the unexplored and selection flags of every cell.</summary>
+    /// <summary>Encodes the unexplored, selection and dimming flags of every cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Unexplored in red, selection in green, and 255 in blue on the map. Column 0 is off the map and has none of them.</para>
+    /// <para>Purpose: Unexplored in red, selection in green, 255 in blue on the map and dimming in alpha. Column 0 is off the map and has none of them.</para>
     /// <para>When to use: When a map loads and whenever the selection changes.</para>
     /// <para>Expected outcome: <c>(looks.Count + 1) * 4</c> bytes.</para>
     /// <para>Exceptions: None.</para>
@@ -53,7 +53,7 @@ public static class CellLookTable
             bytes[at] = looks[index].Explored ? (byte)0 : (byte)255;
             bytes[at + 1] = looks[index].Selected ? (byte)255 : (byte)0;
             bytes[at + 2] = 255;
-            bytes[at + 3] = 255;
+            bytes[at + 3] = looks[index].Dimmed ? (byte)255 : (byte)0;
         }
 
         return bytes;

@@ -36,6 +36,9 @@ public enum LookEffect
     /// <summary>The ground materials.</summary>
     Materials,
 
+    /// <summary>The darker look of explored hexes out of the seat's sight.</summary>
+    Dimming,
+
     /// <summary>The haze toward the far edge of the view.</summary>
     Haze,
 

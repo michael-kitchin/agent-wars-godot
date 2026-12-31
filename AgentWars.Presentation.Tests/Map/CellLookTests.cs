@@ -55,7 +55,8 @@ public sealed class CellLookTests
         Assert.Equal([0, 0, 0, 0, 4, 5, 6, 255, 0, 0, 0, 0], colors[12..24]);
         Assert.Equal([0, 0, 0, 0, 13, 14, 15, 255, 0, 0, 0, 0], colors[24..]);
         byte[] flags = CellLookTable.EncodeFlags([first, second]);
-        Assert.Equal([0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255], flags);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 255, 0, 255, 255, 255, 0], flags);
+        Assert.Equal(255, CellLookTable.EncodeFlags([first with { Dimmed = true }])[7]);
     }
 
     /// <summary>Every kind has a color other than the neutral off-map ground, and hex digits parse.</summary>

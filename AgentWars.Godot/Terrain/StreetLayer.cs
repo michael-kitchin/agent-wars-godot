@@ -77,6 +77,7 @@ internal sealed class StreetLayer : IGroundLayer, ILookSwitchLayer
         material.SetShaderParameter("line_share", (float)StreetSizes.LineShare);
         material.SetShaderParameter("full_px", (float)StreetSizes.FullPixels);
         material.SetShaderParameter("gone_px", (float)StreetSizes.GonePixels);
+        DimmingLayer.Switch(material);
         terrain.RegisterLineMaterial(material);
         return material;
     }
@@ -126,6 +127,11 @@ internal sealed class StreetLayer : IGroundLayer, ILookSwitchLayer
     /// <inheritdoc/>
     public void ApplySwitches()
     {
+        if (_material.IsValueCreated)
+        {
+            DimmingLayer.Switch(_material.Value);
+        }
+
         bool on = LookSwitches.IsOn(LookEffect.Blocks);
         foreach ((MeshInstance3D node, _) in _nodes.Values)
         {

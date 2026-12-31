@@ -118,7 +118,7 @@ internal sealed class MapInspection
     public CellLook Look(CellLook look)
     {
         CellLook shown = Layers.Control ? look : look with { HasBorder = false, HasHome = false };
-        return Layers.FillHidden ? shown with { Ground = TerrainPalette.Unexplored, Terrain = null } : shown;
+        return Layers.FillHidden ? shown with { Ground = TerrainPalette.Unexplored, Terrain = null, Dimmed = false } : shown;
     }
 
     /// <summary>Gives the inspection the view that the labels read.</summary>

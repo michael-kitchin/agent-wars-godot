@@ -35,6 +35,7 @@ public static class EffectRows
         new(LookEffect.Shadows, "Shadows", "Softens the edges of the shadows. The shadows themselves stay."),
         new(LookEffect.Ssao, "Ambient occlusion", "Darkens the ground where it meets other ground, as in valleys and at the feet of trees. It needs the Forward+ renderer."),
         new(LookEffect.Materials, "Ground materials", "Gives each kind of ground its own pattern instead of one flat color."),
+        new(LookEffect.Dimming, "Out of sight dimming", "Explored hexes that you cannot see now are darker."),
         new(LookEffect.Haze, "Haze", "Fades the far part of the map toward a pale blue."),
         new(LookEffect.MarkMotion, "Mark motion", "Moves the combat and loss marks." + MotionNote),
         new(LookEffect.LostCoins, "Lost pieces", "Shows a lost piece flashing, shrinking and sinking."),

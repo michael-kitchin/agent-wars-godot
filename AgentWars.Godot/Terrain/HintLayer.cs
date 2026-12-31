@@ -64,6 +64,9 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>Every hint kind, read once so that a zoom allocates nothing per frame.</summary>
     private static readonly HintKind[] AllKinds = Enum.GetValues<HintKind>();
 
+    /// <summary>The materials of every hint, which dimming gives the cell textures.</summary>
+    public IReadOnlyList<ShaderMaterial> Materials => [_material.Value, _flatMaterial.Value, _cityMaterial.Value, _rubble.Value];
+
     /// <summary>Places the hints and adds the multimeshes to their columns.</summary>
     /// <remarks>
     /// <para>Purpose: Applies <see cref="HintPlacement"/> to every hex that has hints and is explored, then groups the spots by column, chunk row and kind.</para>
