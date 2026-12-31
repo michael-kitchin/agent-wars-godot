@@ -85,4 +85,7 @@ public sealed record MeleeResult
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<MatchUnit> DestroyedParents { get; init; } = [];
+
+    /// <summary>Gets the steps that sub-units lost in the melee and survived.</summary>
+    public ImmutableArray<SubUnitDamage> Damaged { get; init; } = [];
 }

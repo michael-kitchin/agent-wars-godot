@@ -28,23 +28,22 @@ public static class AirStrikeUnits
     /// <param name="live">The sub-units that are alive now.</param>
     /// <param name="attacker">The striking air sub-unit.</param>
     /// <param name="target">The cell that is struck.</param>
-    /// <param name="roll">The dice and the casualties.</param>
+    /// <param name="roll">The dice, the casualties and the ledger of the steps lost.</param>
     /// <param name="absorbHit">Spends the hit on a fortified cell, or none.</param>
-    public static void Resolve(BattleContext context, IReadOnlyList<SubUnit> live, SubUnit attacker, HexCell target, (BattleDice Dice, AirCasualties Casualties) roll, Func<SubUnit, bool>? absorbHit)
+    public static void Resolve(BattleContext context, IReadOnlyList<SubUnit> live, SubUnit attacker, HexCell target, (BattleDice Dice, AirCasualties Casualties, SubUnitHits Hits) roll, Func<SubUnit, bool>? absorbHit)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(live);
         ArgumentNullException.ThrowIfNull(attacker);
         GameLog.Debug("Resolving an air strike of {0} on {1}", attacker.Id, target);
-        (BattleDice dice, AirCasualties casualties) = roll;
+        (BattleDice dice, AirCasualties casualties, SubUnitHits ledger) = roll;
         List<SubUnit> defenders = [.. live.Where(unit => unit.Cell == target && unit.Owner != attacker.Owner)];
         List<SubUnit> eligible = [.. defenders.Where(unit => !EnterCosts.IsLand(unit.Type) || !ReturnFire.IsEmbarkedLandExcluded(context.Terrain, live, unit))];
         int cover = BattleCover.Of(context.Terrain, target, TerrainCoverShooter.Air);
         bool hit = dice.Roll(DieRollKind.AirStrike, attacker.Owner, attacker.Type, target, BattleHitNumbers.AirStrike(context, attacker, cover));
-        if (hit && defenders.Count > 0)
+        if (hit && ledger.NextVictim(defenders) is { } victim)
         {
-            SubUnit victim = defenders.OrderBy(unit => unit, Comparer<SubUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type))).First();
-            if (absorbHit?.Invoke(victim) != true)
+            if (absorbHit?.Invoke(victim) != true && ledger.Hit(victim, victim.Cell))
             {
                 casualties.MarkByAirStrike(live, victim.Id, [attacker.Id]);
             }
@@ -67,8 +66,11 @@ public static class AirStrikeUnits
                 continue;
             }
 
-            casualties.MarkByReturnFire(live, attacker.Id, [defender.Id]);
-            break;
+            if (ledger.Hit(attacker, attacker.Cell))
+            {
+                casualties.MarkByReturnFire(live, attacker.Id, [defender.Id]);
+                break;
+            }
         }
     }
 }

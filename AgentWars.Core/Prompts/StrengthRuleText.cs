@@ -56,8 +56,10 @@ public static class StrengthRuleText
     public static string? BattleStepLosses(RuleTextGates gates)
     {
         ArgumentNullException.ThrowIfNull(gates);
+        int Hits(UnitType type) => UnitStrength.MaxHits(gates.Settings, type);
         return gates.Settings.StepLosses
-            ? $"Step losses are on. A damaged unit brought fewer sub-units into this battle: {BattleCounts()}. A sub-unit still falls to one hit. "
+            ? $"Step losses are on. A damaged unit brought fewer sub-units into this battle: {BattleCounts()}. A sub-unit takes the same number of hits as a unit of its type: infantry {Hits(UnitType.Infantry)}, armor {Hits(UnitType.Armor)}, naval {Hits(UnitType.Naval)}, air {Hits(UnitType.Air)}, missile {Hits(UnitType.Missile)}. "
+                + $"The casualty order still picks the type that takes a hit, and within that type the hit goes to the sub-unit with the most hits left. A fortification takes a hit before any sub-unit does. A damaged sub-unit fights at full strength, and nothing is repaired during a battle. "
                 + $"After the battle each unit keeps the damage that its lost sub-units stand for, and no unit is removed while one of its sub-units survives."
             : null;
     }

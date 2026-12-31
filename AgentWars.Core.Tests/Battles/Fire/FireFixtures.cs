@@ -102,4 +102,8 @@ internal static class FireFixtures
     /// <param name="context">The context.</param>
     /// <param name="terrain">The terrain.</param>
     public static BattleContext Over(BattleContext context, TacticalTerrain terrain) => context with { Terrain = terrain };
+
+    /// <summary>Turns the step losses option on.</summary>
+    public static BattleContext WithStepLosses(BattleContext context) =>
+        context with { State = context.State with { Settings = context.State.Settings with { StepLosses = true } } };
 }

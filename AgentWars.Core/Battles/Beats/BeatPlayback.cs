@@ -104,6 +104,15 @@ public sealed record BeatPlayback
     /// <summary>The dice of the melee.</summary>
     public ImmutableArray<DieRoll> MeleeDice { get; init; } = [];
 
+    /// <summary>The steps that sub-units lost and survived: the fire's rows, then the melee's.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit that is hit and stays has no removal row, so this is how a client and a commander learn of it.</para>
+    /// <para>When to use: When a beat is shown, reported or judged.</para>
+    /// <para>Expected outcome: Empty with step losses off and for a beat stored before there were such rows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<SubUnitDamage> Damaged { get; init; } = [];
+
     /// <summary>Whether the lead gave ranged or air orders.</summary>
     public bool LeadFired { get; init; }
 
@@ -191,6 +200,7 @@ public sealed record BeatPlayback
             AirDice = result.Fire.AirDice,
             RangedDice = result.Fire.RangedDice,
             MeleeDice = result.Melee.Dice,
+            Damaged = [.. result.Fire.Damaged, .. result.Melee.Damaged],
             LeadFired = !attempt.Lead.Ranged.IsEmpty || !attempt.Lead.Strikes.IsEmpty,
             OpposingFired = !attempt.Opposing.Ranged.IsEmpty || !attempt.Opposing.Strikes.IsEmpty,
         };

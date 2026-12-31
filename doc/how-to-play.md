@@ -665,7 +665,7 @@ Each unit splits into sub-units that keep its attack and defense, and reach and 
 
 A missile becomes one sub-unit that doesn't move or fire.
 
-A damaged unit brings fewer sub-units, and one hit still destroys a sub-unit. When the battle ends, the same table works in reverse: a unit that lost sub-units returns with the hits that match what's left, rounded up.
+A damaged unit brings fewer sub-units. A sub-unit takes as many hits as its unit (infantry 2, armor 3, naval 3, air 2, missile 1), fights at full strength while it stands, and isn't repaired during the battle. When the battle ends, the same table works in reverse: a unit that lost sub-units returns with the hits that match what's left, rounded up.
 
 | Hits left | Infantry | Armor and naval | Air |
 | --- | --- | --- | --- |

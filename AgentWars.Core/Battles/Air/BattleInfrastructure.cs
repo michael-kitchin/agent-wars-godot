@@ -32,14 +32,14 @@ public static class BattleInfrastructure
     /// <param name="state">The match state now.</param>
     /// <param name="attacker">The striking air sub-unit.</param>
     /// <param name="target">The struck cell and the kind of infrastructure.</param>
-    /// <param name="roll">The dice and the casualties.</param>
-    public static (MatchState State, InfrastructureEvent? Event) Strike(BattleContext context, MatchState state, SubUnit attacker, (HexCell Cell, StrikeTarget Type) target, (BattleDice Dice, AirCasualties Casualties) roll)
+    /// <param name="roll">The dice, the casualties and the ledger of the steps lost.</param>
+    public static (MatchState State, InfrastructureEvent? Event) Strike(BattleContext context, MatchState state, SubUnit attacker, (HexCell Cell, StrikeTarget Type) target, (BattleDice Dice, AirCasualties Casualties, SubUnitHits Hits) roll)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(attacker);
         GameLog.Debug("Resolving an infrastructure strike of {0} on {1}", attacker.Id, target.Cell);
-        (BattleDice dice, AirCasualties casualties) = roll;
+        (BattleDice dice, AirCasualties casualties, SubUnitHits ledger) = roll;
         if (!StrikeChecks.StaysOnContestedHex(context, target.Cell) || attacker.Type != UnitType.Air)
         {
             return (state, null);
@@ -62,7 +62,9 @@ public static class BattleInfrastructure
             }
         }
 
-        if (dice.Roll(DieRollKind.CounterFire, null, null, target.Cell, CombatValues.CounterFireThreshold(target.Type), target.Type))
+        // The roll is always made. A striker that the strike already marked takes no damage.
+        if (dice.Roll(DieRollKind.CounterFire, null, null, target.Cell, CombatValues.CounterFireThreshold(target.Type), target.Type)
+            && !casualties.Marked(attacker.Id) && ledger.Hit(attacker, attacker.Cell))
         {
             casualties.MarkByAirStrike(context.Battle.SubUnits, attacker.Id, []);
         }

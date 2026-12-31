@@ -49,6 +49,9 @@ public sealed class AirStrikeTests
     /// </remarks>
     private static BattleDice Dice(params double[] draws) => new(new ScriptedRandomSource(draws));
 
+    /// <summary>Makes a hit ledger of the case's options.</summary>
+    private static SubUnitHits Hits(BattleContext context) => new(context.State.Settings);
+
     /// <summary>Builds a battle with a striker at the center and enemies on the next cell.</summary>
     /// <remarks>
     /// <para>Purpose: Shortens the cases.</para>
@@ -79,7 +82,7 @@ public sealed class AirStrikeTests
         BattleDice dice = Dice(0.0, 0.99, 0.99);
         var casualties = new AirCasualties();
 
-        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (dice, casualties), null);
+        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (dice, casualties, Hits(context)), null);
 
         Assert.Equal([BattleWorld.Id(UnitType.Infantry, 12)], casualties.ToRemove);
         Assert.Equal(["h1-i12-s1<h1-a1-s1"], Text(casualties.ByAirStrike));
@@ -101,7 +104,7 @@ public sealed class AirStrikeTests
         BattleDice dice = Dice(0.99, 0.0, 0.0);
         var casualties = new AirCasualties();
 
-        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (dice, casualties), null);
+        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (dice, casualties, Hits(context)), null);
 
         Assert.Equal([AirId], casualties.ToRemove);
         Assert.Equal(["h1-a1-s1<h1-t11-s1"], Text(casualties.ByReturnFire));
@@ -123,7 +126,7 @@ public sealed class AirStrikeTests
         var casualties = new AirCasualties();
         List<SubUnitId> asked = [];
 
-        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (Dice(0.0, 0.99), casualties), victim =>
+        AirStrikeUnits.Resolve(context, context.Battle.SubUnits, air, target, (Dice(0.0, 0.99), casualties, Hits(context)), victim =>
         {
             asked.Add(victim.Id);
             return true;
@@ -177,7 +180,7 @@ public sealed class AirStrikeTests
         BattleDice dice = Dice(0.0, 0.99);
         var casualties = new AirCasualties();
 
-        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (urban, StrikeTarget.Urban), (dice, casualties));
+        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (urban, StrikeTarget.Urban), (dice, casualties, Hits(context)));
 
         Assert.True(state.Rubble.ContainsKey(urban));
         Assert.Equal(new InfrastructureEvent(context.Battle.Hex, StrikeTarget.Urban, 1, 0), lost);
@@ -207,8 +210,8 @@ public sealed class AirStrikeTests
         BattleDice hit = Dice(0.0, 0.0, 0.3);
         BattleDice miss = Dice(0.0, 0.0, 0.35);
 
-        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (airport, StrikeTarget.Airport), (hit, seven));
-        BattleInfrastructure.Strike(context, world.State, air, (airport, StrikeTarget.Airport), (miss, eight));
+        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (airport, StrikeTarget.Airport), (hit, seven, Hits(context)));
+        BattleInfrastructure.Strike(context, world.State, air, (airport, StrikeTarget.Airport), (miss, eight, Hits(context)));
 
         Assert.NotNull(lost);
         Assert.Equal(StrikeTarget.Airport, lost.Type);
@@ -236,7 +239,7 @@ public sealed class AirStrikeTests
         HexCell margin = context.Area.Cells.First(cell => !context.Area.IsCore(cell));
         BattleDice dice = Dice(0.0);
 
-        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (margin, StrikeTarget.Urban), (dice, new AirCasualties()));
+        (MatchState state, InfrastructureEvent? lost) = BattleInfrastructure.Strike(context, world.State, air, (margin, StrikeTarget.Urban), (dice, new AirCasualties(), Hits(context)));
 
         Assert.Empty(dice.Rolls);
         Assert.Same(world.State, state);

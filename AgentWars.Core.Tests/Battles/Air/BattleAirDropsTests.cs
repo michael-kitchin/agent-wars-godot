@@ -105,7 +105,7 @@ public sealed class BattleAirDropsTests
     {
         (BattleContext context, HexCell origin, HexCell target) = Scene();
 
-        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(false));
+        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(false), new SubUnitHits(context.State.Settings));
 
         SubUnit infantry = result.Units.First(unit => unit.Id == FirstInfantry);
         Assert.Equal(target, infantry.Cell);
@@ -147,7 +147,7 @@ public sealed class BattleAirDropsTests
     {
         (BattleContext context, _, HexCell target) = Scene();
 
-        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(true));
+        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(true), new SubUnitHits(context.State.Settings));
 
         Assert.DoesNotContain(result.Units, unit => unit.Id == AirId || unit.Id == FirstInfantry);
         Assert.False(result.Moves[0].ReturnsToBase);
@@ -167,7 +167,7 @@ public sealed class BattleAirDropsTests
     {
         (BattleContext context, _, HexCell target) = Scene(2);
 
-        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(false));
+        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(false), new SubUnitHits(context.State.Settings));
 
         foreach (SubUnitId id in new[] { FirstInfantry, SecondInfantry })
         {
@@ -191,7 +191,7 @@ public sealed class BattleAirDropsTests
     {
         (BattleContext context, _, HexCell target) = Scene(2);
 
-        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(true));
+        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId>(), Dice(true), new SubUnitHits(context.State.Settings));
 
         Assert.DoesNotContain(result.Units, unit => unit.Id == AirId || unit.Id == FirstInfantry || unit.Id == SecondInfantry);
         Assert.Equal([AirId, FirstInfantry, SecondInfantry], result.Removed.Select(unit => unit.Id));
@@ -225,7 +225,7 @@ public sealed class BattleAirDropsTests
     {
         (BattleContext context, HexCell origin, HexCell target) = Scene();
 
-        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId> { AirId }, Dice(false));
+        AirDropResult result = BattleAirDrops.Resolve(context, [Drop(target)], new HashSet<SubUnitId> { AirId }, Dice(false), new SubUnitHits(context.State.Settings));
 
         Assert.Empty(result.Moves);
         Assert.Equal("Air drop cannot target the air unit's own hex.", BattleAirDrops.Refusal(context, AirId, origin));

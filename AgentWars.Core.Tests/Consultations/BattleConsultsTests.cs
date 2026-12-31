@@ -173,6 +173,18 @@ public sealed class BattleConsultsTests
         Assert.Equal(BattleWorld.Id(UnitType.Infantry, 2), reason.SubUnit);
     }
 
+    /// <summary>A beat whose only change is a damaged sub-unit of the seat consults the seat.</summary>
+    [Fact]
+    public void ADamagedSubUnitOfTheSeatCountsAsTheEnemyActing()
+    {
+        Battle battle = Battle(BattleShape.WithHuman, Sub(World.Human, 1, World.Core[0]), Sub(World.Ai, 2, World.Core[1]));
+        var own = new BeatPlayback { Damaged = [new(BattleWorld.Id(UnitType.Infantry, 2), World.Ai, World.Core[1])] };
+        var theirs = new BeatPlayback { Damaged = [new(BattleWorld.Id(UnitType.Infantry, 1), World.Human, World.Core[0])] };
+
+        Assert.True(BeatActivityPolicy.EnemyActed(World.State, battle, own, Ai));
+        Assert.False(BeatActivityPolicy.EnemyActed(World.State, battle, theirs, Ai));
+    }
+
     /// <summary>A roster with one side left skips the consultation.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the fifth case, and the mutual wipe-out of two sides.</para>

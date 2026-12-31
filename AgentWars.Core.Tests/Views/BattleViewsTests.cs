@@ -185,6 +185,7 @@ public sealed class BattleViewsTests
             RangedRemoved = [marked],
             AirStrikeAttempts = 3,
             OpposingFired = true,
+            Damaged = [new(marked.Id, opposing, margin), new(marked.Id, opposing, core)],
             DropMoves = [new(marked.Id, opposing, core, core, false, [hidden.Id])],
         };
 
@@ -207,5 +208,6 @@ public sealed class BattleViewsTests
         Assert.True(cut.AirStrikeAttempts == 0 && !cut.OpposingFired);
         Assert.Equal([core], cut.RangedCasualtyCells);
         Assert.Empty(cut.DropMoves.Single().Infantry);
+        Assert.Equal([core], cut.Damaged.Select(row => row.Cell));
     }
 }

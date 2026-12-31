@@ -37,6 +37,18 @@ public sealed class BattleOutcomeTests
         Assert.Equal(BattleEndReason.Elimination, after.EndReason);
     }
 
+    /// <summary>The worked-out view shows the steps that a sub-unit lost.</summary>
+    [Fact]
+    public void ADamagedSubUnitShowsItsLostSteps()
+    {
+        BattleView before = BattleSamples.View(5, BattleSamples.Row(Foot, BattleSamples.Cells[0]), BattleSamples.Row(Foe, BattleSamples.Cells[1]));
+        var playback = new BeatPlayback { Damaged = [new(Foe, BattleSamples.Lead, BattleSamples.Cells[1])] };
+
+        BattleView after = BattleOutcome.After(before, playback);
+
+        Assert.Equal([0, 1], after.Units.Select(unit => unit.StepsLost));
+    }
+
     /// <summary>The host's view wins and takes the notice's reason, and a missing one gives the worked-out view.</summary>
     [Fact]
     public void TheSentViewIsUsedWhenThereIsOne()

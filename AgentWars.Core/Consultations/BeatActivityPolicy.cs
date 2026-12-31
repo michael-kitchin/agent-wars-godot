@@ -83,6 +83,12 @@ public static class BeatActivityPolicy
             return true;
         }
 
+        // Return fire or anti-air fire that only damaged a sub-unit of the seat is the enemy's doing too.
+        if (playback.Damaged.Any(row => row.Owner == own))
+        {
+            return true;
+        }
+
         HashSet<SubUnitId> enemies = [.. battle.SubUnits.Where(unit => unit.Owner.Seat is not null && unit.Owner != own).Select(unit => unit.Id)];
         return Killers(playback).Any(enemies.Contains);
     }
