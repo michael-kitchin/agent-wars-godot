@@ -133,7 +133,7 @@ public sealed class UnitBonusTips
     /// <param name="stepsLost">The steps lost.</param>
     /// <param name="price">The repair price, or null.</param>
     private StrengthLine? LineOf(UnitId unit, int stepsLost, int? price) =>
-        StrengthText.Of(_view.Settings, unit.Type, stepsLost) is { } numbers ? new StrengthLine(numbers, DamageMarks.Of(_view.Settings, stepsLost), price) : null;
+        StrengthText.Of(_view.Settings, unit.Type, stepsLost) is { } numbers ? new StrengthLine(numbers, DamageMarks.Of(_view.Settings, unit.Type, stepsLost), price) : null;
 
     /// <summary>Describes a unit from the host's birth record.</summary>
     /// <remarks>

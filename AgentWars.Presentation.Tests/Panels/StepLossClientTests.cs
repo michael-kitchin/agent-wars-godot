@@ -124,19 +124,27 @@ public sealed class StepLossClientTests
         MatchState seen = state with { Units = [.. state.Units.Select(row => row.Id == enemy.Id ? enemy : row)], Settings = state.Settings with { FogOfWar = false } };
 
         Assert.Equal(TipIcon.BlockedDouble, Row(map, seen, enemy).DamageMark);
+        MatchState lighter = seen with { Units = [.. seen.Units.Select(row => row.Id == enemy.Id ? enemy with { StepsLost = 1 } : row)] };
+        Assert.Equal(TipIcon.YellowCross, Row(map, lighter, enemy).DamageMark);
     }
 
-    /// <summary>The mark follows the steps lost, and shows nothing with step losses off.</summary>
-    [Fact]
-    public void TheDamageMarkFollowsTheStepsLost()
+    /// <summary>The crosses count the steps lost, yellow while another hit can be taken and red when the next one destroys, and show nothing with step losses off.</summary>
+    /// <param name="type">The unit type.</param>
+    /// <param name="stepsLost">The steps lost.</param>
+    /// <param name="mark">The mark with step losses on.</param>
+    [Theory]
+    [InlineData(UnitType.Armor, 0, TipIcon.Check)]
+    [InlineData(UnitType.Armor, 1, TipIcon.YellowCross)]
+    [InlineData(UnitType.Armor, 2, TipIcon.BlockedDouble)]
+    [InlineData(UnitType.Naval, 1, TipIcon.YellowCross)]
+    [InlineData(UnitType.Infantry, 1, TipIcon.Blocked)]
+    [InlineData(UnitType.Air, 1, TipIcon.Blocked)]
+    public void TheDamageMarkFollowsWhatTheUnitCanStillTake(UnitType type, int stepsLost, TipIcon mark)
     {
         var on = Snowy(true).State.Settings;
-        var off = on with { StepLosses = false };
 
-        Assert.Equal(
-            [TipIcon.Check, TipIcon.Blocked, TipIcon.BlockedDouble, TipIcon.BlockedDouble],
-            Enumerable.Range(0, 4).Select(lost => DamageMarks.Of(on, lost)));
-        Assert.All(Enumerable.Range(0, 4), lost => Assert.Equal(TipIcon.None, DamageMarks.Of(off, lost)));
+        Assert.Equal(mark, DamageMarks.Of(on, type, stepsLost));
+        Assert.Equal(TipIcon.None, DamageMarks.Of(on with { StepLosses = false }, type, stepsLost));
     }
 
     /// <summary>The unit tip names strength, and the repair price of the viewer's damaged unit.</summary>

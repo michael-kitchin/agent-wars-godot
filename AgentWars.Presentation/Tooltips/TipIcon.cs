@@ -96,9 +96,15 @@ public enum TipIcon
     /// <summary>The missile picture.</summary>
     UnitMissile,
 
-    /// <summary>Two crosses: two or more steps lost.</summary>
+    /// <summary>Two red crosses: two or more steps lost, and the next hit destroys the unit.</summary>
     BlockedDouble,
 
     /// <summary>A check: a unit with no step lost.</summary>
     Check,
+
+    /// <summary>One yellow cross: one step lost, and the unit can take another hit.</summary>
+    YellowCross,
+
+    /// <summary>Two yellow crosses: two or more steps lost, and the unit can take another hit.</summary>
+    YellowCrossDouble,
 }

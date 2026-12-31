@@ -224,10 +224,10 @@ internal sealed class DamageDocShots : IDocShotScene
         return Tip(tree) is not null;
     }
 
-    // The origin flag of the callout's row whose mark is one red cross.
+    // The origin flag of the callout's row whose mark is one yellow cross.
     private static OriginFlag? DamagedFlag(SceneTree tree)
     {
-        Texture2D? cross = TipPictures.Of(TipIcon.Blocked);
+        Texture2D? cross = TipPictures.Of(TipIcon.YellowCross);
         return Callout(tree)?.FindChildren("*", "HBoxContainer", true, false).OfType<HBoxContainer>()
             .FirstOrDefault(row => row.GetChildren().OfType<TextureRect>().Any(mark => mark.Name == "Damage" && mark.Texture == cross))?
             .GetChildren().OfType<OriginFlag>().FirstOrDefault();

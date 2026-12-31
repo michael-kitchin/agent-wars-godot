@@ -137,7 +137,7 @@ public sealed class StackCalloutModel
         [
             .. Rows.Select(row => row with
             {
-                DamageMark = DamageMarks.Of(view.Settings, row.Unit.StepsLost),
+                DamageMark = DamageMarks.Of(view.Settings, row.Unit.Type, row.Unit.StepsLost),
                 WeatherMark = exposed.TryGetValue(row.Unit.Id, out TipIcon icon) ? icon : null,
             }),
         ];

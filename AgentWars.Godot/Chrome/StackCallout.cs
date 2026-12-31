@@ -275,7 +275,7 @@ internal sealed partial class StackCallout : PanelContainer
 
     /// <summary>Builds the picture of a unit's damage.</summary>
     /// <remarks>
-    /// <para>Purpose: A check, a cross or two crosses, drawn at the size of the row's other icons, with no tip and no click.</para>
+    /// <para>Purpose: A check, or one or two crosses in yellow or red, drawn at the size of the row's other icons, with no tip and no click.</para>
     /// <para>When to use: By <see cref="BuildRow"/> with step losses on.</para>
     /// <para>Expected outcome: A small picture that keeps the row's height and lets clicks pass.</para>
     /// <para>Exceptions: None.</para>

@@ -267,14 +267,14 @@ This is the **Step losses** option, which is on by default. With it off, one hit
 *Whole, damaged, and one hit from destruction.*
 
 - **On the map:** a damaged unit's piece is cracked. A few short cracks mean it can take another hit. Deep cracks and a chipped rim mean the next hit destroys it, and in a stack, that disk sits askew unless it's on top.
-- **In the stack list:** a green check marks a whole unit, one red cross a unit that has lost one step, and two crosses a unit that has lost two.
+- **In the stack list:** a green check marks a whole unit. A damaged unit has one cross for one step lost and two for two. The cross is yellow while the unit can take another hit, and red when the next hit destroys it.
 - **In the unit tip:** the Strength line shows the hits left, such as 2/3, and the repair price if the unit is yours.
 - **On the Forces tab:** your damaged units show their hits left after their names.
 - **In reports:** Updates lists your units that were damaged, repaired, or worn by weather.
 
 | *Damage marks in the stack list.* | *The Strength line of a damaged unit's tip.* |
 | --- | --- |
-| ![A stack list with three armor units: a green check after the first name, one red cross after the second, and two after the third.](media/damage-stack-list.png) | ![An armor unit's tip, whose Strength line reads 2/3 with one red cross and a repair price of 80 points.](media/damage-unit-tip.png) |
+| ![A stack list with three armor units: a green check after the first name, one yellow cross after the second, and two red crosses after the third.](media/damage-stack-list.png) | ![An armor unit's tip, whose Strength line reads 2/3 with one yellow cross and a repair price of 80 points.](media/damage-unit-tip.png) |
 
 ![The end-of-turn update, whose Updates section lists units that were damaged, repaired and worn by weather.](media/damage-report.png)
 
