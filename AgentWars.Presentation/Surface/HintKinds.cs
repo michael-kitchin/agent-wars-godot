@@ -126,7 +126,7 @@ public static class HintKinds
 
     /// <summary>What a level does to a kind on the world map.</summary>
     /// <remarks>
-    /// <para>Purpose: Trees, grass, reeds, dunes, rocks and floes get more numerous and taller. A block is one for each cell, so it gets wider and much taller instead. Rubble has one step, since a fallen city is flat everywhere.</para>
+    /// <para>Purpose: Trees, grass, reeds, dunes, rocks and floes get more numerous and taller. A cell's blocks fill its street squares, so a block gets wider and much taller instead. Rubble has one step, since a fallen city is flat everywhere.</para>
     /// <para>When to use: When a hex's models are placed.</para>
     /// <para>Expected outcome: The factors. The tallest model at the high level still ends well under a hovering piece.</para>
     /// <para>Exceptions: None.</para>

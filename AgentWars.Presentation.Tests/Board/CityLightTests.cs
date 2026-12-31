@@ -46,7 +46,7 @@ public sealed class CityLightTests
         Assert.NotEqual(gray, CityLightLook.ColorFor(Owner.Of(new SeatId(1))));
     }
 
-    /// <summary>A hex lights its three tallest high blocks, moves a lost light on, and lights no town without a high block.</summary>
+    /// <summary>A hex lights its three tallest high blocks, one at most in a cell, moves a lost light on, and lights no town without a high block.</summary>
     [Fact]
     public void AHexLightsItsTallestHighBlocks()
     {
@@ -59,7 +59,12 @@ public sealed class CityLightTests
         ImmutableArray<CityLight> lights = spots.Lights(city, 0);
 
         Assert.Equal(3, lights.Length);
-        double[] tallest = [.. spots.Standing(city, 0).Where(IsStepped).Select(spot => spot.Scale * spot.Height).OrderDescending().Take(3)];
+        ImmutableArray<HexCell> cells = spots.FallenCells(city, int.MaxValue);
+        double[] tallest =
+        [
+            .. spots.Standing(city, 0).Select((spot, index) => (Spot: spot, Cell: cells[index])).Where(block => IsStepped(block.Spot))
+                .GroupBy(block => block.Cell).Select(cell => cell.Max(block => block.Spot.Scale * block.Spot.Height)).OrderDescending().Take(3),
+        ];
         Assert.Equal(tallest, lights.Select(light => light.Top));
         Assert.All(lights, light => Assert.InRange(light.Period, 4.0, 6.0));
         Assert.Equal(lights, spots.Lights(city, 0));

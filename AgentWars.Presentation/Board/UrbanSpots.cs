@@ -8,14 +8,14 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>The places where urban blocks stand in each hex of a match map, each the middle of a square of the hex's street grid (<see cref="StreetLattice"/>).</summary>
 /// <remarks>
-/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. A block stands on every standing urban cell of an explored hex, in the first square of the cell's hashed order (<see cref="StreetLattice.SquaresIn"/>) that is clear, never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle, and no more than 24 cells of a hex show blocks. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
+/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. Blocks stand on every standing urban cell of an explored hex, in about nine in ten of the cell's clear squares (<see cref="StreetLattice.SquaresIn"/>, <see cref="UrbanDensity"/>), never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle, and no more than 24 cells of a hex show blocks. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
 /// <para>When to use: Prepare it once on the loading worker, and ask <see cref="Standing"/> for each explored hex of each view.</para>
 /// <para>Expected outcome: Equal results when prepared twice.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class UrbanSpots
 {
-    /// <summary>The most cells of one hex that show blocks, or heaps, which is up to twice as many blocks.</summary>
+    /// <summary>The most cells of one hex that show blocks, or heaps, each with as many blocks as its clear squares allow.</summary>
     public const int MostPerHex = 24;
 
     /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its blocks' spots, none for a cell that takes none.</summary>
@@ -53,7 +53,6 @@ public sealed class UrbanSpots
             StreetLattice? lattice = StreetLattice.For(map, frame, hex.Cell, children, StreetSizes.WorldSpacingShare);
             var ground = new HexGround(surface, hex.Cell, frame.WorldAt(HexGrid.Center(hex.Cell)), lattice);
             ImmutableArray<UrbanCell>.Builder urban = ImmutableArray.CreateBuilder<UrbanCell>();
-            HashSet<HexCell> doubled = UrbanDensity.ExtraLowCells(hex.Cell, children.Where(cell => levels.TryGetValue(cell, out HintLevel found) && found == HintLevel.Low));
             foreach (HexCell cell in children)
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -63,7 +62,7 @@ public sealed class UrbanSpots
 
                 HintLevel level = levels[cell];
                 bool open = tactical.Terrain != TerrainKind.Water && !map.CityNames.ContainsKey(cell) && Math.Abs(HexGrid.Center(cell).Latitude) < frame.Projection.MaxAbsLatitude - 0.01;
-                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level, UrbanDensity.BlocksOf(level, doubled.Contains(cell))) : []));
+                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level) : []));
             }
 
             if (urban.Count > 0)
@@ -77,16 +76,15 @@ public sealed class UrbanSpots
 
     /// <summary>Stands a cell's blocks in squares of the hex's streets.</summary>
     /// <remarks>
-    /// <para>Purpose: One block in each square that it takes, shrunk to <see cref="StreetSizes.BlockFit"/> of the square where its level's width is wider. The first block takes a height of the cell's level and every added one a low height (<see cref="UrbanDensity"/>).</para>
+    /// <para>Purpose: One block in each square that it takes, shrunk to <see cref="StreetSizes.BlockFit"/> of the square where its level's width is wider. About nine in ten of the squares where a block may stand hold one, and the heights mix the cell's level with low ones (<see cref="UrbanDensity"/>).</para>
     /// <para>When to use: For each urban cell that may hold blocks.</para>
-    /// <para>Expected outcome: The blocks, fewer when the cell has too few clear squares.</para>
+    /// <para>Expected outcome: The blocks, none when the cell has no clear square.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="ground">The hex.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="level">The cell's level.</param>
-    /// <param name="count">How many blocks the cell takes.</param>
-    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level, int count)
+    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level)
     {
         if (ground.Lattice is not { } lattice)
         {
@@ -95,17 +93,13 @@ public sealed class UrbanSpots
 
         double side = Math.Min(HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, level).WidthShare, StreetSizes.BlockFit * lattice.Spacing);
         ImmutableArray<HintSpot>.Builder blocks = ImmutableArray.CreateBuilder<HintSpot>();
-        foreach (WorldPoint square in lattice.SquaresIn(cell))
+        ImmutableArray<WorldPoint> squares = lattice.SquaresIn(cell);
+        for (int number = 0; number < squares.Length; number++)
         {
             int index = blocks.Count;
-            if (index == count)
+            if (UrbanDensity.Fills(cell, number) && Stands(ground, cell, squares[number], side, index))
             {
-                break;
-            }
-
-            if (Stands(ground, cell, square, side, index))
-            {
-                blocks.Add(Block(new BlockPlace(square, lattice.Yaw, side), cell, index == 0 ? level : HintLevel.Low, index));
+                blocks.Add(Block(new BlockPlace(squares[number], lattice.Yaw, side), cell, UrbanDensity.HeightOf(cell, level, index), index));
             }
         }
 
@@ -220,7 +214,7 @@ public sealed class UrbanSpots
 
     /// <summary>Gives the blocks that stand in a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the first 24 cells that have any, so a hex of dense cells shows up to twice that many blocks.</para>
+    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the first 24 cells that have any.</para>
     /// <para>When to use: For each explored hex of each view.</para>
     /// <para>Expected outcome: The blocks of at most <see cref="MostPerHex"/> cells, empty for a hex that is not in the list.</para>
     /// <para>Exceptions: None.</para>
@@ -234,7 +228,7 @@ public sealed class UrbanSpots
 
     /// <summary>Gives the clearance lights of a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> of the tallest standing high blocks carry a light, with ties broken by a hash of the cell. A lost block leaves the pick and the next tallest takes its place.</para>
+    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> of the tallest standing high blocks carry a light, the tallest of each high cell at most, with ties broken by a hash of the cell. A lost block leaves the pick and the next tallest takes its place.</para>
     /// <para>When to use: For each explored hex of each view, with the same <paramref name="lost"/> as <see cref="Standing"/>.</para>
     /// <para>Expected outcome: No light for a hex without a high block.</para>
     /// <para>Exceptions: None.</para>
@@ -246,11 +240,12 @@ public sealed class UrbanSpots
             ?
             [
                 .. Shown(list.Skip(Math.Max(0, lost)))
-                    .Where(entry => entry.Level == HintLevel.High)
-                    .OrderByDescending(entry => entry.Spots[0].Scale * entry.Spots[0].Height)
-                    .ThenBy(entry => HintPlacement.Unit($"{entry.Cell}:light", 0, 0))
+                    .Where(entry => entry.Spots.Any(IsTall))
+                    .Select(entry => (entry.Cell, Spot: entry.Spots.Where(IsTall).OrderByDescending(spot => spot.Scale * spot.Height).First()))
+                    .OrderByDescending(pick => pick.Spot.Scale * pick.Spot.Height)
+                    .ThenBy(pick => HintPlacement.Unit($"{pick.Cell}:light", 0, 0))
                     .Take(CityLightLook.MostPerHex)
-                    .Select(entry => CityLightLook.On(entry.Cell, $"{entry.Cell}:light", entry.Spots[0])),
+                    .Select(pick => CityLightLook.On(pick.Cell, $"{pick.Cell}:light", pick.Spot)),
             ]
             : [];
 
@@ -276,6 +271,10 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HexCell> FallenCells(HexCell hex, int lost) => [.. Shown(LostEntries(hex, lost)).SelectMany(entry => entry.Spots.Select(_ => entry.Cell))];
+
+    /// <summary>Says whether a block takes a high cell's heights, which give it a stepped top.</summary>
+    /// <param name="spot">The block.</param>
+    private static bool IsTall(HintSpot spot) => spot.Variant == HintMeshData.SteppedVariant;
 
     /// <summary>Gives the cells that show blocks or heaps, at most <see cref="MostPerHex"/> of them.</summary>
     /// <param name="entries">The cells to look at, in order.</param>

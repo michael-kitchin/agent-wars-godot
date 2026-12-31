@@ -434,7 +434,7 @@ The unit tip ends with a **Service** section: the unit's rank and time served, w
 
 With step losses on, the stack list marks each unit's damage: a green check for none, one red cross for one step and two for two or more.
 
-The map lays a street grid under every city and stands its blocks in the squares between the streets, more of them where a city is dense, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
+The map lays a street grid under every city and stands its blocks in nearly every square between the streets, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
 
 ### Charts
 

@@ -7,32 +7,24 @@ namespace AgentWars.Presentation.Battles;
 
 /// <summary>Spreads the city of one battle cell into a cluster of small blocks in the squares of the battle's streets.</summary>
 /// <remarks>
-/// <para>Purpose: A city on the world map reads as many small blocks, one or two for each urban cell of a hex. A battle's cell is as wide as that hex, so it shows a cluster of blocks of the same build, a little larger, each in the middle of a street square (<see cref="StreetLattice"/>), and not one large box that stands through the unit coins.</para>
+/// <para>Purpose: A city on the world map reads as many small blocks, in about nine in ten of the street squares of each urban cell of a hex. A battle's cell is as wide as that hex, so it shows a cluster of blocks of the same build, a little larger, each in the middle of a street square (<see cref="StreetLattice"/>), and not one large box that stands through the unit coins.</para>
 /// <para>When to use: By <see cref="BattleGround.UrbanSpots"/> and <see cref="BattleGround.RubbleSpots"/>.</para>
-/// <para>Expected outcome: Up to <see cref="CountOf"/> squares for a cell, in an order from a hash of its id, clear of the cell's middle where the unit's piece stands and on land. The blocks stand at the city turn of the battle's hex and the heaps each at its own, and each block is lower than a piece's underside. A cell's blocks and heaps take the same squares.</para>
+/// <para>Expected outcome: About nine in ten of a cell's squares (<see cref="UrbanDensity"/>), in an order from a hash of its id, clear of the cell's middle where the unit's piece stands and on land. The blocks stand at the city turn of the battle's hex and the heaps each at its own, and each block is lower than a piece's underside. A cell's blocks and heaps take the same squares.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class BattleCityCluster
 {
-    /// <summary>How many blocks a battle cell shows before the extra ones of its level.</summary>
-    public const int Count = 6;
-
     /// <summary>The least distance from the cell's middle to a block's, in world units, which keeps the piece's place clear.</summary>
     public const double ClearRadius = 1.9;
 
     /// <summary>The height of each heap against the cell's own, so the cluster has a ragged outline and not one height.</summary>
     private static readonly double[] HeapHeights = [1.0, 0.65, 0.85, 0.5, 0.95, 0.7];
 
-    /// <summary>Gives the blocks of a cell of a level.</summary>
-    /// <param name="level">The cell's level.</param>
-    /// <returns>Half as many again as <see cref="Count"/> for a low cell, and twice as many for a medium or high one.</returns>
-    public static int CountOf(HintLevel level) => level == HintLevel.Low ? Count + (Count / 2) : 2 * Count;
-
     /// <summary>Picks the squares that a cell's blocks, and the heaps that replace them, stand in.</summary>
     /// <remarks>
     /// <para>Purpose: The choice reads only the cell, the level and the ground, never what stands now, so a heap lies where its block stood.</para>
     /// <para>When to use: For each urban or rubble cell of a battle.</para>
-    /// <para>Expected outcome: The first <see cref="CountOf"/> squares of the cell's hashed order that are at least <see cref="ClearRadius"/> from the middle and dry for the block's square and for the heap. Fewer where the cell has fewer.</para>
+    /// <para>Expected outcome: The squares of the cell's hashed order that <see cref="UrbanDensity.Fills"/> chooses and that are at least <see cref="ClearRadius"/> from the middle and dry for the block's square and for the heap.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="surface">The battle's surface, for water.</param>
@@ -46,11 +38,13 @@ public static class BattleCityCluster
         WorldPoint middle = surface.Frame.WorldAt(HexGrid.Center(cell));
         double side = HintKinds.BlockWidth * HintKinds.BattleBlockScale * WidthOf(grid, level);
         ImmutableArray<WorldPoint>.Builder chosen = ImmutableArray.CreateBuilder<WorldPoint>();
-        foreach (WorldPoint square in grid.SquaresIn(cell))
+        ImmutableArray<WorldPoint> squares = grid.SquaresIn(cell);
+        for (int number = 0; number < squares.Length; number++)
         {
-            if (chosen.Count == CountOf(level))
+            WorldPoint square = squares[number];
+            if (!UrbanDensity.Fills(cell, number))
             {
-                break;
+                continue;
             }
 
             double x = StreetLattice.Short(square.X - middle.X, surface.Frame.Wraps ? surface.Frame.WorldWidth : 0.0);
@@ -67,7 +61,7 @@ public static class BattleCityCluster
 
     /// <summary>Gives the blocks of a cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Each of the first <see cref="Count"/> takes a height of its own in its cell's band (<see cref="UrbanHeights"/>) under the battle's top, and every added one a low height, with the width of the cell's level, shrunk to fit its square.</para>
+    /// <para>Purpose: Each takes a height of its own under the battle's top, half of a medium or high cell's in its cell's band and the rest in the low band (<see cref="UrbanDensity.HeightOf"/>, <see cref="UrbanHeights"/>), with the width of the cell's level, shrunk to fit its square.</para>
     /// <para>When to use: For each urban cell of a battle that stands.</para>
     /// <para>Expected outcome: A block in each square, whose scale is its height in world units.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null grid.</para>
@@ -85,7 +79,7 @@ public static class BattleCityCluster
         [
             .. squares.Select((square, index) =>
             {
-                HintLevel tall = index < Count ? level : HintLevel.Low;
+                HintLevel tall = UrbanDensity.HeightOf(cell, level, index);
                 var block = new HintSpot(square, grid.Yaw, UrbanHeights.Block(tall, HintPlacement.Unit(text, index, 3), UrbanHeights.BattleTop), ((2.0 * HintPlacement.Unit(text, index, 4)) - 1.0) * 0.08)
                 {
                     Width = width,
@@ -98,7 +92,7 @@ public static class BattleCityCluster
 
     /// <summary>Gives the clearance lights of a battle map.</summary>
     /// <remarks>
-    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> lights on the whole map, on the tallest standing blocks of high cells, with ties broken by a hash of the block.</para>
+    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> lights on the whole map, on the tallest standing high blocks, which only high cells have, with ties broken by a hash of the block.</para>
     /// <para>When to use: With the standing blocks of the battle (<see cref="BattleGround.UrbanSpots"/>), which hold no rubble.</para>
     /// <para>Expected outcome: No light without a high block.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>

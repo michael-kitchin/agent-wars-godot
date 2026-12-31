@@ -179,7 +179,9 @@ public sealed class BattleGroundTests
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks = BattleGround.UrbanSpots(view, BattleSamples.LocalSurface(), new HashSet<HexCell>(), levels);
 
         double medium = UrbanHeights.Block(HintLevel.Medium, 0.0, UrbanHeights.BattleTop);
-        Assert.All(blocks[BattleSamples.Cells[3]].Take(BattleCityCluster.Count), block => Assert.True(block.Scale * block.Height > medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
+        ImmutableArray<HintSpot> tall = [.. blocks[BattleSamples.Cells[3]].Where(block => block.Variant == HintMeshData.SteppedVariant)];
+        Assert.NotEmpty(tall);
+        Assert.All(tall, block => Assert.True(block.Scale * block.Height > medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
         Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
 
         BattleView fallen = With(Cell(0) with { Urban = true, Rubble = true });
@@ -206,9 +208,13 @@ public sealed class BattleGroundTests
 
         ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
 
-        Assert.InRange(blocks.Length, 1, BattleCityCluster.CountOf(HintLevel.Low));
+        Assert.InRange(blocks.Length, 1, OnLand(view) - 1);
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
     }
+
+    /// <summary>Counts the blocks of the first sample cell on land with no water.</summary>
+    /// <param name="view">The battle.</param>
+    private static int OnLand(BattleView view) => BattleGround.UrbanSpots(view, BattleSamples.LocalSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]].Length;
 
     /// <summary>Makes land with one small round lake, well inside the surface.</summary>
     /// <param name="frame">The frame.</param>
@@ -236,7 +242,7 @@ public sealed class BattleGroundTests
 
         ImmutableArray<HintSpot> blocks = BattleGround.UrbanSpots(view, surface, new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel>())[BattleSamples.Cells[0]];
 
-        Assert.InRange(blocks.Length, 1, BattleCityCluster.CountOf(HintLevel.Low));
+        Assert.InRange(blocks.Length, 1, OnLand(view) - 1);
         Assert.All(blocks, block => Assert.True(HintPlacement.IsDry(surface, block.Point, block.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width, HintKind.Block)));
     }
 
