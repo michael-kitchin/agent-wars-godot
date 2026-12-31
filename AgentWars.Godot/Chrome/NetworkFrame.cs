@@ -43,7 +43,7 @@ internal static class NetworkFrame
     {
         var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight) };
         bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
-        bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f });
+        bar.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 16f });
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 12);
         var button = new Button { Text = backLabel, Name = "Back", FocusMode = Control.FocusModeEnum.None, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
@@ -74,7 +74,7 @@ internal static class NetworkFrame
         ArgumentNullException.ThrowIfNull(screen);
         var bar = new PanelContainer { CustomMinimumSize = new Vector2(0f, TopBar.BarHeight), Name = "LobbyBar" };
         bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
-        bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
+        bar.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 14);
         var brand = new Label { Text = "AGENT WARS", VerticalAlignment = VerticalAlignment.Center };

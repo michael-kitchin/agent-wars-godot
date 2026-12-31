@@ -119,7 +119,7 @@ internal sealed partial class TopBar : PanelContainer
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.BorderWidthBottom = 1;
         _barBox = box;
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         var row = new HBoxContainer();
         _row = row;
         row.AddThemeConstantOverride("separation", 0);
@@ -225,12 +225,12 @@ internal sealed partial class TopBar : PanelContainer
         button.SetTip(tip ?? (disabled ? ControlTips.Unavailable(name) : ControlTips.Text(ControlTipKind.SettingsButton)));
         foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
         {
-            button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Bar));
+            button.OverrideStylebox(state, CellBox(ChromeColors.Bar));
         }
 
         foreach (string state in new[] { "hover", "hover_pressed" })
         {
-            button.AddThemeStyleboxOverride(state, CellBox(ChromeColors.Raised));
+            button.OverrideStylebox(state, CellBox(ChromeColors.Raised));
         }
 
         button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
@@ -263,7 +263,7 @@ internal sealed partial class TopBar : PanelContainer
         StyleBoxFlat box = CellBox(ChromeColors.Bar);
         box.ContentMarginLeft = left;
         box.ContentMarginRight = right;
-        cell.AddThemeStyleboxOverride("panel", box);
+        cell.OverrideStylebox("panel", box);
         cell.AddChild(content);
         return cell;
     }

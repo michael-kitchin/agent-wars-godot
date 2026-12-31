@@ -71,7 +71,7 @@ internal abstract partial class ModalDialog : Control
         _center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(300f, 0f) };
         var box = ChromeTheme.PanelBox();
-        panel.AddThemeStyleboxOverride("panel", box);
+        panel.OverrideStylebox("panel", box);
         var margin = new MarginContainer();
         foreach (string side in new[] { "left", "right", "top", "bottom" })
         {

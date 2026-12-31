@@ -370,8 +370,12 @@ public sealed partial class MapMeasurement : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="down">Whether the key is held.</param>
-    private static void Press(bool down) =>
-        Input.ParseInputEvent(new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Pressed = down });
+    private static void Press(bool down)
+    {
+        var key = new InputEventKey { Keycode = Key.E, PhysicalKeycode = Key.E, Pressed = down };
+        Input.ParseInputEvent(key);
+        GC.KeepAlive(key);
+    }
 
     /// <summary>Counts what the busy load did during the recording of the current view.</summary>
     /// <remarks>

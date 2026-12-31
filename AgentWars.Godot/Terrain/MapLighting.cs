@@ -47,6 +47,7 @@ internal static class MapLighting
             SsaoAOChannelAffect = 0f,
         };
         parent.AddChild(new WorldEnvironment { Environment = environment });
+        GC.KeepAlive(environment);
         var sun = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-(float)MapLight.SunElevationDegrees, (float)MapLight.SunAzimuthDegrees, 0f),

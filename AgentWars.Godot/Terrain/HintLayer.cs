@@ -307,6 +307,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        GC.KeepAlive(multi);
         if (HintKinds.ShadesSides(key.Kind))
         {
             // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.

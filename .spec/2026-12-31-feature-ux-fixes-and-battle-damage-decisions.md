@@ -62,3 +62,4 @@
 | Write the plan | User | The changing light follows the season of the match's month, with gradual changes that are never dark, and not a time of day by turn. | User choice |
 | Write the plan | User | Tactical battles get the seasonal light, the blur and the front-line effect between opposing sub-units, and the dimming and the glowing borders are for the world map only. | User choice |
 | Implement the plan | Agent (sonnet) | The download tool's version check reads the SDK version 4.8.0 as the engine release 4.8, because Godot leaves a zero patch out of its release names and the NuGet package keeps it. | The license folder has to carry 4.8.0 and the download address has to carry 4.8. |
+| Write the plan | User | The frame time target may be relaxed somewhat for the new map effects when measured on the development machine, and the measurements are still made and reported. | The development machine is somewhat older than the computers the game is meant for |

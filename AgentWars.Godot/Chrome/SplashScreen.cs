@@ -94,7 +94,7 @@ internal sealed partial class SplashScreen : Control
     private static Label Subtitle(string text)
     {
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
-        label.AddThemeFontOverride("font", new FontVariation { BaseFont = ChromeTheme.SemiBold, SpacingGlyph = 4 });
+        label.OverrideFont("font", new FontVariation { BaseFont = ChromeTheme.SemiBold, SpacingGlyph = 4 });
         label.AddThemeFontSizeOverride("font_size", 20);
         label.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.Text));
         return label;

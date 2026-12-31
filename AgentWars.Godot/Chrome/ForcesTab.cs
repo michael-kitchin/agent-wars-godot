@@ -254,7 +254,7 @@ internal sealed partial class ForcesTab : VBoxContainer
         var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 0);
         var header = new PanelContainer { Name = "ForcesHeader", MouseFilter = MouseFilterEnum.Stop };
-        header.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginTop = 4f, ContentMarginBottom = 4f });
+        header.OverrideStylebox("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginTop = 4f, ContentMarginBottom = 4f });
         header.GuiInput += @event =>
         {
             if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

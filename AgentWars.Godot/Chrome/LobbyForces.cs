@@ -139,7 +139,7 @@ internal static class LobbyForces
         var disc = new StyleBoxFlat { BgColor = new Color("b0b0b0"), BorderColor = new Color("222222"), CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8, CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8 };
         disc.SetBorderWidthAll(1);
         var coin = new PanelContainer { CustomMinimumSize = new Vector2(16f, 16f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        coin.AddThemeStyleboxOverride("panel", disc);
+        coin.OverrideStylebox("panel", disc);
         coin.AddChild(new TextureRect
         {
             Texture = KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),

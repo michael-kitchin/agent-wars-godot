@@ -67,7 +67,7 @@ internal static class SeatFlagPicture
         }
 
         DrawDigit(image, seat.Number, width, height);
-        var texture = ImageTexture.CreateFromImage(image);
+        var texture = HeldCalls.TextureOf(image);
         Made[seat.Number] = texture;
         return texture;
     }

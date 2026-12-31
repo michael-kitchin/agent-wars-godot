@@ -147,7 +147,7 @@ internal sealed partial class BattleMarkerLayer : Control
             var box = new StyleBoxFlat { BgColor = state == "hover" ? face.Lightened(0.15f) : face, BorderColor = rim, ContentMarginLeft = 4f, ContentMarginRight = 4f, ContentMarginTop = 2f, ContentMarginBottom = 2f, ShadowColor = new Color(0f, 0f, 0f, 0.18f), ShadowSize = 2 };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
-            button.AddThemeStyleboxOverride(state, box);
+            button.OverrideStylebox(state, box);
         }
 
         button.Pressed += () => Pressed?.Invoke(_cells[button], global::Godot.Input.IsKeyPressed(global::Godot.Key.Shift));

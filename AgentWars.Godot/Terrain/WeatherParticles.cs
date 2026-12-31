@@ -104,6 +104,8 @@ internal sealed partial class WeatherParticles : Node3D
                 _tiles.Add((node, column, row));
             }
         }
+
+        GC.KeepAlive(kind);
     }
 
     private MultiMesh MakeRain()
@@ -123,6 +125,7 @@ internal sealed partial class WeatherParticles : Node3D
         material.SetShaderParameter("top_opacity", (float)WeatherLook.RainTopOpacity);
         material.SetShaderParameter("bottom_opacity", (float)WeatherLook.RainBottomOpacity);
         line.SurfaceSetMaterial(0, material);
+        GC.KeepAlive(material);
         return Scatter(line, "rain", WeatherLook.RainPerHex);
     }
 
@@ -137,6 +140,7 @@ internal sealed partial class WeatherParticles : Node3D
         material.SetShaderParameter("least_pixels", (float)WeatherLook.SnowflakeMinPixels);
         material.SetShaderParameter("flake_opacity", (float)WeatherLook.SnowflakeOpacity);
         quad.Material = material;
+        GC.KeepAlive(material);
         return Scatter(quad, "snow", WeatherLook.SnowPerHex);
     }
 
@@ -159,6 +163,8 @@ internal sealed partial class WeatherParticles : Node3D
             particles.SetInstanceTransform(index, new Transform3D(Basis.Identity, new Vector3((float)spots[index].X, 0f, (float)spots[index].Z)));
             particles.SetInstanceCustomData(index, new Color((float)spots[index].Seed, 0f, 0f, 0f));
         }
+
+        GC.KeepAlive(mesh);
 
         return particles;
     }

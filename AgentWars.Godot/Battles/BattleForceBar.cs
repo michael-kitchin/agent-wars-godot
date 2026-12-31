@@ -121,7 +121,7 @@ internal sealed partial class BattleForceBar : VBoxContainer
         var track = new StyleBoxFlat { BgColor = _opposingColor, BorderColor = new Color(1f, 1f, 1f, 0.12f) };
         track.SetBorderWidthAll(1);
         track.SetCornerRadiusAll(4);
-        _track.DrawStyleBox(track, new Rect2(Vector2.Zero, size));
+        _track.DrawBox(track, new Rect2(Vector2.Zero, size));
         float width = (float)(size.X * _share);
         if (width <= 0f)
         {
@@ -137,7 +137,7 @@ internal sealed partial class BattleForceBar : VBoxContainer
             fill.SetCornerRadiusAll(4);
         }
 
-        _track.DrawStyleBox(fill, new Rect2(Vector2.Zero, new Vector2(width, size.Y)));
+        _track.DrawBox(fill, new Rect2(Vector2.Zero, new Vector2(width, size.Y)));
         if (!whole)
         {
             _track.DrawRect(new Rect2(width - 2f, 0f, 2f, size.Y), ChromeTheme.ToColor(ChromeColors.Text));

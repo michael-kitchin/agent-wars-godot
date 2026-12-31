@@ -265,7 +265,7 @@ internal sealed partial class GameOptionsPopover : PanelContainer
         Visible = false;
         CustomMinimumSize = new Vector2(PopoverWidth, 0f);
         ZIndex = 20;
-        AddThemeStyleboxOverride("panel", PopoverChrome.Frame());
+        this.OverrideStylebox("panel", PopoverChrome.Frame());
         _body.AddThemeConstantOverride("separation", 0);
         AddChild(_body);
         _body.AddChild(Title());

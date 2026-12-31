@@ -99,10 +99,10 @@ internal sealed partial class ToolGroupsView : VBoxContainer
         button.AddThemeFontSizeOverride("font_size", 12);
         StyleBoxFlat on = Face(ChromeColors.ButtonFace, ChromeColors.ButtonBorder);
         StyleBoxFlat off = Face(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder);
-        button.AddThemeStyleboxOverride("normal", off);
-        button.AddThemeStyleboxOverride("hover", off);
-        button.AddThemeStyleboxOverride("pressed", on);
-        button.AddThemeStyleboxOverride("hover_pressed", on);
+        button.OverrideStylebox("normal", off);
+        button.OverrideStylebox("hover", off);
+        button.OverrideStylebox("pressed", on);
+        button.OverrideStylebox("hover_pressed", on);
         button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.DisabledText));
         button.AddThemeColorOverride("font_hover_color", ChromeTheme.ToColor(ChromeColors.DisabledText));
         button.AddThemeColorOverride("font_pressed_color", ChromeTheme.ToColor(ChromeColors.Text));

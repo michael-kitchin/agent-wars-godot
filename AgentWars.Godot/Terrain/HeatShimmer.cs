@@ -30,8 +30,11 @@ internal sealed partial class HeatShimmer : MeshInstance3D
         material.SetShaderParameter("wave_spacing", (float)WeatherLook.ShimmerSpacing);
         material.SetShaderParameter("waves_per_second", (float)WeatherLook.ShimmerWavesPerSecond);
         terrain.Weather.Register(material);
-        Mesh = new QuadMesh { Size = new Vector2(2f, 2f) };
+        var quad = new QuadMesh { Size = new Vector2(2f, 2f) };
+        Mesh = quad;
+        GC.KeepAlive(quad);
         MaterialOverride = material;
+        GC.KeepAlive(material);
         CastShadow = ShadowCastingSetting.Off;
         Layers = MapLayers.Drawn;
         CustomAabb = new Aabb(Vector3.One * -Everywhere, Vector3.One * (2f * Everywhere));

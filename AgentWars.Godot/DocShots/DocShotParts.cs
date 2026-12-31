@@ -80,7 +80,9 @@ internal static class DocShotParts
         PointerMoved = true;
         // The map reads the pointer from the window, so the pointer is warped there, and the motion event tells the controls.
         Input.WarpMouse(at);
-        viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+        var motion = new InputEventMouseMotion { Position = at, GlobalPosition = at };
+        viewport.PushInput(motion);
+        GC.KeepAlive(motion);
     }
 
     /// <summary>Clicks a point of the window with the left button, as a hand would.</summary>
@@ -96,8 +98,12 @@ internal static class DocShotParts
     public static void Click(Viewport viewport, Vector2 at, bool second = false)
     {
         MoveMouse(viewport, at);
-        viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = second, ButtonMask = MouseButtonMask.Left });
-        viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false });
+        var press = new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = second, ButtonMask = MouseButtonMask.Left };
+        viewport.PushInput(press);
+        GC.KeepAlive(press);
+        var release = new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false };
+        viewport.PushInput(release);
+        GC.KeepAlive(release);
     }
 
     /// <summary>The rectangle of a control in window pixels, or null.</summary>

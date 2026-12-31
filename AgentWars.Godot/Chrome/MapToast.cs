@@ -52,7 +52,7 @@ internal sealed partial class MapToast : PanelContainer
     {
         var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.CompactInset), border: ChromeColors.ErrorText);
         _frame = box;
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         CustomMinimumSize = new Vector2(0f, 62f);
         _sections.AddThemeConstantOverride("separation", MessageTypeLook.SectionGap);
         _box.AddChild(_text);

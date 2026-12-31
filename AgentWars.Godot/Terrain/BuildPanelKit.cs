@@ -136,6 +136,9 @@ internal sealed class BuildPanelKit
             Put(rim, outer[index].At, -half, from);
         }
 
-        return rim.Commit(face.Commit());
+        ArrayMesh first = face.Commit();
+        ArrayMesh board = rim.Commit(first);
+        GC.KeepAlive(first);
+        return board;
     }
 }

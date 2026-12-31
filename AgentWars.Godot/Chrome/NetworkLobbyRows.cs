@@ -245,7 +245,7 @@ internal static class NetworkLobbyRows
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(colors.Map), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.SetCornerRadiusAll(3);
         var swatch = new PanelContainer { CustomMinimumSize = new Vector2(22f, 22f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Name = "Swatch" };
-        swatch.AddThemeStyleboxOverride("panel", box);
+        swatch.OverrideStylebox("panel", box);
         var number = new Label { Text = seat.ToString(System.Globalization.CultureInfo.InvariantCulture), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         number.AddThemeFontSizeOverride("font_size", 11);
         number.AddThemeFontOverride("font", ChromeTheme.Bold);

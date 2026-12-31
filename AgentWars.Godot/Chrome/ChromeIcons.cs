@@ -383,7 +383,7 @@ internal static class ChromeIcons
             }
         }
 
-        var texture = ImageTexture.CreateFromImage(image);
+        var texture = HeldCalls.TextureOf(image);
         Made[name] = texture;
         return texture;
     }
@@ -418,7 +418,7 @@ internal static class ChromeIcons
             }
         }
 
-        var texture = ImageTexture.CreateFromImage(image);
+        var texture = HeldCalls.TextureOf(image);
         Made[name] = texture;
         return texture;
     }
@@ -452,7 +452,7 @@ internal static class ChromeIcons
             }
         }
 
-        var texture = ImageTexture.CreateFromImage(image);
+        var texture = HeldCalls.TextureOf(image);
         Made[name] = texture;
         return texture;
     }
@@ -477,7 +477,7 @@ internal static class ChromeIcons
         string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" width=\"{px}\" height=\"{px}\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{body}</svg>";
         var image = new Image();
         image.LoadSvgFromString(svg);
-        var texture = ImageTexture.CreateFromImage(image);
+        var texture = HeldCalls.TextureOf(image);
         Made[name] = texture;
         return texture;
     }

@@ -185,6 +185,7 @@ internal sealed class StreetLayer : IGroundLayer, ILookSwitchLayer
         }
 
         var node = new MeshInstance3D { Name = $"Streets{key.Column}_{key.Row}", Mesh = mesh, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = WithHeights(box), Visible = LookSwitches.IsOn(LookEffect.Blocks) };
+        GC.KeepAlive(mesh);
         _terrain.ColumnAt(key.Column).AddChild(node);
         _nodes[key] = (node, box);
     }

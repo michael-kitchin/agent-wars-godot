@@ -162,7 +162,9 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
             RgbColor[] colors = [.. column.Select(entry => entry.Color)];
             foreach (ShaderMaterial material in _materials.Value)
             {
-                var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = lights.Length };
+                var quad = new QuadMesh { Size = Vector2.One };
+                var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = quad, InstanceCount = lights.Length };
+                GC.KeepAlive(quad);
                 for (int index = 0; index < lights.Length; index++)
                 {
                     RgbColor color = colors[index];
@@ -171,6 +173,7 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
                 }
 
                 var node = new MultiMeshInstance3D { Name = $"CityLights{column.Key}", Multimesh = multi, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                GC.KeepAlive(multi);
                 _terrain.ColumnAt(column.Key).AddChild(node);
                 Place(node, lights, _terrain.Ground!);
                 _nodes.Add((node, lights));

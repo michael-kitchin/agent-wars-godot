@@ -98,7 +98,7 @@ internal sealed partial class MessageWindow : PanelContainer
     public override void _Ready()
     {
         var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.CompactInset));
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         _tabs.AddThemeConstantOverride("separation", 4);
         var top = new HBoxContainer();
         top.AddChild(_tabs);

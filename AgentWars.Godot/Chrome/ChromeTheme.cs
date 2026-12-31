@@ -53,7 +53,9 @@ internal static class ChromeTheme
     /// </remarks>
     public static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = FontOf(400) };
+        SystemFont plain = FontOf(400);
+        var theme = new Theme { DefaultFontSize = FontSize, DefaultFont = plain };
+        GC.KeepAlive(plain);
         theme.SetColor("font_color", "Label", ToColor(ChromeColors.Text));
         foreach (string type in new[] { "Button", "OptionButton", "CheckBox" })
         {
@@ -66,16 +68,16 @@ internal static class ChromeTheme
 
         foreach (string type in new[] { "Button", "OptionButton" })
         {
-            theme.SetStylebox("normal", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1));
-            theme.SetStylebox("hover", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
-            theme.SetStylebox("pressed", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
-            theme.SetStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1, true));
-            theme.SetStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder, 2, 1));
+            theme.PutStylebox("normal", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1));
+            theme.PutStylebox("hover", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
+            theme.PutStylebox("pressed", type, Box(ChromeColors.ButtonHover, ChromeColors.ButtonBorder, 2, 1));
+            theme.PutStylebox("focus", type, Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder, 2, 1, true));
+            theme.PutStylebox("disabled", type, Box(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder, 2, 1));
         }
 
         foreach (string state in new[] { "normal", "hover", "pressed" })
         {
-            theme.SetStylebox(state, "OptionButton", Box(ChromeColors.Field, ChromeColors.FieldBorder, 2, 1));
+            theme.PutStylebox(state, "OptionButton", Box(ChromeColors.Field, ChromeColors.FieldBorder, 2, 1));
         }
 
         foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
@@ -85,26 +87,26 @@ internal static class ChromeTheme
 
         foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled", "hover_pressed" })
         {
-            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty());
+            theme.PutStylebox(state, "CheckBox", new StyleBoxEmpty());
         }
 
-        theme.SetIcon("unchecked", "CheckBox", ChromeIcons.CheckBoxOff);
-        theme.SetIcon("checked", "CheckBox", ChromeIcons.CheckBoxOn);
-        theme.SetIcon("unchecked_disabled", "CheckBox", ChromeIcons.CheckBoxOff);
-        theme.SetIcon("checked_disabled", "CheckBox", ChromeIcons.CheckBoxOn);
+        theme.PutIcon("unchecked", "CheckBox", ChromeIcons.CheckBoxOff);
+        theme.PutIcon("checked", "CheckBox", ChromeIcons.CheckBoxOn);
+        theme.PutIcon("unchecked_disabled", "CheckBox", ChromeIcons.CheckBoxOff);
+        theme.PutIcon("checked_disabled", "CheckBox", ChromeIcons.CheckBoxOn);
         theme.SetConstant("h_separation", "CheckBox", 10);
-        theme.SetStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
-        theme.SetStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
+        theme.PutStylebox("panel", "PanelContainer", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
+        theme.PutStylebox("panel", "PopupMenu", Box(ChromeColors.Panel, ChromeColors.Border, ChromeMetrics.PanelRadius, 1));
         theme.SetColor("font_color", "PopupMenu", ToColor(ChromeColors.Text));
         theme.SetColor("font_hover_color", "PopupMenu", ToColor(ChromeColors.Text));
         foreach (string icon in new[] { "radio_checked", "radio_unchecked", "radio_checked_disabled", "radio_unchecked_disabled" })
         {
             ImageTexture mark = ChromeIcons.Radio(icon.Contains("_checked", StringComparison.Ordinal) && !icon.Contains("unchecked", StringComparison.Ordinal));
-            theme.SetIcon(icon, "PopupMenu", mark);
-            theme.SetIcon(icon, "CheckBox", mark);
+            theme.PutIcon(icon, "PopupMenu", mark);
+            theme.PutIcon(icon, "CheckBox", mark);
         }
 
-        theme.SetStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonHover, ChromeColors.ButtonHover, 2, 0));
+        theme.PutStylebox("hover", "PopupMenu", Box(ChromeColors.ButtonHover, ChromeColors.ButtonHover, 2, 0));
         return theme;
     }
 
@@ -212,7 +214,7 @@ internal static class ChromeTheme
     {
         foreach (string state in states)
         {
-            control.AddThemeStyleboxOverride(state, box);
+            control.OverrideStylebox(state, box);
         }
     }
 
@@ -230,12 +232,12 @@ internal static class ChromeTheme
     {
         foreach (string state in new[] { "normal", "focus" })
         {
-            button.AddThemeStyleboxOverride(state, PaddedButtonBox(ChromeColors.ButtonFace, horizontal, vertical));
+            button.OverrideStylebox(state, PaddedButtonBox(ChromeColors.ButtonFace, horizontal, vertical));
         }
 
         foreach (string state in new[] { "hover", "pressed" })
         {
-            button.AddThemeStyleboxOverride(state, PaddedButtonBox(ChromeColors.ButtonHover, horizontal, vertical));
+            button.OverrideStylebox(state, PaddedButtonBox(ChromeColors.ButtonHover, horizontal, vertical));
         }
     }
 }

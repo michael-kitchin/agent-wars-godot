@@ -47,7 +47,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
         Name = "ReplaySeekRow";
         var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f };
         box.SetBorderWidth(Side.Bottom, 1);
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         StyleField();
         StyleSlider();
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -256,8 +256,8 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     /// <param name="invalid">Whether the entry is invalid.</param>
     private void MarkInvalid(bool invalid)
     {
-        _field.AddThemeStyleboxOverride("normal", FieldBox(invalid));
-        _field.AddThemeStyleboxOverride("focus", FieldBox(invalid, focused: true));
+        _field.OverrideStylebox("normal", FieldBox(invalid));
+        _field.OverrideStylebox("focus", FieldBox(invalid, focused: true));
     }
 
     /// <summary>Gives the field its look.</summary>
@@ -270,7 +270,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     private void StyleField()
     {
         MarkInvalid(false);
-        _field.AddThemeStyleboxOverride("read_only", FieldBox(false));
+        _field.OverrideStylebox("read_only", FieldBox(false));
         foreach (string color in new[] { "font_color", "font_selected_color", "caret_color" })
         {
             _field.AddThemeColorOverride(color, ChromeTheme.ToColor(ChromeColors.FieldText));
@@ -311,11 +311,11 @@ internal sealed partial class ReplaySeekRow : PanelContainer
         track.SetCornerRadiusAll(2);
         StyleBoxFlat filled = (StyleBoxFlat)track.Duplicate();
         filled.BgColor = ChromeTheme.ToColor(ChromeColors.Accent);
-        _slider.AddThemeStyleboxOverride("slider", track);
-        _slider.AddThemeStyleboxOverride("grabber_area", filled);
-        _slider.AddThemeStyleboxOverride("grabber_area_highlight", filled);
-        _slider.AddThemeIconOverride("grabber", ChromeIcons.Grabber(false));
-        _slider.AddThemeIconOverride("grabber_highlight", ChromeIcons.Grabber(true));
-        _slider.AddThemeIconOverride("grabber_disabled", ChromeIcons.Grabber(false));
+        _slider.OverrideStylebox("slider", track);
+        _slider.OverrideStylebox("grabber_area", filled);
+        _slider.OverrideStylebox("grabber_area_highlight", filled);
+        _slider.OverrideIcon("grabber", ChromeIcons.Grabber(false));
+        _slider.OverrideIcon("grabber_highlight", ChromeIcons.Grabber(true));
+        _slider.OverrideIcon("grabber_disabled", ChromeIcons.Grabber(false));
     }
 }

@@ -141,7 +141,7 @@ internal sealed partial class EconomyDocShots : IDocShotScene
         // The camera glides to the close view first, and the markers stand still when it has arrived.
         Step(() => { }, MarkersStill);
         void OpenRichest() => Step(() => _marked = PressMarker(tree), _ => OpenDone(tree));
-        void Close() => Step(() => tree.Root.PushInput(new InputEventKey { Keycode = Key.Escape, Pressed = true }), _ => Popup(tree) is null);
+        void Close() => Step(() => PressEscape(tree), _ => Popup(tree) is null);
         void AddRow(int row) => Step(() => PressAdd(tree), _ => RowOf(tree, row) is not null);
         void ChooseItem(int row, string name) => Step(() => { _before = Popup(tree); Choose(tree, row, name); }, _ => Redrawn(tree) && RowOf(tree, row)?.GetChild<OptionButton>(0) is { } list && list.GetItemText(list.Selected) == name);
         void SetCount(int row, string count) => Step(() => { _before = Popup(tree); Count(tree, row, count); }, _ => Redrawn(tree) && RowOf(tree, row)?.FindChild("Count", true, false) is LineEdit { } field && field.Text == count);
@@ -264,6 +264,13 @@ internal sealed partial class EconomyDocShots : IDocShotScene
 
     [GeneratedRegex("\\d+")]
     private static partial Regex DigitsRun();
+
+    private static void PressEscape(SceneTree tree)
+    {
+        var escape = new InputEventKey { Keycode = Key.Escape, Pressed = true };
+        tree.Root.PushInput(escape);
+        GC.KeepAlive(escape);
+    }
 
     private static void PressAdd(SceneTree tree)
     {

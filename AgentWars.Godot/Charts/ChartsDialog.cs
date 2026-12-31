@@ -127,7 +127,7 @@ internal sealed partial class ChartsDialog : Control
         _panel.OffsetTop = 32f;
         _panel.OffsetBottom = -32f;
         var style = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset));
-        _panel.AddThemeStyleboxOverride("panel", style);
+        _panel.OverrideStylebox("panel", style);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);
         column.AddChild(Header());

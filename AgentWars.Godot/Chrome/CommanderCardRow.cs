@@ -83,10 +83,10 @@ internal sealed partial class CommanderCardRow : PanelContainer
     public static CommanderCardRow Build(SeatId seat)
     {
         var row = new CommanderCardRow { _seat = seat, Name = "Commander" + seat.Number };
-        row.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1, ContentMarginTop = 8f, ContentMarginBottom = 8f });
+        row.OverrideStylebox("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1, ContentMarginTop = 8f, ContentMarginBottom = 8f });
         var round = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(SeatPalettes.Of(seat).Map) };
         round.SetCornerRadiusAll(5);
-        row._dot.AddThemeStyleboxOverride("panel", round);
+        row._dot.OverrideStylebox("panel", round);
         row._name.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         foreach (Label label in new[] { row._chip, row._cost, row._detail })
         {
@@ -119,7 +119,7 @@ internal sealed partial class CommanderCardRow : PanelContainer
             var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(state == "hover" ? ChromeColors.Accent : ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(4);
-            row._summary.AddThemeStyleboxOverride(state, box);
+            row._summary.OverrideStylebox(state, box);
         }
 
         row._summary.Pressed += () => row.SummaryPressed?.Invoke(seat, row._summary);

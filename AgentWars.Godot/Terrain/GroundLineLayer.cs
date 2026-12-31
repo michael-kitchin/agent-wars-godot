@@ -354,14 +354,16 @@ internal sealed class GroundLineLayer : IGroundLayer, IPaletteLayer, IDisposable
     /// <param name="arrays">Its ribbons.</param>
     private MeshInstance3D Make(LineTile tile, GroundLineArrays arrays)
     {
+        ArrayMesh? shape = arrays.ToMesh();
         var node = new MeshInstance3D
         {
             Name = $"{tile.Kind}{tile.Column}_{tile.Row}",
-            Mesh = arrays.ToMesh(),
+            Mesh = shape,
             MaterialOverride = MaterialOf(tile.Kind),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             CustomAabb = BoxOf(tile),
         };
+        GC.KeepAlive(shape);
         _terrain.ColumnAt(tile.Column).AddChild(node);
         return node;
     }

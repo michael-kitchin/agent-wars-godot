@@ -37,7 +37,9 @@ internal sealed partial class ProblemNotice : PanelContainer
     /// </remarks>
     public override void _Ready()
     {
-        Theme = ChromeTheme.Build();
+        Theme made = ChromeTheme.Build();
+        Theme = made;
+        GC.KeepAlive(made);
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
         AnchorLeft = 0.5f;
@@ -46,7 +48,7 @@ internal sealed partial class ProblemNotice : PanelContainer
         OffsetRight = Width / 2f;
         OffsetTop = TopBar.BarHeight + Gap;
         var frame = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset));
-        AddThemeStyleboxOverride("panel", frame);
+        this.OverrideStylebox("panel", frame);
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
         var words = new Label { Text = FailureTexts.Unexpected, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };

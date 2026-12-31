@@ -193,7 +193,7 @@ internal sealed class NetworkLobbyFold
     private static PanelContainer Drawer(string name)
     {
         var panel = new PanelContainer { Name = name, Visible = false };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar) });
+        panel.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar) });
         return panel;
     }
 

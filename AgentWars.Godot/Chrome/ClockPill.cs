@@ -41,7 +41,7 @@ internal sealed partial class ClockPill : PanelContainer
         _box.ContentMarginBottom = 3f;
         _box.SetBorderWidthAll(1);
         _box.SetCornerRadiusAll(11);
-        AddThemeStyleboxOverride("panel", _box);
+        this.OverrideStylebox("panel", _box);
         _text.AddThemeFontSizeOverride("font_size", 12);
         _text.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         AddChild(_text);

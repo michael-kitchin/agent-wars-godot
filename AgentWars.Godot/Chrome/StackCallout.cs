@@ -47,7 +47,7 @@ internal sealed partial class StackCallout : PanelContainer
         AddToGroup(ButtonFloor.PopupGroup);
         CustomMinimumSize = new Vector2(200f, 0f);
         var frame = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.CompactInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 4, new Vector2(0f, 2f)));
-        AddThemeStyleboxOverride("panel", frame);
+        this.OverrideStylebox("panel", frame);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", ChromeMetrics.CompactGap);
         var listPart = new VBoxContainer { Name = "Select" };

@@ -89,24 +89,39 @@ internal sealed class UnitPieceKit
     };
 
     /// <summary>The soft round shadow of a piece, darkest at its middle and clear at its edge.</summary>
-    public GradientTexture2D Shadow { get; } = new()
-    {
-        Width = 128,
-        Height = 128,
-        Fill = GradientTexture2D.FillEnum.Radial,
-        FillFrom = new Vector2(0.5f, 0.5f),
-        FillTo = new Vector2(1f, 0.5f),
-        Gradient = new Gradient
-        {
-            InterpolationMode = Gradient.InterpolationModeEnum.Cubic,
-            Offsets = [0f, 0.55f, 1f],
-            Colors = [new Color(0f, 0f, 0f, (float)PieceGeometry.ShadowDarkness), new Color(0f, 0f, 0f, (float)(PieceGeometry.ShadowDarkness * 0.6)), new Color(0f, 0f, 0f, 0f)],
-        },
-    };
+    public GradientTexture2D Shadow { get; } = MakeShadow();
 
     /// <summary>Gives the body of a piece of a number of layers.</summary>
     /// <param name="layers">From 1 to <see cref="PieceGeometry.MaxLayers"/>.</param>
     public ArrayMesh Layers(int layers) => _layers[layers - 1] ??= ToMesh(PieceMesh.Layers(layers));
+
+    /// <summary>Makes the picture of the soft shadow.</summary>
+    /// <remarks>
+    /// <para>Purpose: The gradient is held until the texture has taken it.</para>
+    /// <para>When to use: Once for each kit.</para>
+    /// <para>Expected outcome: A radial picture, darkest at its middle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static GradientTexture2D MakeShadow()
+    {
+        var gradient = new Gradient
+        {
+            InterpolationMode = Gradient.InterpolationModeEnum.Cubic,
+            Offsets = [0f, 0.55f, 1f],
+            Colors = [new Color(0f, 0f, 0f, (float)PieceGeometry.ShadowDarkness), new Color(0f, 0f, 0f, (float)(PieceGeometry.ShadowDarkness * 0.6)), new Color(0f, 0f, 0f, 0f)],
+        };
+        var texture = new GradientTexture2D
+        {
+            Width = 128,
+            Height = 128,
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1f, 0.5f),
+            Gradient = gradient,
+        };
+        GC.KeepAlive(gradient);
+        return texture;
+    }
 
     /// <summary>The dark or the pale mesh of a cracked disk.</summary>
     /// <remarks>

@@ -62,7 +62,9 @@ internal sealed partial class SplashLogo : SubViewport
         AddChild(Mark());
         AddChild(Light(new Vector3(-3f, 1.6f, 2.2f), 1.8f));
         AddChild(Light(new Vector3(3f, 0.4f, 1.5f), 0.25f));
-        AddChild(new WorldEnvironment { Environment = Ambient() });
+        Environment ambient = Ambient();
+        AddChild(new WorldEnvironment { Environment = ambient });
+        GC.KeepAlive(ambient);
         AddChild(new Camera3D { Fov = 30f, Position = new Vector3(0f, 0f, 4.6f), Current = true });
     }
 
@@ -78,11 +80,15 @@ internal sealed partial class SplashLogo : SubViewport
     {
         var material = new StandardMaterial3D { AlbedoColor = ChromeTheme.ToColor(RgbColor.FromHex(SplashModel.LogoHex)), Metallic = 0.25f, Roughness = 0.32f, MetallicSpecular = 0.6f };
         var mark = new Node3D { Name = "Mark", RotationDegrees = new Vector3(6f, -18f, 0f) };
-        mark.AddChild(new MeshInstance3D { Name = "Ring", Mesh = ToMesh(HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth, ChamferWidth)), MaterialOverride = material });
+        ArrayMesh ring = ToMesh(HexRingGeometry.Build(OuterRadius, BandWidth, RingDepth, ChamferWidth));
+        mark.AddChild(new MeshInstance3D { Name = "Ring", Mesh = ring, MaterialOverride = material });
+        GC.KeepAlive(ring);
         Mesh letters = LetterMesh();
 
         // The line box is centered and the capitals sit low in it, so the letters move by the middle of their own shape.
         mark.AddChild(new MeshInstance3D { Name = "Letters", Mesh = letters, MaterialOverride = material, Position = new Vector3(0f, -letters.GetAabb().GetCenter().Y, 0f) });
+        GC.KeepAlive(letters);
+        GC.KeepAlive(material);
         return mark;
     }
 

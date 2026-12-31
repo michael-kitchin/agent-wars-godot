@@ -86,7 +86,7 @@ internal sealed partial class SelectionPanel : PanelContainer
     {
         Name = "SelectionPanel";
         Visible = false;
-        AddThemeStyleboxOverride("panel", PanelBox(null));
+        this.OverrideStylebox("panel", PanelBox(null));
         SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
         OffsetLeft = 12f;
         OffsetBottom = -12f;
@@ -190,7 +190,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         _hint.Text = model.Hint;
         FillAim(model, activeAim);
         SelectionDetails.Fill(_body, model, atlas, dismissBusy, unit => OrderCancelRequested?.Invoke(unit), (unit, step) => DismissPressed?.Invoke(unit, step));
-        AddThemeStyleboxOverride("panel", PanelBox(model.AimOn ? ChromeTheme.ToColor(ChromeColors.Attack) : null));
+        this.OverrideStylebox("panel", PanelBox(model.AimOn ? ChromeTheme.ToColor(ChromeColors.Attack) : null));
     }
 
     /// <summary>Hides the panel.</summary>
@@ -386,7 +386,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         button.SetTip(() => tip);
         foreach (string state in new[] { "pressed", "hover_pressed" })
         {
-            button.AddThemeStyleboxOverride(state, CrimsonBox());
+            button.OverrideStylebox(state, CrimsonBox());
         }
     }
 
@@ -517,7 +517,7 @@ internal sealed partial class SelectionPanel : PanelContainer
                 box.BorderWidthLeft = 1;
             }
 
-            button.AddThemeStyleboxOverride(state, box);
+            button.OverrideStylebox(state, box);
         }
     }
 }

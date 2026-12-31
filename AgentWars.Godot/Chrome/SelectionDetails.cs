@@ -63,7 +63,7 @@ internal static class SelectionDetails
         box.SetCornerRadiusAll(11);
         box.SetBorderWidthAll(1);
         var mark = new PanelContainer { Name = "TypeMark", CustomMinimumSize = new Vector2(22f, 22f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        mark.AddThemeStyleboxOverride("panel", box);
+        mark.OverrideStylebox("panel", box);
         mark.AddChild(new TextureRect
         {
             Texture = KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"),

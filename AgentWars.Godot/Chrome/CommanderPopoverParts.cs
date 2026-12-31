@@ -41,8 +41,8 @@ internal static class CommanderPopoverParts
         var edit = new LineEdit { Name = name, CustomMinimumSize = new Vector2(0f, 30f) };
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Field), BorderColor = ChromeTheme.ToColor(ChromeColors.FieldBorder), ContentMarginLeft = 8f, ContentMarginRight = 8f };
         box.SetBorderWidthAll(1);
-        edit.AddThemeStyleboxOverride("normal", box);
-        edit.AddThemeStyleboxOverride("focus", box);
+        edit.OverrideStylebox("normal", box);
+        edit.OverrideStylebox("focus", box);
         edit.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.FieldText));
         if (mutedPlaceholder)
         {

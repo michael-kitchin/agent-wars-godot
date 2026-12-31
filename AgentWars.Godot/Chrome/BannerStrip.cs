@@ -77,7 +77,7 @@ internal sealed partial class BannerStrip : VBoxContainer
     {
         var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset), border: ChromeColors.Divider);
         var card = new PanelContainer { Name = "Banner" + banner.Kind, MouseFilter = banner.Action == BannerAction.None ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop };
-        card.AddThemeStyleboxOverride("panel", box);
+        card.OverrideStylebox("panel", box);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 12);
         row.AddChild(Dot(banner.Tone));

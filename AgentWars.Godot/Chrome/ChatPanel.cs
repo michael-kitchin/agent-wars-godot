@@ -138,7 +138,7 @@ internal sealed partial class ChatPanel : PanelContainer
         Name = "ChatPanel";
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
-        AddThemeStyleboxOverride("panel", PanelBox());
+        this.OverrideStylebox("panel", PanelBox());
         SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
         GrowHorizontal = GrowDirection.Begin;
         GrowVertical = GrowDirection.Begin;

@@ -121,7 +121,9 @@ internal sealed class WallLayer : IGroundLayer
                 continue;
             }
 
-            var node = new MeshInstance3D { Name = $"Walls{column}", Mesh = MeshOf(ground, list), CastShadow = GeometryInstance3D.ShadowCastingSetting.On };
+            ArrayMesh shape = MeshOf(ground, list);
+            var node = new MeshInstance3D { Name = $"Walls{column}", Mesh = shape, CastShadow = GeometryInstance3D.ShadowCastingSetting.On };
+            GC.KeepAlive(shape);
             _terrain.ColumnAt(column).AddChild(node);
             _nodes[column] = node;
             _built[column] = list;

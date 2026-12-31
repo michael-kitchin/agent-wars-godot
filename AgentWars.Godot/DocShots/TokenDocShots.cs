@@ -159,7 +159,10 @@ internal sealed class TokenDocShots : IDocShotScene
         }
 
         var material = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
-        viewport.AddChild(new MeshInstance3D { Mesh = surface.Commit(), MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        ArrayMesh flat = surface.Commit();
+        viewport.AddChild(new MeshInstance3D { Mesh = flat, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        GC.KeepAlive(flat);
+        GC.KeepAlive(material);
         _frames = 0;
     }
 

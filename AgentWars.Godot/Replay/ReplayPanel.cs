@@ -123,8 +123,8 @@ internal sealed partial class ReplayPanel : Container
         _forward.Pressed += () => StepForwardPressed?.Invoke();
         _play.Pressed += () => PlayPressed?.Invoke();
         _fastForward.Pressed += () => FastForwardPressed?.Invoke();
-        _follow.AddThemeStyleboxOverride("pressed", FollowOnBox());
-        _follow.AddThemeStyleboxOverride("hover_pressed", FollowOnBox());
+        _follow.OverrideStylebox("pressed", FollowOnBox());
+        _follow.OverrideStylebox("hover_pressed", FollowOnBox());
         _follow.AddThemeColorOverride("icon_pressed_color", Colors.White);
         _follow.AddThemeColorOverride("icon_hover_pressed_color", Colors.White);
 
@@ -310,7 +310,7 @@ internal sealed partial class ReplayPanel : Container
         }
         else if (what == NotificationDraw)
         {
-            DrawStyleBox(_box, new Rect2(Vector2.Zero, Size));
+            this.DrawBox(_box, new Rect2(Vector2.Zero, Size));
         }
     }
 
@@ -403,11 +403,11 @@ internal sealed partial class ReplayPanel : Container
     private static Button BarButton(string name, Texture2D icon, bool toggle = false)
     {
         var button = new Button { Name = name, Icon = icon, ToggleMode = toggle, CustomMinimumSize = new Vector2(ButtonSide, ButtonSide), SizeFlagsVertical = SizeFlags.ShrinkCenter, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, FocusMode = FocusModeEnum.All };
-        button.AddThemeStyleboxOverride("normal", SmallBox(ChromeColors.ButtonFace, ChromeColors.ButtonBorder));
-        button.AddThemeStyleboxOverride("hover", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
-        button.AddThemeStyleboxOverride("pressed", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
-        button.AddThemeStyleboxOverride("disabled", SmallBox(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder));
-        button.AddThemeStyleboxOverride("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
+        button.OverrideStylebox("normal", SmallBox(ChromeColors.ButtonFace, ChromeColors.ButtonBorder));
+        button.OverrideStylebox("hover", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
+        button.OverrideStylebox("pressed", SmallBox(ChromeColors.ButtonHover, ChromeColors.ButtonBorder));
+        button.OverrideStylebox("disabled", SmallBox(ChromeColors.ButtonDisabled, ChromeColors.ButtonDisabledBorder));
+        button.OverrideStylebox("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
         button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
         KeepFocusInPlace(button);
         return button;
@@ -428,11 +428,11 @@ internal sealed partial class ReplayPanel : Container
         flat.SetContentMarginAll(0f);
         StyleBoxFlat raised = (StyleBoxFlat)flat.Duplicate();
         raised.BgColor = ChromeTheme.ToColor(ChromeColors.Raised);
-        button.AddThemeStyleboxOverride("normal", flat);
-        button.AddThemeStyleboxOverride("disabled", flat);
-        button.AddThemeStyleboxOverride("hover", raised);
-        button.AddThemeStyleboxOverride("pressed", raised);
-        button.AddThemeStyleboxOverride("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
+        button.OverrideStylebox("normal", flat);
+        button.OverrideStylebox("disabled", flat);
+        button.OverrideStylebox("hover", raised);
+        button.OverrideStylebox("pressed", raised);
+        button.OverrideStylebox("focus", SmallBox(ChromeColors.ButtonFace, ChromeColors.Text, outlineOnly: true));
         button.AddThemeColorOverride("icon_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
         KeepFocusInPlace(button);
         return button;

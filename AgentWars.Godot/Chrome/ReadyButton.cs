@@ -58,7 +58,7 @@ internal sealed partial class ReadyButton : Button
         {
             var box = (StyleBoxFlat)GetThemeStylebox(state).Duplicate();
             box.SetCornerRadiusAll(4);
-            AddThemeStyleboxOverride(state, box);
+            this.OverrideStylebox(state, box);
         }
 
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };

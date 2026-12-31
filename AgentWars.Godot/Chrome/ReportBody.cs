@@ -164,7 +164,7 @@ internal sealed partial class ReportBody : RichTextLabel
     {
         if (section.FlagSeat is { } owner)
         {
-            AddImage(SeatFlagPicture.Of(owner), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
+            this.PutImage(SeatFlagPicture.Of(owner), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
             AddText(" ");
         }
     }
@@ -185,17 +185,17 @@ internal sealed partial class ReportBody : RichTextLabel
             case ReportRunKind.Unit when run.OriginCode is not null:
                 _flagSheet ??= KeptResources.Load<Texture2D>("res://Assets/Flags/flags.png");
                 FlagBox box = atlas.BoxOf(run.OriginCode);
-                AddImage(new AtlasTexture { Atlas = _flagSheet, Region = new Rect2(box.X, box.Y, box.Width, box.Height) }, 15, 10);
+                this.PutImage(new AtlasTexture { Atlas = _flagSheet, Region = new Rect2(box.X, box.Y, box.Width, box.Height) }, 15, 10);
                 AddText(" ");
                 AddText(run.Text);
                 break;
             case ReportRunKind.Side when run.Seat is { } seat:
-                AddImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
+                this.PutImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
                 AddText(" ");
                 AddText(run.Text);
                 break;
             case ReportRunKind.Group when run.Type is { } type:
-                AddImage(KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"), PictureHeight, PictureHeight);
+                this.PutImage(KeptResources.Load<Texture2D>($"res://Assets/Units/{UnitPictureNames.Of(type)}.svg"), PictureHeight, PictureHeight);
                 AddText(" ");
                 AddText(run.Text);
                 break;

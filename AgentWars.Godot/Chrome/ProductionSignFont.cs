@@ -84,6 +84,7 @@ internal static class ProductionSignFont
         font.SetCacheAscent(0, BaseSize, BaseSize * 0.9f);
         font.SetCacheDescent(0, BaseSize, BaseSize * 0.2f);
         font.SetTextureImage(0, size, 0, image);
+        GC.KeepAlive(image);
         font.SetGlyphTextureIdx(0, size, Sign, 0);
         font.SetGlyphUVRect(0, size, Sign, new Rect2(0f, 0f, BaseSize, BaseSize));
         font.SetGlyphSize(0, size, Sign, new Vector2(BaseSize * DrawnShare, BaseSize * DrawnShare));

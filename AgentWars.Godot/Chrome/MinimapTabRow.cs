@@ -49,14 +49,14 @@ internal sealed partial class MinimapTabRow : Control
         ClipContents = true;
         float inner = width - 2f;
         var frame = new Panel { MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(width, PopupHeight) };
-        frame.AddThemeStyleboxOverride("panel", ChromeTheme.PanelBox());
+        frame.OverrideStylebox("panel", ChromeTheme.PanelBox());
         AddChild(frame);
 
         // The tabs' own backgrounds are square, so they are cut to the inside of the rounded border.
         var mask = new Panel { ClipChildren = CanvasItem.ClipChildrenMode.Only, MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(1f, 1f), Size = new Vector2(inner, RowHeight) };
         var inside = new StyleBoxFlat { BgColor = Colors.White };
         inside.SetCornerRadiusAll(ChromeMetrics.PanelRadius - 1);
-        mask.AddThemeStyleboxOverride("panel", inside);
+        mask.OverrideStylebox("panel", inside);
         AddChild(mask);
         var background = new ColorRect { Color = ChromeTheme.ToColor(ChromeColors.Rail), MouseFilter = MouseFilterEnum.Ignore };
         background.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -122,10 +122,10 @@ internal sealed partial class MinimapTabRow : Control
         button.AddThemeFontOverride("font", SemiBold);
         button.AddThemeConstantOverride("icon_max_width", 18);
         button.AddThemeConstantOverride("h_separation", 0);
-        button.AddThemeStyleboxOverride("normal", Box(ChromeColors.Rail, false));
-        button.AddThemeStyleboxOverride("hover", Box(ChromeColors.Raised, false));
-        button.AddThemeStyleboxOverride("pressed", Box(ChromeColors.Raised, true));
-        button.AddThemeStyleboxOverride("hover_pressed", Box(ChromeColors.Raised, true));
+        button.OverrideStylebox("normal", Box(ChromeColors.Rail, false));
+        button.OverrideStylebox("hover", Box(ChromeColors.Raised, false));
+        button.OverrideStylebox("pressed", Box(ChromeColors.Raised, true));
+        button.OverrideStylebox("hover_pressed", Box(ChromeColors.Raised, true));
         button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         foreach (string state in new[] { "icon_normal_color", "icon_focus_color" })
         {

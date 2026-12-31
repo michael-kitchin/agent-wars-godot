@@ -256,10 +256,10 @@ internal sealed partial class TitleScreen : Control
 
         StyleBoxFlat calm = Box(ChromeColors.Panel, ChromeColors.Border);
         StyleBoxFlat lit = Box(ChromeColors.ButtonFace, ChromeColors.ButtonBorder);
-        button.AddThemeStyleboxOverride("normal", calm);
-        button.AddThemeStyleboxOverride("hover", lit);
-        button.AddThemeStyleboxOverride("pressed", lit);
-        button.AddThemeStyleboxOverride("focus", lit);
+        button.OverrideStylebox("normal", calm);
+        button.OverrideStylebox("hover", lit);
+        button.OverrideStylebox("pressed", lit);
+        button.OverrideStylebox("focus", lit);
         button.AddThemeFontOverride("font", ChromeTheme.SemiBold);
         if (entry.IsNew)
         {

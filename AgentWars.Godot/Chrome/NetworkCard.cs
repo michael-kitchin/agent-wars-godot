@@ -34,7 +34,7 @@ internal sealed partial class NetworkCard : PanelContainer
     {
         Name = name;
         SizeFlagsVertical = SizeFlags.ExpandFill;
-        AddThemeStyleboxOverride("panel", NetworkFrame.PanelBox());
+        this.OverrideStylebox("panel", NetworkFrame.PanelBox());
         var outer = new VBoxContainer();
         outer.AddThemeConstantOverride("separation", 0);
         AddChild(outer);

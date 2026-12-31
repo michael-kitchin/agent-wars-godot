@@ -208,7 +208,7 @@ internal sealed partial class CommanderPopover : PanelContainer
         Visible = false;
         CustomMinimumSize = new Vector2(PopoverWidth, 0f);
         ZIndex = 21;
-        AddThemeStyleboxOverride("panel", PopoverChrome.Frame());
+        this.OverrideStylebox("panel", PopoverChrome.Frame());
         _body.AddThemeConstantOverride("separation", 8);
         AddChild(_body);
         _body.AddChild(Header());

@@ -65,7 +65,7 @@ internal sealed partial class ActivityLogView : VBoxContainer
         AddChild(_filter);
         _text.AddThemeFontSizeOverride("normal_font_size", 11);
         _text.AddThemeColorOverride("default_color", ChromeTheme.ToColor(ChromeColors.Text));
-        _text.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 5f, ContentMarginRight = 5f, ContentMarginTop = 5f, ContentMarginBottom = 5f });
+        _text.OverrideStylebox("normal", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1, ContentMarginLeft = 5f, ContentMarginRight = 5f, ContentMarginTop = 5f, ContentMarginBottom = 5f });
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_text);
         VisibilityChanged += () =>

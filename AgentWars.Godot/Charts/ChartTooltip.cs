@@ -32,7 +32,7 @@ internal sealed partial class ChartTooltip : PanelContainer
         var style = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 6, ContentMarginBottom = 6 };
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(ChromeMetrics.PanelRadius);
-        AddThemeStyleboxOverride("panel", style);
+        this.OverrideStylebox("panel", style);
         _box.MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_box);
     }

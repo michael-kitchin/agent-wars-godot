@@ -39,7 +39,7 @@ internal sealed partial class ForcesUnitRow : PanelContainer
         Color gold = ChromeTheme.ToColor(ChromeColors.Selection);
         var box = new StyleBoxFlat { BgColor = selected ? gold with { A = 0.12f } : Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 5f, ContentMarginBottom = 5f };
         box.SetCornerRadiusAll(selected ? 3 : 0);
-        panel.AddThemeStyleboxOverride("panel", box);
+        panel.OverrideStylebox("panel", box);
         panel.GuiInput += @event =>
         {
             if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press)
