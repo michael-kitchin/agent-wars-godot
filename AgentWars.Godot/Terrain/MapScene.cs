@@ -89,6 +89,7 @@ internal sealed partial class MapScene : Node3D
     {
         Weather.Follow(pose, aspect);
         _lights?.Follow(pose, aspect);
+        _hints.Glow(Chrome.MotionSetting.Reduced);
     }
 
     /// <summary>The terrain view of the scene.</summary>

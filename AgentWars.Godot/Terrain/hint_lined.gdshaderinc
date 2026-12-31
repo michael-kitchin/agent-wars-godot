@@ -7,6 +7,18 @@
 #include "res://Terrain/haze.gdshaderinc"
 #include "res://Terrain/weather_look.gdshaderinc"
 #include "res://Terrain/model_weather.gdshaderinc"
+#ifdef CINDER
+#include "res://Terrain/city_light.gdshaderinc"
+
+// The share of the sides that glow, 0 with the Smoke effect off, and the colors of the glowing and the plain sides.
+uniform float cinder_share = 0.4;
+uniform vec3 cinder_color : source_color;
+uniform vec3 gray_color : source_color;
+
+// Whether this side is a cinder, and how bright it pulses now.
+varying flat float cinder;
+varying flat float ember;
+#endif
 
 // How dark a side is against the model's color.
 uniform float side_shade = 0.5;
@@ -34,6 +46,12 @@ void vertex() {
 	corner = CUSTOM0.xyz;
 	edge_share = CUSTOM1.xyz;
 	model_size = max(max(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz)), length(MODEL_MATRIX[1].xyz) * height_share);
+#ifdef CINDER
+	// Each box of a heap has six vertices to a face, so the face's number picks it apart from the others.
+	float pick = weather_hash(vec2(floor(INSTANCE_CUSTOM.x * 65536.0), float(VERTEX_ID / 6) + 1.0));
+	cinder = step(pick, cinder_share);
+	ember = brightness(TIME, mix(2.5, 4.0, fract(pick * 37.0)), fract(pick * 91.0));
+#endif
 }
 
 void fragment() {
@@ -46,11 +64,22 @@ void fragment() {
 	line *= smoothstep(fade_from, fade_to, pixels);
 
 	float haze = haze_amount(VERTEX);
-	ModelSurface surface = ModelSurface(COLOR.rgb, 1.0, 0.0);
+	vec3 base = COLOR.rgb;
+#ifdef CINDER
+	float wall = step(0.5, side);
+	base = mix(base, gray_color, wall);
+	float glowing = cinder * wall;
+#endif
+	ModelSurface surface = ModelSurface(base, 1.0, 0.0);
 	vec3 sheen = model_weather(world, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, vec2(0.0), wet_sheen(NORMAL, normalize(VIEW)), surface);
 	ALBEDO = surface.albedo * mix(mix(1.0, side_shade, side), share, line) * (1.0 - haze);
 	// The sheen and the snow haze like the ground.
 	EMISSION = haze_color * haze + sheen * (1.0 - haze);
 	ROUGHNESS = surface.roughness;
 	SPECULAR = surface.specular;
+#ifdef CINDER
+	// A cinder gives its own light, as the clearance lights do, and its lines stay darker so that it keeps the heap's shape.
+	ALBEDO *= 1.0 - 0.8 * glowing;
+	EMISSION += cinder_color * ember * glowing * mix(1.0, share, line) * (1.0 - haze);
+#endif
 }
