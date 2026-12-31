@@ -12,6 +12,8 @@ The client also keeps a proof of the 3D map, which draws any of the 24 maps with
 
 The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). The [development plan](devleopment-plan-godot-v2.md) has three steps: port the core, prove the map alongside it, then build the client and release it. A playable preview, published with the source, comes before the full release. The map check that ends the second step has passed. The plan says what each milestone built.
 
+The version is **0.1.0-preview.1**, the first preview, and its notes are in [release-notes/v0.1.0-preview.1.md](release-notes/v0.1.0-preview.1.md). [releasing.md](releasing.md) says how a version is released.
+
 ---
 
 ## How to Read `doc/`
@@ -86,7 +88,9 @@ The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michae
 | [ai-commander-prompts/example-strategic-prompt.md](ai-commander-prompts/example-strategic-prompt.md) | One strategic consultation, from the exported data | **Current,** for the strategic prompt. The battle prompt is in [ai-commander-prompts/tactical-prompt.md](ai-commander-prompts/tactical-prompt.md) |
 | [ai-commander-prompts/example-strategic-response.md](ai-commander-prompts/example-strategic-response.md) | One strategic reply, from the exported data | **Current,** for the strategic prompt. The battle prompt is in [ai-commander-prompts/tactical-prompt.md](ai-commander-prompts/tactical-prompt.md) |
 | [licensing-and-data-v1.md](licensing-and-data-v1.md) | What the port takes, replaces and must credit, and the checks that enforce it | **Plan.** [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) grows as dependencies are added. Its check is built (`AgentWars.Guardrails.Tests`) |
-| [release-checklist.md](release-checklist.md) | The owner's steps to publish the repository and the preview, to update the release workflow's pinned actions, and to add signing later | **Current** |
+| [releasing.md](releasing.md) | How a version becomes a GitHub release, step by step with the commands, so that an agent can run it: the version, the notes, the pull request, the draft, the smoke test, publishing with the owner's approval and the removal of superseded releases | **Current** |
+| [release-notes/](release-notes/) | Each release's notes, `v<x.y.z>.md`, which the draft release takes as its body | **Permanent record.** Starts with [v0.1.0-preview.1](release-notes/v0.1.0-preview.1.md) |
+| [release-checklist.md](release-checklist.md) | The owner's steps: the repository made public, the GitHub settings, the tests by hand and on a clean machine, the approval to publish, the release workflow's pinned actions, and signing later | **Current** |
 | [known-test-failures.md](known-test-failures.md) | The tests that also fail on `main`, most of them only now and then under heavy load, with how each fails and when it was confirmed, so a full run does not blame a branch for them | **Current.** Kept by full test runs |
 | [naming-conventions.md](naming-conventions.md) | How projects, files, namespaces and symbols are named in C#, the role suffixes, the frozen names, and the check that enforces them | **Current.** Enforced by `dotnet test AgentWars.Guardrails.Tests` |
 | [terrain-pipeline.md](terrain-pipeline.md) | What the generated map packs hold, the resolutions, the regional packs, the rules for them, and how `GameMapLoader` reads them | **Current** |
@@ -128,7 +132,7 @@ The reference repository's `doc/` folder is the port's primary input. Each refer
 | `save-files.md`, `match-recording.md` | [save-files.md](save-files.md), with the recorder folded in, so there is no separate `match-recording.md` | Done (G3.8) |
 | `match-statistics.md` | [match-statistics.md](match-statistics.md) | Done (G4.3) |
 | `how-to-play.md` | [how-to-play.md](how-to-play.md), with hosting and joining, the dedicated host and recordings added | G8.3 |
-| `releasing.md`, `release-notes/` | Same names | G8, starting with the preview (G8.4 and G8.5) |
+| `releasing.md`, `release-notes/` | [releasing.md](releasing.md) and [release-notes/](release-notes/), with a pull request to `main` and the owner's approval to publish | Done (G8.5) |
 | `match-video.md` | Only if the video tools move to this repository | When needed |
 | `poc-analysis.md` (historical) | None. Read in the reference for context | Not ported |
 

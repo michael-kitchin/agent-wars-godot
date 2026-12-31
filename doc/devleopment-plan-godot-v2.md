@@ -180,7 +180,7 @@ Each column runs from top to bottom, and the two run at the same time. A milesto
 
 The new-game screen of G4.1 used scripted commanders, and only the console could name the models and key of the real ones that came with G3.5. G4.2 added the commander settings and keys that join them to this screen, and the stack callout's Transport tab, whose rules came with G3.4.
 
-Both columns are done, and so is everything that the plan had put after the preview. G8.5 waits only for the owner's steps in [release-checklist.md](release-checklist.md). Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
+Both columns are done, and so is everything that the plan had put after the preview. G8.5 waits only for the owner's steps in [release-checklist.md](release-checklist.md), and for the owner's approval to publish the draft that [releasing.md](releasing.md) makes. Signing the Electron build needs nothing from the port, so it can start as soon as the Windows account is open.
 
 **After the preview, as planned:** G3.7 and G3.8, the core parity gate, the rest of G4, G5, G6, the rest of G7, and G8.1 to G8.3. All of them were built before the preview was published (December 28, 2026).
 
