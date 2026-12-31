@@ -93,6 +93,52 @@ public sealed class BattleReportTests(MapFixture maps)
         Assert.All(report.Sections, section => Assert.Contains(section.Title, (string[])["Gaul Losses", "Rome Losses", "Neutral Losses", "Updates"]));
     }
 
+    /// <summary>A beat that only damaged sub-units has a report, which names each once under its side and groups more than three of a type.</summary>
+    [Fact]
+    public void ABeatWithDamageOnlyNamesEachSubUnitOnceUnderItsSide()
+    {
+        BattleView view = Viewed();
+        SubUnitDamage[] hits = [Hit(1, Player), Hit(1, Player), .. Enumerable.Range(2, 4).Select(slot => Hit(slot, Player)), Hit(6, Owner.Of(new SeatId(2)))];
+        var playback = new BeatPlayback { Damaged = [.. hits] };
+
+        ReportText report = BeatReport.Build(new BeatReportInput(view, view, playback, PlanningBattles.One, [new SeatId(1), new SeatId(2)], SideName))!;
+        ReportText observed = BeatReport.Build(new BeatReportInput(view, view, playback, null, [new SeatId(1), new SeatId(2)], SideName))!;
+
+        Assert.Equal("Your Losses, Rome Losses", string.Join(", ", report.Sections.Select(section => section.Title)));
+        Assert.Equal("Damaged: 5x Infantry", Assert.Single(report.Sections[0].Lines).Text);
+        Assert.StartsWith("Damaged: ", Assert.Single(report.Sections[1].Lines).Text, StringComparison.Ordinal);
+        Assert.Equal("Gaul Losses, Rome Losses", string.Join(", ", observed.Sections.Select(section => section.Title)));
+    }
+
+    /// <summary>A sub-unit damaged and destroyed in one beat is told of only as destroyed.</summary>
+    [Fact]
+    public void ASubUnitDestroyedInTheSameBeatIsNotListedAsDamaged()
+    {
+        BattleView view = Viewed();
+        SubUnitDamage hit = Hit(1, Player);
+        var gone = new SubUnit(hit.Unit, hit.Owner, UnitType.Infantry, hit.Cell);
+        var playback = new BeatPlayback { Damaged = [hit], RangedRemoved = [gone] };
+
+        ReportText? report = BeatReport.Build(new BeatReportInput(view, view, playback, PlanningBattles.One, [new SeatId(1)], SideName));
+
+        Assert.DoesNotContain(
+            report?.Sections.SelectMany(section => section.Lines).Select(line => line.Text) ?? [],
+            text => text.StartsWith("Damaged", StringComparison.Ordinal));
+    }
+
+    /// <summary>A view of a fresh battle.</summary>
+    private BattleView Viewed()
+    {
+        GameMap map = maps.Map("western_europe");
+        return BattleViews.For(map, PlanningBattles.Start(map, false, false), PlanningBattles.One)!.View!;
+    }
+
+    /// <summary>A damage row of one infantry sub-unit.</summary>
+    /// <param name="slot">The slot.</param>
+    /// <param name="owner">The owner.</param>
+    private static SubUnitDamage Hit(int slot, Owner owner) =>
+        new(new SubUnitId(new UnitId(new SideCode(SeatKind.Human, 1), UnitType.Infantry, 1), slot), owner, default);
+
     /// <summary>The tally counts the lost and destroyed units once, and a repeated beat changes nothing.</summary>
     [Fact]
     public void TheTallyCountsOnceAndARepeatedBeatChangesNothing()

@@ -122,7 +122,7 @@ None.
 
 ## Strategic and Tactical Differences
 
-In a battle, every viewer, a player who fights, an observer or a player who watches another battle, gets a toast with each beat's losses by cause, when the beat had any, as the reference does. An observer reads every side under its name. A player who fights also gets these as toasts:
+In a battle, every viewer, a player who fights, an observer or a player who watches another battle, gets a toast with each beat's losses by cause, as the reference does, when the beat had any. With step losses on, the toast also has a "Damaged: …" line under each side for the sub-units that were hit and still stand, so a beat that only damaged has a toast too. An observer reads every side under its name. A player who fights also gets these as toasts:
 
 - the host's reason for refusing a beat, a cargo edit or the start of a battle;
 - "Could not exit tactical battle." when the host refuses Exit Battle;

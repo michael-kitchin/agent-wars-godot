@@ -1,10 +1,12 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
+using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Reports;
 
@@ -27,7 +29,7 @@ public sealed record BeatReportInput(BattleView Before, BattleView After, BeatPl
 
 /// <summary>Builds the report of one beat of a battle.</summary>
 /// <remarks>
-/// <para>Purpose: Tells the player what the beat cost each side, by cause, as a turn's report does: "Your Losses", "{name} Losses", "Neutral Losses" and "Updates" with the fortifications that absorbed hits. It reads the loss lines of the turn report, so the words are the same.</para>
+/// <para>Purpose: Tells the player what the beat cost each side, by cause, as a turn's report does: "Your Losses", "{name} Losses", "Neutral Losses" and "Updates" with the fortifications that absorbed hits, and under each side the sub-units that were hit and still stand. It reads the loss lines of the turn report, so the words are the same.</para>
 /// <para>When to use: When the playback of a beat starts.</para>
 /// <para>Expected outcome: A report, or null when the beat had nothing to show.</para>
 /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
@@ -68,6 +70,11 @@ public static class BeatReport
         Dictionary<Owner, PlayerLossSummary> summaries = losses.ByOwner.ToDictionary(row => row.Owner, row => row.Summary);
         Dictionary<Owner, ImmutableArray<ReportLine>> extra = [];
         List<ReportLine> updates = [];
+        foreach ((Owner owner, ReportLine line) in Damaged(playback, removed.Keys, losses))
+        {
+            extra[owner] = [line];
+        }
+
         IReadOnlyDictionary<HexCell, string> codes = input.Before.Cells.ToDictionary(cell => cell.Cell, cell => cell.Code);
         foreach ((Owner? who, ReportLine line) in StrikeLines.Fortifications(playback.Fortifications, codes))
         {
@@ -89,6 +96,30 @@ public static class BeatReport
         }
 
         return sections.Count == 0 ? null : new ReportText(sections.ToImmutable());
+    }
+
+    /// <summary>Writes each owner's line of damaged sub-units.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit that was hit and still stands is told of, once, in the order of its first hit.</para>
+    /// <para>When to use: While a beat's report is built.</para>
+    /// <para>Expected outcome: One "Damaged" line for each owner with such a sub-unit. A sub-unit destroyed in the same beat is only under the losses.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="playback">What the beat did.</param>
+    /// <param name="removed">The sub-units that fire or melee removed.</param>
+    /// <param name="losses">The beat's losses by owner.</param>
+    private static IEnumerable<(Owner Owner, ReportLine Line)> Damaged(BeatPlayback playback, IEnumerable<SubUnitId> removed, TurnLossSummary losses)
+    {
+        HashSet<UnitId> gone =
+        [
+            .. removed.Concat(playback.AirRemoved.Select(unit => unit.Id)).Select(TacticalLossIds.Encode),
+            .. losses.ByOwner.SelectMany(row => LossBuckets.All.SelectMany(bucket => row.Summary.Of(bucket))).Select(unit => unit.Unit).OfType<UnitId>(),
+        ];
+        return playback.Damaged
+            .DistinctBy(row => row.Unit)
+            .Where(row => !gone.Contains(TacticalLossIds.Encode(row.Unit)))
+            .GroupBy(row => row.Owner)
+            .Select(group => (group.Key, LossLines.UnitLine("Damaged", [.. group.Select(row => new LostUnit(row.Unit.Parent.Type, BattleLabels.Of(row.Unit), TacticalLossIds.Encode(row.Unit)))])));
     }
 
     /// <summary>Turns a battle view's rows into the sub-units that the core's sorting reads.</summary>

@@ -43,7 +43,7 @@ Folded or unfolded with another tab, and the tab showing. The log lasts the matc
 
 A battle adds entries with the tag "B" and the beat, such as "B2", in place of the turn:
 
-- **Each beat's losses by cause,** as a turn report, for every viewer of the battle. An observer reads every side under its name, and a player who watches another battle reads what the host sends that seat. A beat without losses adds none.
+- **Each beat's losses by cause,** as a turn report, for every viewer of the battle. An observer reads every side under its name, and a player who watches another battle reads what the host sends that seat. With step losses on, each side's section also holds a "Damaged: …" line, after the cause lines and before the fortification lines, which names each sub-unit that was hit and still stands once. A sub-unit destroyed in the same beat is only under the losses. A beat without losses or damage adds none.
 - **The battle summary,** as a notice, when the player's battle ends ([tactical-battle-controls.md](tactical-battle-controls.md)).
 - **What a commander said in a battle,** as a message, one entry for each commander and beat: its broadcast and strategy of the beat, and the messages it wrote to the side it fights, an AI side or a human. The host marks the broadcast and strategy with their battle and beat. A message names neither, so the client knows a message's beat only while the battle is open, and after a load, or when an observer changes the side, the battle messages written earlier show with the turn's tag, one entry for each commander and turn.
 
