@@ -64,7 +64,7 @@ It needs no model key, no Godot program and no raw map sources. It does not run 
 
 A guardrail check keeps secrets out of every workflow that a pull request can start. The command `python -m tools.godot_download` downloads about 1 GiB and is meant for the release workflow, so a machine that already has Godot does not need it.
 
-`.github/workflows/release.yml` is not a pull request check. It builds the Windows, Linux and macOS downloads on a `v*` tag, or by hand, and keeps each as its own workflow artifact (`AgentWars-windows`, `AgentWars-linux`, `AgentWars-macos`) for 14 days. A second job, `linux-clean-check`, unpacks the Linux download in a clean Ubuntu container and plays a short match. It signs nothing and publishes nothing. Its actions are pinned to full commit ids, and [doc/release-checklist.md](doc/release-checklist.md) says how to update one.
+`.github/workflows/release.yml` is not a pull request check. It builds the Windows, Linux and macOS downloads on a `v*` tag, or by hand, and keeps each as its own workflow artifact (`AgentWars-windows`, `AgentWars-linux`, `AgentWars-macos`) for 14 days. A second job, `linux-clean-check`, unpacks the Linux download in a clean Ubuntu container and plays a short match. Started by hand on `main` with `draft_release`, a third job, `draft-release`, runs once both pass: it attaches the downloads that `release_platforms` names, with their `SHA256SUMS.txt`, to a draft GitHub release `v<version>` on the built commit, with `doc/release-notes/v<version>.md` as its body, and is the only job with a write permission (`contents: write`, through the run's own token). A tag push never drafts. It signs nothing and publishes nothing: publishing a draft needs the owner's explicit approval each time. [doc/releasing.md](doc/releasing.md) is the whole release procedure, which an agent can run up to publishing. The actions are pinned to full commit ids, and [doc/release-checklist.md](doc/release-checklist.md) says how to update one and lists the owner's own steps.
 
 A new test project or check must work on both systems: build paths with `Path.Combine`, match file name case exactly, and do not compare text that holds `\r\n`.
 
@@ -94,6 +94,10 @@ python -m tools.export_client --platform linux --maps none --clean
 python -m tools.export_client --platform macos --maps none --clean
 python -m tools.release_package --untagged <commit sha> --output <folder>
 python -m unittest tools.tests.test_release_package tools.tests.test_release_archive
+# Sets the version in every file that holds it, or prints it (doc/releasing.md):
+python -m tools.set_version <version>
+python -m tools.set_version --show
+python -m unittest tools.tests.test_set_version
 python -m tools.release_package --untagged <commit sha> --platform linux --output <folder>
 python -m unittest tools.tests.test_export_client tools.tests.test_export_platforms
 python -m tools.clean_machine linux --download <archive or export folder> [--name-prefix aw-clean-] [--keep-image] [--picture]

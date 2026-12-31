@@ -101,6 +101,18 @@ public sealed class WorkflowFileTests
         WorkflowFile file = Read("on: push\npermissions: read-all", "jobs:\n  a:\n    permissions:\n      contents: write\n      id-token: write\n    steps: []\n  b:\n    permissions: {contents: read}\n    steps: []\n");
         Assert.True(file.HasTopLevelPermissions);
         Assert.Equal(["read-all", "write", "write", "read"], file.PermissionValues);
+        Assert.Equal(["read-all"], file.TopLevelPermissionValues);
+        Assert.Equal(["write", "write"], file.Jobs[0].PermissionValues);
+        Assert.Equal(["read"], file.Jobs[1].PermissionValues);
+    }
+
+    /// <summary>A job without its own permissions key has none, and a key deeper in the job is not the job's.</summary>
+    [Fact]
+    public void ReadsNoPermissionsForAJobWithoutItsOwnKey()
+    {
+        WorkflowFile file = Read("on: push\npermissions:\n  contents: read", "jobs:\n  a:\n    steps:\n      - with:\n          permissions: write\n");
+        Assert.Empty(file.Jobs[0].PermissionValues);
+        Assert.Equal(["read"], file.TopLevelPermissionValues);
     }
 
     /// <summary>A file without a top-level permissions key says so, even when a job has one.</summary>

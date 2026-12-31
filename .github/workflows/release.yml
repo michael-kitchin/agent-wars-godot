@@ -1,14 +1,29 @@
 # Builds the Windows, Linux and macOS downloads of the game on a version tag (v*), or by hand, and keeps each as a workflow
 # artifact for 14 days. A Linux job then unpacks the Linux download in a clean container and plays a short match.
-# It signs nothing yet, publishes nothing (no GitHub release, not even a draft) and reads no secret: the owner downloads the
-# artifacts, tests them and publishes them. See doc/release-checklist.md. Never start this from a pull request: a guardrail
-# test (AgentWars.Guardrails.Tests/Workflows) fails when this file has a pull request trigger.
+# Started by hand from main with draft_release, a last job attaches the chosen downloads and their SHA256SUMS.txt to a
+# DRAFT GitHub release v<version> on the built commit, with doc/release-notes/v<version>.md as its body. A tag push never
+# drafts. Publishing the draft stays a step that the owner approves (doc/releasing.md). It signs nothing yet and reads no
+# secret: only the draft job holds a write permission, through the run's own token. Never start this from a pull request:
+# a guardrail test (AgentWars.Guardrails.Tests/Workflows) fails when this file has a pull request trigger.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      draft_release:
+        description: "Create a draft release from this commit (main only)"
+        type: boolean
+        default: false
+      release_platforms:
+        description: "The downloads that the draft release attaches"
+        type: choice
+        default: "windows"
+        options:
+          - "windows"
+          - "windows,linux"
+          - "windows,linux,macos"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -62,10 +77,17 @@ jobs:
 
       # Godot exports every platform from this one machine. The picture check is skipped because the runner has no GPU,
       # and only the Windows program could be drawn here anyway. The owner's test on a clean machine covers it.
+      # A draft release is named as the release it becomes, by the tag that publishing it will create.
       - name: Package
+        env:
+          DRAFT_RELEASE: ${{ inputs.draft_release }}
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             python -m tools.release_package --no-picture --platform all --tag $env:GITHUB_REF_NAME
+          } elseif ($env:DRAFT_RELEASE -eq 'true') {
+            $version = python -m tools.set_version --show
+            if ($LASTEXITCODE -ne 0) { throw "The version could not be read: $version" }
+            python -m tools.release_package --no-picture --platform all --tag "v$version"
           } else {
             python -m tools.release_package --no-picture --platform all --untagged $env:GITHUB_SHA
           }
@@ -139,3 +161,111 @@ jobs:
         run: |
           set -- linux-download/*-linux-x86_64.tar.gz
           python -m tools.clean_machine linux --download "$1" --name-prefix aw-clean-
+
+  # Runs only when the dispatch asked for a draft, and only after the downloads were built and the Linux one played.
+  # It is the one job that may write: it creates a draft release, which only people with write access can see.
+  draft-release:
+    name: Draft the release
+    runs-on: ubuntu-24.04
+    needs: [package, linux-clean-check]
+    if: ${{ inputs.draft_release }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+
+      # Each artifact unpacks into its own folder, with its archive and the SHA256SUMS.txt that lists all three.
+      - name: Fetch the downloads
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: AgentWars-*
+          path: downloads
+
+      - name: Check the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "A draft release is made only from main, and this run is on $GITHUB_REF." >&2
+            exit 1
+          fi
+          version="$(python -m tools.set_version --show)"
+          tag="v${version}"
+          notes="doc/release-notes/${tag}.md"
+          if [ ! -f "$notes" ]; then
+            echo "The release notes are missing: $notes" >&2
+            exit 1
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "A release or draft $tag already exists. Delete the draft first (gh release delete $tag --yes)." >&2
+            exit 1
+          fi
+          if tagged="$(gh api "repos/${GH_REPO}/commits/${tag}" --jq .sha 2> /dev/null)" && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "The tag $tag already names commit $tagged, not the built commit $GITHUB_SHA." >&2
+            exit 1
+          fi
+          {
+            echo "version=${version}"
+            echo "tag=${tag}"
+            echo "notes=${notes}"
+          } >> "$GITHUB_OUTPUT"
+
+      # The sums of the chosen archives are taken from the package job's file and checked against the stored bytes.
+      - name: Collect the release files
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          PLATFORMS: ${{ inputs.release_platforms }}
+        run: |
+          set -eu
+          mkdir publish
+          first=""
+          for sums in downloads/*/SHA256SUMS.txt; do
+            if [ -z "$first" ]; then first="$sums"; elif ! cmp -s "$first" "$sums"; then
+              echo "The artifacts hold different SHA256SUMS.txt files." >&2
+              exit 1
+            fi
+          done
+          : > publish/SHA256SUMS.txt
+          for platform in ${PLATFORMS//,/ }; do
+            case "$platform" in
+              windows) name="AgentWars-${VERSION}-windows-x86_64.zip" ;;
+              linux) name="AgentWars-${VERSION}-linux-x86_64.tar.gz" ;;
+              macos) name="AgentWars-${VERSION}-macos-universal.zip" ;;
+              *) echo "Unknown platform: $platform" >&2; exit 1 ;;
+            esac
+            cp "downloads/AgentWars-${platform}/${name}" publish/
+            grep -F "  ${name}" "$first" >> publish/SHA256SUMS.txt
+          done
+          (cd publish && sha256sum -c SHA256SUMS.txt)
+          ls -l publish
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+          NOTES: ${{ steps.release.outputs.notes }}
+        run: |
+          set -eu
+          prerelease=()
+          case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$TAG" publish/* \
+            --draft \
+            "${prerelease[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file "$NOTES"
+          gh release view "$TAG" --json isDraft,isPrerelease,tagName,assets --jq '{isDraft, isPrerelease, tagName, assets: [.assets[].name]}'

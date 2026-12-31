@@ -7,11 +7,12 @@ namespace AgentWars.Guardrails.Tests.Workflows;
 /// <param name="Name">The job's key under <c>jobs:</c>.</param>
 /// <param name="Environment">The name of its <c>environment:</c>, or <see langword="null"/> when it has none.</param>
 /// <param name="HoldsSecrets">Whether the job's text outside comments holds the word <c>secrets</c>.</param>
-public sealed record WorkflowJob(string Name, string? Environment, bool HoldsSecrets);
+/// <param name="PermissionValues">The values of the job's own <c>permissions:</c> key, such as <c>write</c>, empty when it has none.</param>
+public sealed record WorkflowJob(string Name, string? Environment, bool HoldsSecrets, ImmutableArray<string> PermissionValues);
 
 /// <summary>A small text reader for one GitHub workflow file.</summary>
 /// <remarks>
-/// <para>Purpose: Answers only the questions of the secrets check: the triggers, the permissions, whether secrets are mentioned, whether a local reusable workflow is called, and the jobs with their environments. A YAML package would need a notices entry and does more than this needs.</para>
+/// <para>Purpose: Answers only the questions of the secrets check: the triggers, the permissions at the top level and of each job, whether secrets are mentioned, whether a local reusable workflow is called, and the jobs with their environments. A YAML package would need a notices entry and does more than this needs.</para>
 /// <para>When to use: Call <see cref="Parse"/> with a file's name and text.</para>
 /// <para>Expected outcome: A reading of the file. Comments are a <c>#</c> at the start of a line or after a space, outside quotes, and are not read, with one exception: a comment that holds a <c>${{ }}</c> expression naming <c>secrets</c> counts as a secret reference. A <c>#</c> line inside a <c>run: |</c> block is script text that GitHub expands, and this reader cannot tell it from a comment, so it fails closed.</para>
 /// <para>Exceptions: <see cref="InvalidDataException"/> when an <c>on:</c> key, a job or an <c>environment:</c> block cannot be read, so that the check fails closed.</para>
@@ -34,6 +35,9 @@ public sealed partial class WorkflowFile
 
     /// <summary>Every permission value in the file, at the top level and in jobs, including <c>read-all</c> and <c>write-all</c>.</summary>
     public ImmutableArray<string> PermissionValues { get; private set; } = [];
+
+    /// <summary>The values of the top-level <c>permissions:</c> key alone, which every job without its own key takes.</summary>
+    public ImmutableArray<string> TopLevelPermissionValues { get; private set; } = [];
 
     /// <summary>Whether the text outside comments holds the word <c>secrets</c> anywhere, in any case, or a comment holds an expression that names it.</summary>
     public bool HoldsSecrets { get; private set; }
@@ -209,36 +213,54 @@ public sealed partial class WorkflowFile
     private void ReadPermissions(List<Line> lines)
     {
         List<string> values = [];
+        List<string> topLevel = [];
         for (int index = 0; index < lines.Count; index++)
         {
-            (string Key, string Value)? key = TryKey(lines[index]);
-            if (key is not ("permissions", _))
+            if (TryKey(lines[index]) is not ("permissions", _))
             {
                 continue;
             }
 
+            List<string> found = PermissionValuesAt(lines, index);
+            values.AddRange(found);
             if (lines[index].Indent == 0)
             {
                 HasTopLevelPermissions = true;
-            }
-
-            string value = key.Value.Value;
-            if (value.Length == 0)
-            {
-                values.AddRange(Children(lines, index).Select(child => TryKey(child)?.Value).OfType<string>().Select(Unquote));
-            }
-            else if (value.StartsWith('{'))
-            {
-                values.AddRange(value.Trim('{', '}', ' ').Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(pair => Unquote(pair[(pair.IndexOf(':', StringComparison.Ordinal) + 1)..])));
-            }
-            else
-            {
-                values.Add(Unquote(value));
+                topLevel.AddRange(found);
             }
         }
 
-        PermissionValues = [.. values.Where(value => value.Length > 0)];
+        PermissionValues = [.. values];
+        TopLevelPermissionValues = [.. topLevel];
+    }
+
+    // The values of the permissions key on the line at index, in its scalar, flow or block form, without empty ones.
+    private static List<string> PermissionValuesAt(List<Line> lines, int index)
+    {
+        string value = TryKey(lines[index])!.Value.Value;
+        IEnumerable<string> values;
+        if (value.Length == 0)
+        {
+            values = Children(lines, index).Select(child => TryKey(child)?.Value).OfType<string>().Select(Unquote);
+        }
+        else if (value.StartsWith('{'))
+        {
+            values = value.Trim('{', '}', ' ').Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(pair => Unquote(pair[(pair.IndexOf(':', StringComparison.Ordinal) + 1)..]));
+        }
+        else
+        {
+            values = [Unquote(value)];
+        }
+
+        return [.. values.Where(item => item.Length > 0)];
+    }
+
+    // The values of a job's own permissions key, which sits at the level of the job's other keys.
+    private static ImmutableArray<string> JobPermissionValues(List<Line> body)
+    {
+        int index = body.FindIndex(line => line.Indent == body[0].Indent && TryKey(line) is ("permissions", _));
+        return index < 0 ? [] : [.. PermissionValuesAt(body, index)];
     }
 
     private void ReadJobs(List<Line> lines)
@@ -275,7 +297,8 @@ public sealed partial class WorkflowFile
             }
 
             List<Line> body = section.GetRange(start + 1, end - start - 1);
-            jobs.Add(new WorkflowJob(jobName, ReadEnvironment(jobName, body), body.Any(line => line.MentionsSecrets)));
+            ImmutableArray<string> permissions = body.Count == 0 ? [] : JobPermissionValues(body);
+            jobs.Add(new WorkflowJob(jobName, ReadEnvironment(jobName, body), body.Any(line => line.MentionsSecrets), permissions));
         }
 
         Jobs = [.. jobs];

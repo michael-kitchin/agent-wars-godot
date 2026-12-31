@@ -1,6 +1,6 @@
 # Release Checklist
 
-These are the steps that only the owner can take: they involve a GitHub setting, an account, a payment or a published file. The code, the checks and the workflow are built, and they stop short of each of these on purpose. Nothing in this repository changes a setting, signs in anywhere or publishes a file.
+These are the steps that only the owner can take: they involve a GitHub setting, an account, a payment, a person's test on a clean machine or the approval to publish. The code, the checks and the workflow are built, and they stop short of each of these on purpose. Nothing in this repository changes a setting or signs in anywhere. The release workflow can create a draft release, which only people with write access see, and a release becomes public only when the owner approves publishing it. [releasing.md](releasing.md) is the procedure that an agent runs, from setting the version to publishing.
 
 The first release is the preview, version `0.1.0-preview.1`, unsigned. The workflow builds the Windows, Linux and macOS downloads. Windows is published first, and Linux and macOS wait for a test on a real machine.
 
@@ -33,17 +33,18 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 
 ## Publishing the Preview
 
+[releasing.md](releasing.md) has the steps: the version, the notes in [release-notes/v0.1.0-preview.1.md](release-notes/v0.1.0-preview.1.md), the pull request, the draft, the smoke test, publishing and the removal of superseded releases. An agent runs them. These parts stay yours:
+
 1. Check the items under Before It Is Published in [The Preview Release](devleopment-plan-godot-v2.md#the-preview-release) of the development plan.
-2. Confirm that `config/version` in `AgentWars.Godot/project.godot` is `0.1.0-preview.1`.
-3. Run `release.yml` only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, about 1.9 GiB together. On December 22, 2026 the Windows zip was 621 MiB, the Linux `.tar.gz` 611 MiB and the macOS zip 678 MiB.
-4. Create and push the tag `v0.1.0-preview.1`. The workflow refuses a tag that is not `v` and the project's version.
-5. Wait for `release.yml`. It keeps three artifacts for 14 days: `AgentWars-windows` (the zip), `AgentWars-linux` (the `.tar.gz`) and `AgentWars-macos` (the zip with the app). Each also holds `SHA256SUMS.txt`, which lists all three downloads. The job `linux-clean-check` then unpacks the Linux download in a clean Ubuntu container and plays a short match, so a red job means that the Linux download does not start.
-   - On the first run, a "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.
-   - A failure of the runtime version check means that the runner's SDK ships another .NET runtime patch than `licenses/` holds. Take the version from the log, copy `THIRD-PARTY-NOTICES.TXT` and `LICENSE.TXT` from the NuGet package `microsoft.netcore.app.runtime.win-x64` of that version into `licenses/dotnet-runtime-<version>`, remove the old folder, update `licenses/README.md`, and run again.
-6. Check the sum: run `Get-FileHash -Algorithm SHA256 <zip>` and compare it with `SHA256SUMS.txt`.
-7. Test on a clean Windows machine, with a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download.
-8. Create a GitHub pre-release from the tag, with the downloads that passed their tests and `SHA256SUMS.txt` attached, and paste the release notes below. Drop the Linux paragraph of the notes when the Linux download is not attached.
-9. Update the README: Play It says that the Windows build "will be" on Releases, and a comment at the top marks the place of the release badge.
+2. Let the release workflow run only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, about 1.9 GiB together. On December 22, 2026 the Windows zip was 621 MiB, the Linux `.tar.gz` 611 MiB and the macOS zip 678 MiB.
+3. Decide which downloads the draft attaches. The README's Play It promises Windows first, and Linux and macOS once each has been tested on a real machine (Linux and macOS, below). The preview's notes describe the Linux download, so either attach it after its test on a desktop or have its row and paragraph dropped from the notes before the draft is built.
+4. Have the draft's Windows download tested on a clean Windows machine, by a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download. Make the checks by hand below on the same download.
+5. Approve publishing the draft, each time, once the tests have passed. Nothing is public before that.
+
+### Fixing a First Run of the Release Workflow
+
+- A "missing export template" error means that Godot looks for its templates somewhere other than `editor_data/export_templates` beside the editor, and `tools/godot_download.py` must change.
+- A failure of the runtime version check means that the runner's SDK ships another .NET runtime patch than `licenses/` holds. Take the version from the log, copy `THIRD-PARTY-NOTICES.TXT` and `LICENSE.TXT` from the NuGet package `microsoft.netcore.app.runtime.win-x64` of that version into `licenses/dotnet-runtime-<version>`, remove the old folder, update `licenses/README.md`, and run again.
 
 ### Checks by Hand Before a Release
 
@@ -57,35 +58,13 @@ Automated tests cannot make these checks, so a person makes them on the exported
 3. **Linux and macOS.** Type a key and start a match. The key popover says "Kept in memory only.", no `commander-key.bin` appears in the program's user folder, and after a restart no key is filled in. The Linux download can be checked on a Linux desktop, and the macOS one waits for a Mac.
 4. **The Linux download on a real desktop.** The clean check in the workflow has no display, so it never draws the map. On a Linux desktop with a Vulkan driver, follow the README's Linux steps, start `./AgentWars.x86_64`, and finish a match. This is the only test that draws the map from the Linux download.
 
-### Release Notes to Paste
-
-> **Agent Wars (Godot port), preview 0.1.0-preview.1**
->
-> This is an early preview of the Godot port of Agent Wars. You can start a match on any of the 24 maps, give every kind of order, watch the AI commanders play and talk, and open recordings of the Electron game.
->
-> **The download is not signed yet.** Windows shows "Unknown publisher", and SmartScreen may say it protected your PC. Choose More info, then Run anyway.
->
-> **Check the download.** In PowerShell, run `Get-FileHash -Algorithm SHA256 <the zip>` and compare the result with `SHA256SUMS.txt`.
->
-> **Linux.** The Linux download needs two libraries and a Vulkan graphics driver, which the README lists. It was started in a clean Ubuntu 24.04 container and has had little testing on a desktop, so please report what you find.
->
-> **Your key.** On Windows, the first AI side's model key is saved encrypted for your Windows account. Keys for other sides, and every key on Linux, last until you close the game.
->
-> **The log** is in Settings, About, Open log folder, or at `%APPDATA%\Godot\app_userdata\Agent Wars\logs`. To report a problem, attach `godot.log` to an issue or an email. It holds no keys, and the game doesn't write messages to it, but a failed model call leaves the provider's error text there, so read it before you share it. It shows your home folder as `~`. The host program's log is the newest `host-*.log` in `%LOCALAPPDATA%\AgentWars\logs`.
->
-> **Saved matches.** The game saves every match. Continue on the title screen and Load game open one again, and the host of a match between computers opens it in a new lobby, where the other players join again.
->
-> **Data.** The terrain is derived from data that allows non-commercial use only. See the README.
->
-> Read the README at the repository's front page for what works, what is coming and the known issues.
-
 ## Updating an Action in the Release Workflow
 
 `release.yml` uses five actions: `actions/checkout`, `actions/setup-dotnet`, `actions/setup-python`, `actions/upload-artifact` and `actions/download-artifact`. Each is pinned to a full commit id, with its major version in a comment after it, because a version tag can be moved to other code and this workflow builds what players download. `checks.yml` builds nothing that ships, so it keeps the version tags. No check compares a pin with its comment, so keep the two in step by hand.
 
 1. Find the commit of the new version, for example `git ls-remote https://github.com/actions/checkout "refs/tags/v8*"`. When a tag has a second line ending in `^{}`, that line's id is the commit. Otherwise the tag's own line is.
 2. Read the action's release notes for that version, and replace the id and the comment in `release.yml` together. `actions/download-artifact` has its own major version, which does not move with `actions/upload-artifact`: take the newest major whose release notes say that it reads what the pinned `upload-artifact` writes. On December 22, 2026 that is `download-artifact` v8 with `upload-artifact` v7.
-3. Run `release.yml` by hand from the Actions tab, and check that it still keeps the download.
+3. Run `release.yml` by hand from the Actions tab with no draft, and check that it still keeps the downloads ([releasing.md](releasing.md), Builds Without a Release).
 
 ## Adding Windows Signing Later
 
@@ -102,7 +81,7 @@ The preview ships unsigned, and the release workflow has no signing step. Add si
 
 ## Linux and macOS
 
-`release.yml` builds both downloads, and neither is published until the owner has tested it on a real machine.
+`release.yml` builds both downloads, and neither is published until the owner has tested it on a real machine. The workflow's `release_platforms` input leaves both out of a draft by default ([releasing.md](releasing.md)).
 
 - **Linux** is a `.tar.gz` whose modes are set by the packaging, so the program and the host start without `chmod`. The `linux-clean-check` job proves that a plain Ubuntu 24.04 container with only the README's packages starts the client headless and plays a two-turn match against the dedicated host. It runs headless, so it does not prove that the client draws: that needs a test on a real Linux desktop with a Vulkan driver. SHA-256 sums go with the download. No system-wide signing exists.
 - **macOS** is a universal app in a zip, with the ad-hoc signature that Godot makes itself. It has been exported and never run, because no Mac was available. It needs a test on a Mac, the Apple Developer Program at $99 a year, a Developer ID certificate and notarization with `rcodesign` before it is published.
