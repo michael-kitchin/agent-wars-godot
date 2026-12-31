@@ -677,7 +677,7 @@ Rest the pointer on a unit's flag to see the bonuses it was born with: its date 
 
 ### Weather
 
-Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's (the **Weather** map mode on the minimap shows them on every hex). The map shows it too: ground under rain darkens and shines, snow settles on flat and gently sloped ground, and heat bleaches it. Clouds hang over rain and snow and thicken as you come closer, and at the closest views rain and snow fall and hot ground shimmers. Each of those moving effects has its own box under MAP EFFECTS on the Settings tab.
+Each hex has a monthly climate of mild, rain, snow, or heat, and the map's weather icons show this month's (the **Weather** map mode on the minimap shows them on every hex). The map shows it too: ground under rain darkens and shines, snow settles on flat and gently sloped ground, and heat bleaches it. Clouds hang over rain and snow and thicken as you come closer, and at the closest views rain and snow fall and hot ground shimmers. A city that has fallen lies in rubble, with glowing cinders on its heaps, and at the closest views smoke rises from it for the rest of the match. Each of those moving effects has its own box under MAP EFFECTS on the Settings tab, and Smoke covers the cinders too.
 
 ![Rain, snow and heat side by side on Western Europe, with clouds over the rain and snow.](media/weather-mixed.png)
 
