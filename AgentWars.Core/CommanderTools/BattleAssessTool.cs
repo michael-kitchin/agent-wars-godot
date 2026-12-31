@@ -107,7 +107,7 @@ public static class BattleAssessTool
             ["error"] = null,
             ["unit"] = Describe(view, self, selfCell, selfBudget, selfRange),
             ["nearbyEnemies"] = new JsonArray([.. enemies.Select(enemy => (JsonNode)enemy.Row)]),
-            ["nearbyFriendlies"] = new JsonArray([.. ordered.Where(near => near.Unit.Owner == self.Owner).Select(near => (JsonNode)Friend(view, near, self))]),
+            ["nearbyFriendlies"] = new JsonArray([.. ordered.Where(near => near.Unit.Owner == self.Owner).Select(near => (JsonNode)UnitBonusFields.AddStrength(Friend(view, near, self), near.Unit.Type, near.Unit.StepsLost, view.Context.State.Settings))]),
             ["threats"] = new JsonArray([.. threats.Select(threat => (JsonNode)threat)]),
             ["canAttackThisBeat"] = new JsonArray([.. enemies.Select(enemy => (JsonNode)enemy.Attack)]),
         };
@@ -241,6 +241,7 @@ public static class BattleAssessTool
             ["attackType"] = inRange ? (self.Type == UnitType.Air ? "air_strike" : "ranged") : "none",
             ["reason"] = inRange ? string.Empty : OutOfReach(view, self, enemy, near.Distance, selfRange),
         };
+        UnitBonusFields.AddStrength(row, enemy.Type, enemy.StepsLost, view.Context.State.Settings);
         return (row, threat, attack);
     }
 
@@ -322,6 +323,7 @@ public static class BattleAssessTool
             ["embarkedOnSubUnitId"] = self.EmbarkedOn?.ToString(),
         };
         BattleBonusFields.Add(unit, view.Context, self, cell);
+        UnitBonusFields.AddStrength(unit, self.Type, self.StepsLost, view.Context.State.Settings);
         if (battle.WeatherLevel == BonusLevel.Off)
         {
             return unit;

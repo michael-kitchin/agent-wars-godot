@@ -38,6 +38,30 @@ public sealed class BattleAssessToolTests
         return (view, infantry, line);
     }
 
+    /// <summary>With step losses every row about a sub-unit gives its hits left and hits, and with them off none does.</summary>
+    /// <param name="stepLosses">Whether step losses are on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RowsGiveTheHitsLeft(bool stepLosses)
+    {
+        BattleWorld world = BattleWorld.Start();
+        world = world with { State = world.State with { Settings = world.State.Settings with { StepLosses = stepLosses } } };
+        ToolLine line = ToolLine.In(world);
+        SubUnit infantry = BattleWorld.Sub(world.Ai, UnitType.Infantry, 1, line.Near) with { StepsLost = 1 };
+        BattleView view = BattleToolFixtures.ViewOf(world, [infantry, BattleWorld.Sub(world.Ai, UnitType.Armor, 1, line.Mid), BattleWorld.Sub(world.Human, UnitType.Armor, 2, line.Far)]);
+
+        JsonObject answer = Assess(view, $"{{\"unitId\":\"{infantry.Id}\"}}");
+
+        JsonNode[] rows = [At(answer, "unit"), At(answer, "nearbyFriendlies", 0), At(answer, "nearbyEnemies", 0)];
+        Assert.All(rows, row => Assert.Equal(stepLosses, row["hitsLeft"] is not null));
+        if (stepLosses)
+        {
+            Assert.Equal((1, 2), (At(answer, "unit", "hitsLeft").GetValue<int>(), At(answer, "unit", "hits").GetValue<int>()));
+            Assert.Equal(3, At(answer, "nearbyEnemies", 0, "hitsLeft").GetValue<int>());
+        }
+    }
+
     /// <summary>Reads a node at a path of keys and indexes.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test read an answer without a null-forgiving operator.</para>

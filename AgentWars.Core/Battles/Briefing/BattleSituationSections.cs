@@ -1,3 +1,4 @@
+using AgentWars.Core.Strength;
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Battles.Tools;
@@ -95,7 +96,11 @@ internal static class BattleSituationSections
     public static string EnemyRoster(BattleView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        string Summary(SubUnit unit) => $"{unit.Id} ({StoredText.Of(unit.Type)}) at {Code(view, unit)}";
+        MatchSettings settings = view.Context.State.Settings;
+        string Strength(SubUnit unit) => settings.StepLosses
+            ? string.Create(CultureInfo.InvariantCulture, $", {UnitStrength.HitsLeft(settings, unit.Type, unit.StepsLost)}/{UnitStrength.MaxHits(settings, unit.Type)}")
+            : string.Empty;
+        string Summary(SubUnit unit) => $"{unit.Id} ({StoredText.Of(unit.Type)}{Strength(unit)}) at {Code(view, unit)}";
         List<(string Name, string Roster)> groups = [];
         foreach (MatchSeat seat in view.Context.State.Seats.Where(seat => seat.Id != view.Seat && seat.IsActive))
         {

@@ -112,31 +112,30 @@ public sealed class BattleEstimateToolTests
         Assert.True(At(result, "defenderSummary", "canReturnFire").GetValue<bool>());
     }
 
-    /// <summary>A battle estimate counts sub-units, so step losses change nothing in it.</summary>
-    /// <remarks>
-    /// <para>Purpose: A sub-unit still falls to one hit.</para>
-    /// <para>When to use: Run by the test runner.</para>
-    /// <para>Expected outcome: The same answer with the option off and on.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>With step losses the odds count the hits a sub-unit has left, and without them the answer is as before.</summary>
     /// <param name="engagement">ranged or melee</param>
     [Theory]
     [InlineData("ranged")]
     [InlineData("melee")]
-    public void StepLossesChangeNoBattleEstimate(string engagement)
+    public void StepLossesCountTheHitsLeftInABattleEstimate(string engagement)
     {
-        string Answer(bool stepLosses)
+        JsonObject Answer(bool stepLosses, int lost)
         {
             BattleWorld world = BattleWorld.Start();
             world = world with { State = world.State with { Settings = world.State.Settings with { StepLosses = stepLosses } } };
-            (BattleView view, SubUnit infantry, ToolLine line) = Duel(world);
-            return Estimate(view, engagement, $"{{\"units\":[\"{infantry.Id}\"]}}", line.Far).ToJsonString();
+            ToolLine line = ToolLine.In(world);
+            SubUnit infantry = BattleWorld.Sub(world.Ai, UnitType.Infantry, 1, line.Near);
+            SubUnit armor = BattleWorld.Sub(world.Human, UnitType.Armor, 2, line.Far) with { StepsLost = lost };
+            return Estimate(BattleToolFixtures.ViewOf(world, [infantry, armor]), engagement, $"{{\"units\":[\"{infantry.Id}\"]}}", line.Far);
         }
 
-        string off = Answer(false);
+        JsonObject off = Answer(false, 0);
+        JsonObject whole = Answer(true, 0);
+        JsonObject worn = Answer(true, 2);
 
-        Assert.Contains("\"ok\"", off, StringComparison.Ordinal);
-        Assert.Equal(off, Answer(true));
+        Assert.True(Number(off, "probabilityDefenderEliminated") > 0);
+        Assert.Equal(0, Number(whole, "probabilityDefenderEliminated"));
+        Assert.Equal(Number(off, "probabilityDefenderEliminated"), Number(worn, "probabilityDefenderEliminated"));
     }
 
     /// <summary>Lowers untagged armor return fire by three in snow.</summary>

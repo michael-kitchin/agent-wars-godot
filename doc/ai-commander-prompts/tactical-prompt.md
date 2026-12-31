@@ -100,6 +100,7 @@ At most five sentences. The first is always the beat number, own sub-unit count,
 
 Same six columns as strategic: `Unit ID`, `Type`, `Hex`, `Nearest enemy + distance`, `Threat severity`, `Action needed`. When an origin bonus flag or the tech bonus is on, a `Bonus` column follows `Hex`. Origin reads `+2 origin`, `+2 terrain`, `+2 origin, terrain`, or the number 4 when the larger applicable level is High. Tech appends `tech +2 attack` at Low, or `tech +2 attack and defense` at High, for an Advanced sub-unit. A row with neither reads `—`.
 
+- **Strength column.** With step losses on, `Strength` follows the weather column with the hits the sub-unit has left out of its hits, such as `2/3`, the nearest enemy is followed by its strength, and the enemy roster reads `<id> (armor, 2/3) at <code>`. A rule of the port.
 - **Weather column.** Follows `Bonus` when the weather bonus is on, including a mild battle. The cell names the battle weather, with birth tags in parentheses.
 - **No standing-order column.** Standing orders do not act in a beat, so a column for them would invite the model to rely on one. The row's current-order value is null by construction even when the parent unit has a standing order at strategic level.
 - **No quiet annotation.** Every sub-unit in the footprint is in the battle; there is no rear area.

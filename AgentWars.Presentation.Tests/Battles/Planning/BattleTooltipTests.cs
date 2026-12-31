@@ -5,6 +5,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles.Planning;
@@ -153,6 +154,29 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.True(far.Transient);
         Assert.StartsWith("Blocked:", TextOf(far.Text), StringComparison.Ordinal);
         Assert.Contains("Range", TextOf(far.Text), StringComparison.Ordinal);
+    }
+
+    /// <summary>With step losses the kill chance of a shot uses the hits the target has left.</summary>
+    [Fact]
+    public void AShotsKillChanceUsesTheTargetsHitsLeft()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        state = state with { Settings = state.Settings with { StepLosses = true } };
+        BattlePlanning opened = PlanningBattles.Rebuild(map, state);
+        SubUnit unit = opened.Own.First(row => row.Type == UnitType.Infantry);
+        HexCell target = opened.Battle.SubUnits.Where(other => other.Owner != opened.Player && other.Type != UnitType.Missile).Select(other => other.Cell).Distinct().OrderBy(cell => HexLines.Distance(unit.Cell, cell) ?? 0).First();
+        SubUnit lone = state.Battle!.SubUnits.First(row => row.Cell == target && row.Owner != opened.Player);
+        state = state with { Battle = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Where(row => row.Cell != target || row.Id == lone.Id)] } };
+        Battle worn = state.Battle! with
+        {
+            SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == lone.Id ? row with { StepsLost = UnitStrength.MaxHits(state.Settings, row.Type) - 1 } : row)],
+        };
+
+        string Tip(MatchState from) => TextOf(BattleOrderTips.Build(PlanningBattles.Rebuild(map, from), BattleDrafts.Empty, new PlanRequest { Selection = Standing(unit), Target = target, Mode = AimMode.Ranged }, _ => "Foe")!.Text);
+
+        Assert.Contains("Kill: 0%", Tip(state), StringComparison.Ordinal);
+        Assert.DoesNotContain("Kill: 0%", Tip(state with { Battle = worn }), StringComparison.Ordinal);
     }
 
     /// <summary>No selection gives no tip, and every refused drop reads "Cannot strike here".</summary>
