@@ -106,7 +106,7 @@ def _summary_rows(report: Report) -> list[list[str]]:
         ["calendar_start_utc", format_utc(report.calendar_start)],
         ["calendar_end_utc", format_utc(report.calendar_end)],
         ["calendar_hours", hours(span)],
-        ["last_pr", str(report.last_pr)],
+        ["last_pr", "" if report.last_pr is None else str(report.last_pr)],
         ["calls", str(total.calls)],
         ["total_tokens", str(total.total)],
         ["input_tokens", str(total.input_tokens)],

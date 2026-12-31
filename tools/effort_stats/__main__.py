@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     except EffortError as error:
         print(f"effort_stats: {error}", file=sys.stderr)
         return 1
-    print(f"{len(report.milestones)} rows, {sum(m.usage.calls for m in report.milestones)} calls, last PR {report.last_pr}")
+    print(f"{len(report.milestones)} rows, {sum(m.usage.calls for m in report.milestones)} calls, last PR {report.last_pr or 'none'}")
     print(f"left out {report.left_out.calls} calls and {report.left_out.total} tokens; {report.after_cutoff.calls} calls came after the last merge")
     return 0
 

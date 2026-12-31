@@ -40,6 +40,16 @@ class ShapingTests(unittest.TestCase):
         by_model = shaping.model_stacks(MILESTONES, models, shaping.STAGE_ORDER)
         self.assertEqual(by_model["Groundwork"], {"m1": 50, "m2": 50})
 
+    def test_the_upgrade_stage_comes_after_the_fixes_and_before_the_unattributed_row(self) -> None:
+        rows = [*MILESTONES,
+                {**MILESTONES[0], "label": "U1", "stage": "Godot 4.8 upgrade"},
+                {**MILESTONES[0], "label": "F1", "stage": "Fixes and cleanup"}]
+        expected = ["Groundwork", "Core port", "Fixes and cleanup", "Godot 4.8 upgrade", "Unattributed"]
+        self.assertEqual([s.name for s in shaping.group_shares(rows, "stage", shaping.STAGE_ORDER)], expected)
+        self.assertEqual(list(shaping.kind_stacks(rows, shaping.STAGE_ORDER)), expected)
+        models = [{"label": row["label"], "model": "m1", "total_tokens": "1"} for row in rows]
+        self.assertEqual(list(shaping.model_stacks(rows, models, shaping.STAGE_ORDER)), expected)
+
     def test_segments_are_in_local_time_seven_hours_behind_utc(self) -> None:
         segments = shaping.timeline_segments([{"label": "A1", "start_utc": "2026-12-12T05:00:00Z", "end_utc": "2026-12-12T06:00:00Z", "kind": "build"}])
         self.assertEqual((segments[0].start.hour, segments[0].start.day, segments[0].end.hour), (22, 11, 23))

@@ -97,6 +97,29 @@ class MilestoneTests(EffortCase):
         self.assertEqual(self.summary()["after_cutoff_calls"], "1")
 
 
+class UnmergedBranchTests(EffortCase):
+    """A branch that is not merged yet, whose entry has a null number."""
+
+    def run_both(self, beta: dict) -> tuple[int, str, str]:
+        self.write_lines(self.port, "a.jsonl", [call(1, ALPHA, "m1", "r1"), call(5, BETA, "m2", "r2"), call(9, BETA, "m3", "r3")])
+        categories = self.categories([(ALPHA, "", "A1", STAGE, DOMAIN), (BETA, "", "B1", STAGE, DOMAIN)])
+        return self.run_tool([pull_request(7, ALPHA, [0], 3), beta], categories)
+
+    def test_its_hours_and_tokens_count_to_its_moment_and_it_has_no_number(self) -> None:
+        code, _, _ = self.run_both(pull_request(None, BETA, [4], 6))
+        self.assertEqual(code, 0)
+        row = next(r for r in self.table("effort-by-milestone.csv") if r["label"] == "B1")
+        self.assertEqual((row["pr"], row["calls"], row["build_hours"]), ("", "1", "2.00"))
+        self.assertEqual((self.summary()["last_pr"], self.summary()["after_cutoff_calls"]), ("7", "1"))
+
+    def test_an_entry_with_no_number_key_is_refused(self) -> None:
+        entry = pull_request(None, BETA, [4], 6)
+        del entry["number"]
+        code, _, err = self.run_both(entry)
+        self.assertEqual(code, 1)
+        self.assertIn("lacks a number", err)
+
+
 class TwoMilestoneTests(EffortCase):
     """Rows next to each other: overlap, unattributed, leave-out and errors."""
 
