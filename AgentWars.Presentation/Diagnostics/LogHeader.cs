@@ -18,7 +18,7 @@ public static class LogHeader
     /// <remarks>
     /// <para>Purpose: Formats the facts with the invariant culture.</para>
     /// <para>When to use: Once at start.</para>
-    /// <para>Expected outcome: For example <c>Agent Wars 0.1.0-preview.1 started 2026-12-16 14:03:07 +01:00 on Windows 10.0.19045, Godot 4.7.2-stable (official), renderer forward_plus (vulkan), GPU Example Card</c>.</para>
+    /// <para>Expected outcome: For example <c>Agent Wars 0.1.0-preview.1 started 2026-12-16 14:03:07 +01:00 on Windows 10.0.19045, Godot 4.8-stable (official), renderer forward_plus (vulkan), GPU Example Card</c>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="facts">What to say.</param>

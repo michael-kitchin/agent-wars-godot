@@ -1,4 +1,4 @@
-"""Download Godot 4.7.2 and its export templates, check both against pinned SHA-512 sums and unpack them.
+"""Download Godot 4.8 and its export templates, check both against pinned SHA-512 sums and unpack them.
 
 Run it as ``python -m tools.godot_download --dest <empty folder outside the repository> [--github-env]``. It is meant for
 the release workflow, because it downloads about 1 GiB. A machine that already has Godot does not need it. It uses only the
@@ -23,15 +23,15 @@ from typing import Final
 from tools.repo_paths import REPOSITORY_ROOT
 
 REPO_ROOT: Final[Path] = REPOSITORY_ROOT
-GODOT_VERSION: Final[str] = "4.7.2-stable"
-TEMPLATE_VERSION: Final[str] = "4.7.2.stable.mono"
+GODOT_VERSION: Final[str] = "4.8-stable"
+TEMPLATE_VERSION: Final[str] = "4.8.stable.mono"
 RELEASE_URL: Final[str] = f"https://github.com/godotengine/godot/releases/download/{GODOT_VERSION}"
 EDITOR_FILE: Final[str] = f"Godot_v{GODOT_VERSION}_mono_win64.zip"
 TEMPLATES_FILE: Final[str] = f"Godot_v{GODOT_VERSION}_mono_export_templates.tpz"
-# Copied by hand from SHA512-SUMS.txt of the 4.7.2-stable release. A sums file that the workflow downloads is never trusted.
+# Copied by hand from SHA512-SUMS.txt of the 4.8-stable release. A sums file that the workflow downloads is never trusted.
 PINNED_SHA512: Final[dict[str, str]] = {
-    EDITOR_FILE: "79229fd112b0c9cbeab82363a4ef7be18ea70f1caf86bf912789335b136fbe7e01db0053a33461438c5da1c680c17bbb10040bd09bedc51221cd4423d0367757",
-    TEMPLATES_FILE: "bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a",
+    EDITOR_FILE: "949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79",
+    TEMPLATES_FILE: "50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c",
 }
 SELF_CONTAINED_MARKER: Final[str] = "_sc_"
 TEMPLATES_ARCHIVE_FOLDER: Final[str] = "templates/"
@@ -149,8 +149,8 @@ def install_templates(templates: Path, godot_dir: Path) -> Path:
         After the editor is unpacked. ``godot_dir`` is the folder that holds the editor programs.
     What to expect:
         An empty ``_sc_`` file beside the programs, the templates under
-        ``editor_data/export_templates/4.7.2.stable.mono`` and that folder returned. ``ValueError`` when its
-        ``version.txt`` does not read ``4.7.2.stable.mono``.
+        ``editor_data/export_templates/4.8.stable.mono`` and that folder returned. ``ValueError`` when its
+        ``version.txt`` does not read ``4.8.stable.mono``.
     """
     target = godot_dir / "editor_data" / "export_templates" / TEMPLATE_VERSION
     safe_extract(templates, target, only_below=TEMPLATES_ARCHIVE_FOLDER)

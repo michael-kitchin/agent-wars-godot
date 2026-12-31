@@ -5,7 +5,7 @@ config_version=5
 config/name="Agent Wars"
 config/version="0.1.0-preview.1"
 run/main_scene="res://Main.tscn"
-config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0.0784314, 0.0784314, 0.109804, 1)
 boot_splash/show_image=false
 config/icon="res://Assets/Icon/icon.png"
@@ -17,6 +17,8 @@ config/windows_native_icon="res://Assets/Icon/icon.ico"
 window/size/window_width_override=1
 window/size/window_height_override=1
 window/size/borderless=true
+; The game has its own window mode setting, and Enter in the chat field sends a message, so Godot's Alt+Enter full screen shortcut is off.
+window/size/enable_toggle_fullscreen_shortcut=false
 
 [dotnet]
 

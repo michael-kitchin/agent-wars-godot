@@ -82,7 +82,7 @@ Any mix of human and AI sides, from two up to the map's maximum (six on the glob
 
 ## How I'm Building It
 
-Godot 4.7 .NET with C# for all production code. The rules engine is a C# library with no Godot dependency, tested headless. H3 through pocketken.H3. SQLite for persistence. OpenRouter for every model call. The generated map, terrain, weather and naming packs, and the Python pipelines that build them, carry over from the Electron build. Architecture: [architecture-v1.md](architecture-v1.md).
+Godot 4.8 .NET with C# for all production code. The rules engine is a C# library with no Godot dependency, tested headless. H3 through pocketken.H3. SQLite for persistence. OpenRouter for every model call. The generated map, terrain, weather and naming packs, and the Python pipelines that build them, carry over from the Electron build. Architecture: [architecture-v1.md](architecture-v1.md).
 
 Development is agentic, as before: Cursor, a four-prompt cycle of plan, audit, implement and audit, and no hand-authored production code. The Electron build is the reference. Its documents are the input, and its recordings check the result.
 

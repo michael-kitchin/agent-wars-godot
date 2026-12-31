@@ -53,7 +53,7 @@ The values come from the match's settings in the latest view, so an observer see
 The last tab holds two groups, ABOUT and MAP DATA, in the style of the groups of the Settings tab, with the values left-aligned in the control column:
 
 - **Version** shows the build's version, such as "0.1.0-preview.1", or "Development build" for a build with none. It is the rule of the title screen's footer.
-- **Godot** shows the engine's version, such as "4.7.2-stable (official)".
+- **Godot** shows the engine's version, such as "4.8-stable (official)".
 - **Map data** lists each dataset behind the shipped map packs, with its credit line from the notices file: GMTED2010, Natural Earth, EarthEnv Consensus Land Cover, EarthEnv Topography, CHELSA, and the country and subdivision flags. A credit wraps at half the width of the longest one, at the owner's request (December 24, 2026), so the tab needs half the width that one-line credits took ([TextLines](../../AgentWars.Presentation/Forms/TextLines.cs)). A guardrail test checks that every dataset section of the notices file has a line.
 - **Log files** has the button "Open log folder", which shows the folder of the engine's log in the system's file manager. The folder is made first if it is missing. When the folder cannot be made or shown, the log holds one line with the error code and nothing else happens.
 - A muted sentence under the rows says what to send: "When you report a problem, attach godot.log from the log folder to an issue or an email. Keys and messages are never written to it."

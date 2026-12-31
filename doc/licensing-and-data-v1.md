@@ -56,7 +56,7 @@ Using another field from a source already in the table adds no new terms. A new 
 
 | Reference dependency | License | Port replacement | Replacement license |
 |---|---|---|---|
-| Electron | MIT (plus Chromium's notices) | Godot 4.7 .NET | MIT, plus the third-party components Godot bundles |
+| Electron | MIT (plus Chromium's notices) | Godot 4.8 .NET | MIT, plus the third-party components Godot bundles |
 | h3-js | Apache-2.0 | pocketken.H3 4.5.x | Apache-2.0 |
 | better-sqlite3 and SQLite | MIT; SQLite public domain | Microsoft.Data.Sqlite 10.0.x with SQLitePCLRaw and SQLite | MIT; SQLitePCLRaw Apache-2.0; SQLite public domain |
 | fflate | MIT | `System.IO.Compression` in .NET | MIT (.NET) |

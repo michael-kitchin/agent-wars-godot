@@ -1,7 +1,7 @@
 """Export the Godot client for Windows, Linux or macOS and prove that the export holds what it should.
 
 Run it as ``python -m tools.export_client``, with ``--platform linux`` or ``--platform macos`` for the others. It needs
-``GODOT_PATH`` and the 4.7.2 mono export templates (see AGENTS.md, Godot Setup). Only the Windows program is started on a
+``GODOT_PATH`` and the 4.8 mono export templates (see AGENTS.md, Godot Setup). Only the Windows program is started on a
 Windows machine: the other two are exported and checked, and the clean-machine tool starts the Linux one.
 """
 

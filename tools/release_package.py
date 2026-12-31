@@ -1,7 +1,7 @@
 """Build the downloads: export the client with every map, check each folder, archive it and sum the archives.
 
 Run it as ``python -m tools.release_package --tag v0.1.0-preview.1`` or ``--untagged <commit sha>``. ``--platform``
-picks ``windows``, ``linux``, ``macos`` or ``all`` (the default). It needs ``GODOT_PATH`` and the 4.7.2 mono export
+picks ``windows``, ``linux``, ``macos`` or ``all`` (the default). It needs ``GODOT_PATH`` and the 4.8 mono export
 templates, like ``tools.export_client``. It uses only the standard library.
 """
 

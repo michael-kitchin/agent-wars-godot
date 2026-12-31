@@ -77,7 +77,7 @@ The preview ships unsigned, and the release workflow has no signing step. Add si
 5. Sign `AgentWars.exe`, `AgentWars.Host.exe` and the `AgentWars.*.dll` files in the data folder, and put a trusted time stamp on every signature.
 6. Expect that SmartScreen can still warn at first, because a new signed file earns trust as people download it. The Microsoft Store is the one route without the warning.
 
-**The icon** comes from `project.godot` (`config/icon` and `config/windows_native_icon`) and from each preset's `application/icon` in `export_presets.cfg`. Godot 4.7.2 edits the Windows program's icon itself, so no `rcedit` step is needed.
+**The icon** comes from `project.godot` (`config/icon` and `config/windows_native_icon`) and from each preset's `application/icon` in `export_presets.cfg`. Godot 4.8 edits the Windows program's icon itself, so no `rcedit` step is needed.
 
 ## Linux and macOS
 

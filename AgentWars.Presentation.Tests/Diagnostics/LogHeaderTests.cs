@@ -15,7 +15,7 @@ public sealed class LogHeaderTests
     private static readonly DateTimeOffset Started = new(2026, 12, 16, 14, 3, 7, TimeSpan.FromHours(1));
 
     /// <summary>Made-up facts for the cases.</summary>
-    private static readonly LogHeaderFacts Full = new("0.1.0-preview.1", "Windows 10.0.19045", "4.7.2-stable (official)", "forward_plus (vulkan)", "Example Card", Started);
+    private static readonly LogHeaderFacts Full = new("0.1.0-preview.1", "Windows 10.0.19045", "4.8-stable (official)", "forward_plus (vulkan)", "Example Card", Started);
 
     /// <summary>The full line has every fact.</summary>
     /// <remarks>
@@ -27,7 +27,7 @@ public sealed class LogHeaderTests
     [Fact]
     public void TheLineHasEveryFact()
     {
-        Assert.Equal("Agent Wars 0.1.0-preview.1 started 2026-12-16 14:03:07 +01:00 on Windows 10.0.19045, Godot 4.7.2-stable (official), renderer forward_plus (vulkan), GPU Example Card", LogHeader.Line(Full));
+        Assert.Equal("Agent Wars 0.1.0-preview.1 started 2026-12-16 14:03:07 +01:00 on Windows 10.0.19045, Godot 4.8-stable (official), renderer forward_plus (vulkan), GPU Example Card", LogHeader.Line(Full));
     }
 
     /// <summary>A build with no version and no adapter says so.</summary>

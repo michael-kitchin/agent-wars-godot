@@ -84,7 +84,7 @@ class PackageProblemTests(unittest.TestCase):
             "README.md",
             "DEDICATED-HOST.md",
             "dedicated-host.json",
-            "licenses/godot-4.7.2/COPYRIGHT.txt",
+            "licenses/godot-4.8.0/COPYRIGHT.txt",
             "licenses/dotnet-runtime-10.0.2/THIRD-PARTY-NOTICES.TXT",
         ):
             self.write(folder, relative, b"x")
@@ -225,7 +225,7 @@ class PlatformPackageTests(unittest.TestCase):
 
     COMMON = (
         "LICENSE", "THIRD-PARTY-NOTICES.md", "OFL.txt", "README.md", "DEDICATED-HOST.md", "dedicated-host.json",
-        "licenses/godot-4.7.2/COPYRIGHT.txt", "licenses/dotnet-runtime-10.0.2/THIRD-PARTY-NOTICES.TXT",
+        "licenses/godot-4.8.0/COPYRIGHT.txt", "licenses/dotnet-runtime-10.0.2/THIRD-PARTY-NOTICES.TXT",
     )
     LINUX_FILES = (
         "AgentWars.x86_64", "AgentWars.pck", "data_AgentWars.Godot_linuxbsd_x86_64/AgentWars.Godot.dll",
