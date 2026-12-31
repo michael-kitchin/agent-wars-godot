@@ -1361,3 +1361,19 @@ Counts by level, added heights in the low band, heaps match blocks, lights never
 `doc/ux/map-surface.md`, Names and Known Deviations.
 
 **Commit the phase.**
+
+## Phase 29: Lower Tall And Medium Blocks
+
+### Phase 29 Steps
+
+1. `UrbanHeights`: the world top goes from 1.20 to 0.96, the medium band to 0.36 to 0.63 and the high band to 0.64 to 0.96. The low band stays, so the three bands never overlap. The battle top scales by the same 0.8.
+
+### Phase 29 Tests
+
+`UrbanHeightsTests`, the block placement, battle cluster and clearance light tests, and pictures.
+
+### Phase 29 Documents
+
+`doc/ux/map-surface.md`, block heights.
+
+**Commit the phase.**
