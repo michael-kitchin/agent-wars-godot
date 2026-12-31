@@ -8,16 +8,13 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>The places where urban blocks stand in each hex of a match map, each the middle of a square of the hex's street grid (<see cref="StreetLattice"/>).</summary>
 /// <remarks>
-/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. Blocks stand on every standing urban cell of an explored hex, in about nine in ten of the cell's clear squares (<see cref="StreetLattice.SquaresIn"/>, <see cref="UrbanDensity"/>), never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle, and no more than 24 cells of a hex show blocks. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
+/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. Blocks stand on every standing urban cell of an explored hex, in about nine in ten of the cell's clear squares (<see cref="StreetLattice.SquaresIn"/>, <see cref="UrbanDensity"/>), never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle. A hex has no cap on the cells that show blocks, so that a large city fills as much as a small one. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
 /// <para>When to use: Prepare it once on the loading worker, and ask <see cref="Standing"/> for each explored hex of each view.</para>
 /// <para>Expected outcome: Equal results when prepared twice.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public sealed class UrbanSpots
 {
-    /// <summary>The most cells of one hex that show blocks, or heaps, each with as many blocks as its clear squares allow.</summary>
-    public const int MostPerHex = 24;
-
     /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its blocks' spots, none for a cell that takes none.</summary>
     private readonly Dictionary<HexCell, ImmutableArray<UrbanCell>> _cells;
 
@@ -214,16 +211,16 @@ public sealed class UrbanSpots
 
     /// <summary>Gives the blocks that stand in a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the first 24 cells that have any.</para>
+    /// <para>Purpose: Skips the first <paramref name="lost"/> urban cells, which lie in rubble, and takes the blocks of the rest.</para>
     /// <para>When to use: For each explored hex of each view.</para>
-    /// <para>Expected outcome: The blocks of at most <see cref="MostPerHex"/> cells, empty for a hex that is not in the list.</para>
+    /// <para>Expected outcome: The blocks, empty for a hex that is not in the list.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Standing(HexCell hex, int lost) =>
         _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
-            ? [.. Shown(list.Skip(Math.Max(0, lost))).SelectMany(entry => entry.Spots)]
+            ? [.. list.Skip(Math.Max(0, lost)).SelectMany(entry => entry.Spots)]
             : [];
 
     /// <summary>Gives the clearance lights of a hex.</summary>
@@ -239,7 +236,7 @@ public sealed class UrbanSpots
         _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
             ?
             [
-                .. Shown(list.Skip(Math.Max(0, lost)))
+                .. list.Skip(Math.Max(0, lost))
                     .Where(entry => entry.Spots.Any(IsTall))
                     .Select(entry => (entry.Cell, Spot: entry.Spots.Where(IsTall).OrderByDescending(spot => spot.Scale * spot.Height).First()))
                     .OrderByDescending(pick => pick.Spot.Scale * pick.Spot.Height)
@@ -253,13 +250,13 @@ public sealed class UrbanSpots
     /// <remarks>
     /// <para>Purpose: Takes exactly the first <paramref name="lost"/> entries of the hex's list, cells without blocks included, so it and <see cref="Standing"/> split the one list at the same place.</para>
     /// <para>When to use: For each explored hex of each view, beside <see cref="Standing"/>.</para>
-    /// <para>Expected outcome: The heaps of at most <see cref="MostPerHex"/> cells, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies where one of its cell's blocks stood, as wide as it, with a heap's own height and the step of the cell's level.</para>
+    /// <para>Expected outcome: The heaps of the lost cells, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies where one of its cell's blocks stood, as wide as it, with a heap's own height and the step of the cell's level.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Fallen(HexCell hex, int lost) =>
-        [.. Shown(LostEntries(hex, lost)).SelectMany(entry => entry.Spots.Select((spot, index) => Heap(spot, entry, index)))];
+        [.. LostEntries(hex, lost).SelectMany(entry => entry.Spots.Select((spot, index) => Heap(spot, entry, index)))];
 
     /// <summary>Gives the cells that carry a piece of rubble in a hex.</summary>
     /// <remarks>
@@ -270,15 +267,11 @@ public sealed class UrbanSpots
     /// </remarks>
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
-    public ImmutableArray<HexCell> FallenCells(HexCell hex, int lost) => [.. Shown(LostEntries(hex, lost)).SelectMany(entry => entry.Spots.Select(_ => entry.Cell))];
+    public ImmutableArray<HexCell> FallenCells(HexCell hex, int lost) => [.. LostEntries(hex, lost).SelectMany(entry => entry.Spots.Select(_ => entry.Cell))];
 
     /// <summary>Says whether a block takes a high cell's heights, which give it a stepped top.</summary>
     /// <param name="spot">The block.</param>
     private static bool IsTall(HintSpot spot) => spot.Variant == HintMeshData.SteppedVariant;
-
-    /// <summary>Gives the cells that show blocks or heaps, at most <see cref="MostPerHex"/> of them.</summary>
-    /// <param name="entries">The cells to look at, in order.</param>
-    private static IEnumerable<UrbanCell> Shown(IEnumerable<UrbanCell> entries) => entries.Where(entry => !entry.Spots.IsEmpty).Take(MostPerHex);
 
     /// <summary>Gives the first entries of a hex's list, the cells that lost their city.</summary>
     /// <param name="hex">The strategic hex.</param>

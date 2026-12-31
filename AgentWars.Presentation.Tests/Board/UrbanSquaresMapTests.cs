@@ -34,7 +34,7 @@ public sealed class UrbanSquaresMapTests
         public double Side => HintKinds.BlockWidth * Spot.Width;
     }
 
-    /// <summary>Lists every block that any number of losses can leave standing.</summary>
+    /// <summary>Lists every block of a map with no city lost.</summary>
     /// <param name="map">The map.</param>
     /// <param name="surface">The surface.</param>
     /// <param name="spots">The prepared spots.</param>
@@ -43,13 +43,8 @@ public sealed class UrbanSquaresMapTests
         List<Placed> placed = [];
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
-            HashSet<HintSpot> all = [];
-            for (int lost = 0; lost <= map.Hexes[hex.Cell].Infrastructure.UrbanCells; lost += UrbanSpots.MostPerHex)
-            {
-                all.UnionWith(spots.Standing(hex.Cell, lost));
-            }
-
-            if (all.Count > 0)
+            ImmutableArray<HintSpot> all = spots.Standing(hex.Cell, 0);
+            if (!all.IsEmpty)
             {
                 StreetLattice grid = StreetLattice.For(map, surface.Frame, hex.Cell, map.Profile.Resolutions.TacticalChildrenOf(hex.Cell), StreetSizes.WorldSpacingShare)!;
                 placed.AddRange(all.Select(spot => new Placed(spot, hex.Cell, grid)));

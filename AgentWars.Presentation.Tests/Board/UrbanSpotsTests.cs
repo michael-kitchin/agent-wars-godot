@@ -117,30 +117,29 @@ public sealed class UrbanSpotsTests
         }
     }
 
-    /// <summary>No block stands on a named, airport or seaport cell, and a hex shows the blocks of at most 24 cells.</summary>
+    /// <summary>No block stands on a named, airport or seaport cell, and a large city shows blocks on more than 24 of its cells.</summary>
     /// <remarks>
-    /// <para>Purpose: The disks and marks of the close view stay readable.</para>
+    /// <para>Purpose: The disks and marks of the close view stay readable, and a large city is as full as a small one.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Every spot of every hex is on an unnamed urban cell that is no airport or seaport.</para>
+    /// <para>Expected outcome: Every spot of every hex is on an unnamed urban cell that is no airport or seaport, and some hex shows blocks on more than 24 cells.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public void BlocksAvoidNamedAndPortCellsAndStayWithinTheCap()
+    public void BlocksAvoidNamedAndPortCellsAndFillLargeCities()
     {
         GameMap map = _maps.Map("western_europe");
         MapSurface surface = _maps.MillerSurface("western_europe");
         UrbanSpots spots = UrbanSpots.Prepare(map, surface);
-        int total = 0;
+        int most = 0;
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             ImmutableArray<HintSpot> standing = spots.Standing(hex.Cell, 0);
-            Assert.True(spots.FallenCells(hex.Cell, int.MaxValue).Distinct().Count() <= UrbanSpots.MostPerHex);
-            total += standing.Length;
+            most = Math.Max(most, spots.FallenCells(hex.Cell, int.MaxValue).Distinct().Count());
             HexCell[] blocked = [.. map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Where(cell => map.CityNames.ContainsKey(cell) || (map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && (tactical.IsAirport || tactical.IsSeaport || !tactical.IsUrban)))];
             Assert.All(standing, spot => Assert.DoesNotContain(blocked, cell => IsOn(surface, spot, cell)));
         }
 
-        Assert.True(total > 0);
+        Assert.True(most > 24);
     }
 
     /// <summary>No block and no heap has a corner on water, lakes included.</summary>
@@ -291,7 +290,6 @@ public sealed class UrbanSpotsTests
             ImmutableArray<HexCell> cells = spots.FallenCells(hex.Cell, lost);
 
             Assert.Equal(fallen.Length, cells.Length);
-            Assert.True(cells.Distinct().Count() <= UrbanSpots.MostPerHex);
             Assert.All(spots.Standing(hex.Cell, lost), block => Assert.DoesNotContain(cells, cell => IsOn(surface, block, cell)));
             for (int index = 0; index < fallen.Length; index++)
             {
