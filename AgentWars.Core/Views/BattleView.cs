@@ -56,6 +56,9 @@ public sealed record BattleUnitView(string Id, Owner Owner, UnitType Type, HexCe
 
     /// <summary>Tells whether it is a mercenary.</summary>
     public bool IsMercenary { get; init; }
+
+    /// <summary>The steps that it has lost to hits, which every viewer of the sub-unit sees.</summary>
+    public int StepsLost { get; init; }
 }
 
 /// <summary>A battle as a party, or a watcher who sees its hex, sees it.</summary>

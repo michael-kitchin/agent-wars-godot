@@ -247,7 +247,17 @@ internal sealed record StoredBeatActivity(int BeatNumber, int LeadShots, int Opp
 /// <param name="EmbarkedOnSubUnitId">The carrier's sub-unit id, or null.</param>
 /// <param name="IsMercenary">Whether the parent is hired.</param>
 /// <param name="Origin">The origin the sub-unit took from its parent, or null in a file that holds none.</param>
-internal sealed record StoredSubUnit(string Id, string ParentUnitId, string Player, string UnitType, string H3Index, string? EmbarkedOnSubUnitId, bool IsMercenary, StoredOrigin? Origin = null);
+internal sealed record StoredSubUnit(string Id, string ParentUnitId, string Player, string UnitType, string H3Index, string? EmbarkedOnSubUnitId, bool IsMercenary, StoredOrigin? Origin = null)
+{
+    /// <summary>The steps that the sub-unit has lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps a sub-unit's damage through a save.</para>
+    /// <para>When to use: When a battle is written and read.</para>
+    /// <para>Expected outcome: 0 in a file that holds no value.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
+}
 
 /// <summary>A sub-unit's stored origin.</summary>
 /// <remarks>

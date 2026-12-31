@@ -45,7 +45,7 @@ public sealed class FormatEightPlanKeysTests : IDisposable
         (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
         await database.DisposeAsync();
 
-        Assert.Equal(11L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(12L, Scalar(path, "PRAGMA user_version"));
         Assert.Equal((before[0], before[1]), (ConfigValue(path, "turn_plans"), ConfigValue(path, "consult_basis")));
         Assert.All(before, Assert.NotNull);
         Assert.NotNull(state.Battle);

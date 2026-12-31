@@ -97,6 +97,6 @@ public static class BeatReport
         [.. view.Units.Select(row =>
         {
             SubUnitId id = SubUnitId.TryParse(row.Id) ?? throw new FormatException("A sub-unit's ID cannot be read.");
-            return new SubUnit(id, row.Owner, row.Type, row.Cell) { EmbarkedOn = SubUnitId.TryParse(row.EmbarkedOn), IsMercenary = row.IsMercenary };
+            return new SubUnit(id, row.Owner, row.Type, row.Cell) { EmbarkedOn = SubUnitId.TryParse(row.EmbarkedOn), IsMercenary = row.IsMercenary, StepsLost = row.StepsLost };
         })];
 }

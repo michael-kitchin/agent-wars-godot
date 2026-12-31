@@ -5,6 +5,7 @@ using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 
@@ -58,7 +59,7 @@ internal static class BattleJson
             SubUnits =
             [
                 .. battle.SubUnits.Select(unit => new StoredSubUnit(
-                    unit.Id.ToString(), unit.Parent.ToString(), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.Cell.ToString(), unit.EmbarkedOn?.ToString(), unit.IsMercenary, unit.Origin is { } origin ? WriteOrigin(origin) : null)),
+                    unit.Id.ToString(), unit.Parent.ToString(), StoredText.Of(unit.Owner), StoredText.Of(unit.Type), unit.Cell.ToString(), unit.EmbarkedOn?.ToString(), unit.IsMercenary, unit.Origin is { } origin ? WriteOrigin(origin) : null) { StepsLost = unit.StepsLost }),
             ],
             DestroyedParents =
             [
@@ -199,12 +200,17 @@ internal static class BattleJson
     /// <para>Purpose: The inverse of the sub-unit part of <see cref="Write"/>.</para>
     /// <para>When to use: When a battle is read.</para>
     /// <para>Expected outcome: The sub-unit.</para>
-    /// <para>Exceptions: <see cref="MatchStorageException"/> for an id or a cell that is not one, or a parent that is not the id's own.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for an id or a cell that is not one, a parent that is not the id's own, or lost steps that its type cannot hold.</para>
     /// </remarks>
     /// <param name="stored">The stored sub-unit.</param>
     private static SubUnit ReadSubUnit(StoredSubUnit stored)
     {
         SubUnit unit = ReadSubUnitRow(stored);
+        if (unit.StepsLost < 0 || unit.StepsLost >= UnitStrength.MaxHitsWithStepLosses(unit.Type))
+        {
+            throw new MatchStorageException(string.Create(CultureInfo.InvariantCulture, $"The match file says that the sub-unit '{stored.Id}' has lost {unit.StepsLost} steps."));
+        }
+
         return string.Equals(unit.Parent.ToString(), stored.ParentUnitId, StringComparison.Ordinal)
             ? unit
             : throw new MatchStorageException(string.Create(CultureInfo.InvariantCulture, $"The match file gives the sub-unit '{stored.Id}' the parent '{stored.ParentUnitId}'."));
@@ -223,6 +229,7 @@ internal static class BattleJson
         {
             EmbarkedOn = stored.EmbarkedOnSubUnitId is { } carrier ? ParseSubUnit(carrier) : null,
             IsMercenary = stored.IsMercenary,
+            StepsLost = stored.StepsLost,
             Origin = stored.Origin is { } origin ? ReadOrigin(origin) : null,
         };
 

@@ -174,6 +174,7 @@ public static class BattleViews
             {
                 EmbarkedOn = unit.EmbarkedOn?.ToString(),
                 IsMercenary = unit.IsMercenary,
+                StepsLost = unit.StepsLost,
             }),
         ];
         return new BattleView(battle.Id.ToString(), battle.Hex, battle.StrategicTurn, battle.Beat, battle.Parties.Lead, battle.Parties.Opposing, battle.Parties.Shape, cells, units)

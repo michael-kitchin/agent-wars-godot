@@ -26,18 +26,23 @@ public static class UnitStrength
     public static int MaxHits(MatchSettings settings, UnitType type)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (!settings.StepLosses)
-        {
-            return 1;
-        }
+        return settings.StepLosses ? MaxHitsWithStepLosses(type) : 1;
+    }
 
-        return type switch
+    /// <summary>The hits that destroy a whole unit of a type when step losses are on.</summary>
+    /// <remarks>
+    /// <para>Purpose: One table of the strengths, for a caller that has no match, such as a reader that checks stored values.</para>
+    /// <para>When to use: Through <see cref="MaxHits"/> wherever the match's options are known.</para>
+    /// <para>Expected outcome: 3 for armor and naval, 2 for infantry and air, 1 for a missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="type">The unit type.</param>
+    public static int MaxHitsWithStepLosses(UnitType type) => type switch
         {
             UnitType.Armor or UnitType.Naval => 3,
             UnitType.Infantry or UnitType.Air => 2,
             _ => 1,
         };
-    }
 
     /// <summary>The hits that a unit can still take, the last of which destroys it.</summary>
     /// <remarks>

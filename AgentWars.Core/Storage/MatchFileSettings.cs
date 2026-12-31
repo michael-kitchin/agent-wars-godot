@@ -33,10 +33,10 @@ internal static class MatchFileSettings
     /// <remarks>
     /// <para>Purpose: A program refuses a file that it would misread.</para>
     /// <para>When to use: When a file is created and when it is read.</para>
-    /// <para>Expected outcome: 11, where 6 adds the statistics table, 7 the stored tactical battle, 8 what a load needs (the side codes, the commanders and their tallies, the battle notes, the chosen battles and the sight cue facts) 9 the options of several humans and the marks of the stand-in, 10 the steps that each unit has lost, and 11 each unit's service record. A file of version 8, 9 or 10 is upgraded once, when it is opened for writing, and older files are refused.</para>
+    /// <para>Expected outcome: 12, where 6 adds the statistics table, 7 the stored tactical battle, 8 what a load needs (the side codes, the commanders and their tallies, the battle notes, the chosen battles and the sight cue facts) 9 the options of several humans and the marks of the stand-in, 10 the steps that each unit has lost, 11 each unit's service record, and 12 the steps that each battle sub-unit has lost. A file of version 8, 9, 10 or 11 is upgraded once, when it is opened for writing, and older files are refused.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int FormatVersion = 11;
+    public const int FormatVersion = 12;
 
     /// <summary>The oldest format version that <see cref="MatchFileUpgrade"/> turns into the current one.</summary>
     /// <remarks>

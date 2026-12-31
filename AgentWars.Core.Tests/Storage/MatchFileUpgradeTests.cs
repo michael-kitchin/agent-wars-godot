@@ -89,15 +89,15 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal((8L, 0L), ((long)Scalar(path, "PRAGMA user_version")!, (long)Scalar(path, "SELECT COUNT(*) FROM pragma_table_info('seats') WHERE name = 'stand_in'")!));
     }
 
-    /// <summary>Opening a version 8 file for writing makes it version 10.</summary>
+    /// <summary>Opening a version 8 file for writing makes it the current version.</summary>
     [Fact]
-    public void OpeningForWritingMakesTheFileVersionTen()
+    public void OpeningForWritingMakesTheFileTheCurrentVersion()
     {
         string path = FormatEightSample.Create(_folder.Path);
 
         MatchFile.OpenWrite(path).Dispose();
 
-        Assert.Equal(11L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(12L, Scalar(path, "PRAGMA user_version"));
     }
 
     /// <summary>An upgraded file has the columns of a new file, in the same order.</summary>
@@ -246,7 +246,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         string prepared = await MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken);
         MatchFile.OpenWrite(prepared).Dispose();
 
-        Assert.Equal((original, 1, 11L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
+        Assert.Equal((original, 1, 12L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
     }
 
     /// <summary>A version 7 file from outside is refused by the copy, which leaves nothing in the matches folder and the original as it was.</summary>
@@ -279,7 +279,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(before, HashOf(original));
     }
 
-    /// <summary>The copy that a load made of a sample from outside is version 10.</summary>
+    /// <summary>The copy that a load made of a sample from outside is the current version.</summary>
     [Fact]
     public async Task TheCopyOfASampleFromOutsideIsUpgraded()
     {
@@ -287,7 +287,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
         string prepared = await MatchFileCopy.PrepareAsync(original, Path.Combine(_folder.Path, "matches"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(11L, Scalar(prepared, "PRAGMA user_version"));
+        Assert.Equal(12L, Scalar(prepared, "PRAGMA user_version"));
     }
 
     /// <summary>Inspecting a version 8 file changes no byte of it.</summary>
@@ -333,7 +333,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
         await database.DisposeAsync();
 
-        Assert.Equal((11L, false), ((long)Scalar(path, "PRAGMA user_version")!, state.Settings.StepLosses));
+        Assert.Equal((12L, false), ((long)Scalar(path, "PRAGMA user_version")!, state.Settings.StepLosses));
         Assert.All(state.Units, unit => Assert.Equal(0, unit.StepsLost));
     }
 
@@ -346,8 +346,30 @@ public sealed class MatchFileUpgradeTests : IDisposable
         (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
         await database.DisposeAsync();
 
-        Assert.Equal(11L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(12L, Scalar(path, "PRAGMA user_version"));
         Assert.Empty(state.ServiceRecords);
+    }
+
+    /// <summary>A version 11 file with a battle upgrades to the current version, and its sub-units load undamaged.</summary>
+    [Fact]
+    public async Task AVersionElevenFileWithABattleUpgrades()
+    {
+        string path;
+        GameMap map = StoredStates.Map("global");
+        using (MatchFile file = MatchFile.Create(_folder.Path, TimeProvider.System))
+        {
+            path = file.FilePath;
+            MatchTables.Initialize(file, map);
+            MatchTables.Replace(file, map, StoredBattleStates.HumanBattle());
+        }
+
+        Run(path, "UPDATE game_config SET value = replace(value, ',\"stepsLost\":1', '') WHERE value LIKE '%stepsLost%'");
+        Run(path, "PRAGMA user_version=11");
+
+        (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, map, TestContext.Current.CancellationToken);
+        await database.DisposeAsync();
+
+        Assert.Equal((12L, 0), ((long)Scalar(path, "PRAGMA user_version")!, state.Battle!.SubUnits.Sum(unit => unit.StepsLost)));
     }
 
     /// <summary>A step losses key that is neither 1 nor 0 refuses the file, as every other flag does.</summary>
@@ -425,24 +447,24 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(MatchFileProblem.OtherVersion, refused.Problem);
     }
 
-    /// <summary>A file of version 11 is refused for writing.</summary>
+    /// <summary>A file of version 13 is refused for writing.</summary>
     [Fact]
-    public void VersionTwelveIsRefusedForWriting()
+    public void VersionThirteenIsRefusedForWriting()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=12");
+        Run(path, "PRAGMA user_version=13");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
 
         Assert.Equal(MatchFileProblem.OtherVersion, refused.Problem);
     }
 
-    /// <summary>A file of version 11 is refused by the inspector.</summary>
+    /// <summary>A file of version 13 is refused by the inspector.</summary>
     [Fact]
-    public void VersionTwelveIsRefusedByTheInspector()
+    public void VersionThirteenIsRefusedByTheInspector()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=12");
+        Run(path, "PRAGMA user_version=13");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFileInspector.Inspect(path));
 
