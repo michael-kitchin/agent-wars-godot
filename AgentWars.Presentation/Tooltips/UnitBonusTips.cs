@@ -1,10 +1,13 @@
 using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Globalization;
-using AgentWars.Core.Strength;
 using AgentWars.Core.Bonuses;
+using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Mercenaries;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -93,7 +96,11 @@ public sealed class UnitBonusTips
             ? string.Create(CultureInfo.InvariantCulture, $"¤{MercenaryPrices.Upkeep(_view.Settings, unit.Type, bonuses.Tech != BonusLevel.Off && advanced)}/turn")
             : null;
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, own.FormedTurn, bonuses.StartMonth);
-        return (new UnitIdentity(UnitLabels.Of(unit), formed, mercenary), birth);
+        var identity = new UnitIdentity(UnitLabels.Of(unit), formed, mercenary)
+        {
+            Service = ServiceOf(unit, own.Service, own.FormedTurn, own.BirthCell.Value, own.IsMercenary),
+        };
+        return (identity, birth);
     }
 
     /// <summary>The strength line of a unit.</summary>
@@ -104,18 +111,29 @@ public sealed class UnitBonusTips
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="unit">The unit.</param>
-    private string? StrengthOf(UnitId unit)
+    private StrengthLine? StrengthOf(UnitId unit)
     {
         if (_own.TryGetValue(unit, out OwnUnit? own))
         {
-            string? strength = StrengthText.Of(_view.Settings, unit.Type, own.StepsLost);
-            return strength is null || own.StepsLost == 0
-                ? strength
-                : string.Create(CultureInfo.InvariantCulture, $"{strength} (repair {StrengthPrices.RepairPrice(_map.Profile.Rules, _view.Settings, unit.Type)} points)");
+            int? price = own.StepsLost == 0 ? null : RankBenefits.RepairPrice(_map.Profile.Rules, _view.Settings, unit.Type, own.Service ?? ServiceRecord.Empty);
+            return LineOf(unit, own.StepsLost, price);
         }
 
-        return _view.OtherUnits.FirstOrDefault(other => other.Id == unit) is { } seen ? StrengthText.Of(_view.Settings, unit.Type, seen.StepsLost) : null;
+        return _view.OtherUnits.FirstOrDefault(other => other.Id == unit) is { } seen ? LineOf(unit, seen.StepsLost, null) : null;
     }
+
+    /// <summary>Makes a strength line from a unit's steps lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: The viewer's units and others' read the same numbers and mark.</para>
+    /// <para>When to use: By <see cref="StrengthOf"/>.</para>
+    /// <para>Expected outcome: Null with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="stepsLost">The steps lost.</param>
+    /// <param name="price">The repair price, or null.</param>
+    private StrengthLine? LineOf(UnitId unit, int stepsLost, int? price) =>
+        StrengthText.Of(_view.Settings, unit.Type, stepsLost) is { } numbers ? new StrengthLine(numbers, DamageMarks.Of(_view.Settings, unit.Type, stepsLost), price) : null;
 
     /// <summary>Describes a unit from the host's birth record.</summary>
     /// <remarks>
@@ -132,7 +150,44 @@ public sealed class UnitBonusTips
         var birth = new BirthFacts(record.Place, record.OriginCode, record.Terrain, WeatherRules.TagsFor(_map, record.Cell), tech ? record.Advanced : null);
         string? mercenary = MercenaryText(record, tech);
         string formed = GameDateLabel.ForTurn(_map.Profile.Id, record.FormedTurn, bonuses.StartMonth);
-        return (new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary), birth);
+        var identity = new UnitIdentity(UnitLabels.Of(record.Unit), formed, mercenary)
+        {
+            Service = ServiceOf(record.Unit, record.Service, record.FormedTurn, record.Cell, record.IsMercenary),
+        };
+        return (identity, birth);
+    }
+
+    /// <summary>Writes a unit's Service section.</summary>
+    /// <remarks>
+    /// <para>Purpose: A record is absent for a unit whose service the viewer may not read.</para>
+    /// <para>When to use: While the unit's identity is made.</para>
+    /// <para>Expected outcome: The lines, or empty with no record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="record">The unit's record, or null when the viewer may not read it.</param>
+    /// <param name="formedTurn">The turn the unit was formed.</param>
+    /// <param name="birthCell">The cell the unit was formed or hired in.</param>
+    /// <param name="mercenary">Whether the unit was hired as a mercenary.</param>
+    private ImmutableArray<ImmutableArray<TipRun>> ServiceOf(UnitId unit, ServiceRecord? record, int formedTurn, HexCell birthCell, bool mercenary)
+    {
+        if (record is null)
+        {
+            return [];
+        }
+
+        Owner owner = _own.ContainsKey(unit) ? Owner.Of(_view.Seat) : _view.OtherUnits.FirstOrDefault(other => other.Id == unit)?.Owner ?? Owner.Neutral;
+        return ServiceSection.Lines(new ServiceFacts
+        {
+            Map = _map,
+            Settings = _view.Settings,
+            Type = unit.Type,
+            Record = record,
+            Owner = owner,
+            TurnsServed = Math.Max(0, _view.TurnNumber - formedTurn),
+            BirthCell = birthCell,
+            IsMercenary = mercenary && MercenaryPrices.IsHireable(unit.Type),
+        });
     }
 
     /// <summary>Writes the mercenary line of a unit's tip.</summary>

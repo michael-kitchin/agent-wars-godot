@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
@@ -51,7 +52,7 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
             }
         }
 
-        MatchState restored = RestoreCallbacks(current);
+        MatchState restored = ServiceBattleCredit.Apply(state, RestoreCallbacks(current), battle);
         return new BattleEnd(Cleared(restored), battle.DestroyedParents);
     }
 

@@ -471,7 +471,7 @@ internal sealed partial class MapInput : Node
         }
 
         int selectable = pile?.Units.Count(IsSelectable) ?? 0;
-        ClickAction action = MapGesture.Click(new ClickInput(Enabled, Aim != AimMode.None, pile is not null, press.Shift, selectable));
+        ClickAction action = MapGesture.Click(new ClickInput(Enabled, Aim != AimMode.None, pile is not null, press.Shift, selectable, pile?.Units.Length ?? 0));
         if (action == ClickAction.Nothing)
         {
             return;

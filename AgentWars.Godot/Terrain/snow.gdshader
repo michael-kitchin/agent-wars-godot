@@ -24,7 +24,7 @@ void vertex() {
 	float seed = INSTANCE_CUSTOM.x;
 	float phase = fract(seed * 5.31 - weather_clock * fall_speed / column_height);
 	float holds = weather_wraps || (abs(uv.x - 0.5) <= 0.5 && abs(uv.y - 0.5) <= 0.5) ? 1.0 : 0.0;
-	opacity = weather_at(base).g * holds * weather_motion * smoothstep(0.0, 0.06, phase) * smoothstep(0.0, 0.06, 1.0 - phase) * flake_opacity;
+	opacity = weather_at(base).g * holds * weather_fall * smoothstep(0.0, 0.06, phase) * smoothstep(0.0, 0.06, 1.0 - phase) * flake_opacity;
 	float height_above = phase * column_height;
 	float ground = meters(textureLod(heights, on_map(uv), 0.0).r) * height_scale;
 	vec3 middle = vec3(sin(weather_clock * 0.9 + seed * 40.0) * sway + height_above * 0.05, ground + height_above, cos(weather_clock * 0.7 + seed * 23.0) * sway * 0.75);

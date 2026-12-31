@@ -3,10 +3,11 @@
 // What to expect: the strengths are 0 and the textures black until a material is registered with WeatherUniforms,
 // so a material that nobody registers draws no weather. The numbers come from WeatherLook.
 
-// How strongly the ground treatment, the cloud and the moving effects show, from the camera's distance.
+// How strongly the ground treatment, the cloud, the moving effects and the falling rain and snow show, from the camera's distance.
 uniform float weather_ground = 0.0;
 uniform float weather_cloud = 0.0;
 uniform float weather_motion = 0.0;
+uniform float weather_fall = 0.0;
 // Seconds of the weather's clock and how far the clouds have drifted. Both hold still under Reduce motion.
 uniform float weather_clock = 0.0;
 uniform vec2 cloud_drift = vec2(0.0);

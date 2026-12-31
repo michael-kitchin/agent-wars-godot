@@ -52,6 +52,8 @@ public sealed class CityNamePlacementTests
         Assert.Equal(400 - (((100 * 0.155) + (18 * 1.22)) * 0.5), name.Y, 6);
         Assert.Null(name.Kind);
         Assert.Equal(600, name.Style.Weight);
+        Assert.True(name.Style.Heavy);
+        Assert.Equal(2, name.Style.HaloWidthPx);
     }
 
     /// <summary>Names that meet step down by 17 pixels, at most eight times</summary>

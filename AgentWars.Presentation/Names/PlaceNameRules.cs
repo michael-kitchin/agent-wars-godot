@@ -150,7 +150,7 @@ public static class PlaceNameRules
     {
         [PlaceNameKind.Continent] = new(18, 600, false, 0.35, 1.5, true),
         [PlaceNameKind.Country] = new(13, 600, false, 0.12, 1, true),
-        [PlaceNameKind.State] = new(12, 600, false, 0.04, 1, false),
+        [PlaceNameKind.State] = new(12, 600, false, 0.04, 2, false, Heavy: true),
         [PlaceNameKind.Ocean] = new(12, 400, true, 0.3, 1, true),
         [PlaceNameKind.MajorWater] = new(11, 400, true, 0.06, 1, false),
         [PlaceNameKind.MinorWater] = new(10, 400, true, 0.04, 1, false),

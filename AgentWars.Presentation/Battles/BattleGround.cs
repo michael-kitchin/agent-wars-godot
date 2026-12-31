@@ -110,7 +110,7 @@ public static class BattleGround
 
     /// <summary>Places the urban blocks of a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as a cluster of small blocks around where the world map places its block (<see cref="BattleCityCluster"/>). A block of a cluster that would reach over water is left out.</para>
+    /// <para>Purpose: Urban cells that are not rubble, not ports and not named stand as a cluster of small blocks in the squares of the battle's streets (<see cref="BattleCityCluster"/>), none over water.</para>
     /// <para>When to use: When the battle opens and when a view changes a cell.</para>
     /// <para>Expected outcome: The blocks of each urban cell that has a spot, by cell.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> when an argument is null.</para>
@@ -126,11 +126,13 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
+        StreetLattice grid = StreetLattice.ForBattle(surface.Frame, view);
         foreach (BattleCellView cell in view.Cells.Where(item => item.Urban && !item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
-            if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
+            HintLevel level = levels.GetValueOrDefault(cell.Cell);
+            if (!named.Contains(cell.Cell) && BattleCityCluster.Squares(surface, grid, cell.Cell, level) is { IsEmpty: false } squares)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Blocks(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Block);
+                spots[cell.Cell] = BattleCityCluster.Blocks(grid, cell.Cell, level, squares);
             }
         }
 
@@ -155,15 +157,45 @@ public static class BattleGround
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(levels);
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>>.Builder spots = ImmutableDictionary.CreateBuilder<HexCell, ImmutableArray<HintSpot>>();
+        StreetLattice grid = StreetLattice.ForBattle(surface.Frame, view);
         foreach (BattleCellView cell in view.Cells.Where(item => item.Rubble && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water))
         {
-            if (Board.UrbanSpots.Spot(surface, cell.Cell, named.Contains(cell.Cell), null, 0) is { } spot)
+            HintLevel level = levels.GetValueOrDefault(cell.Cell);
+            if (!named.Contains(cell.Cell) && BattleCityCluster.Squares(surface, grid, cell.Cell, level) is { IsEmpty: false } squares)
             {
-                spots[cell.Cell] = Dry(surface, BattleCityCluster.Heaps(spot, cell.Cell, levels.GetValueOrDefault(cell.Cell)), HintKind.Rubble);
+                spots[cell.Cell] = BattleCityCluster.Heaps(grid, cell.Cell, level, squares);
             }
         }
 
         return spots.ToImmutable();
+    }
+
+    /// <summary>Builds the streets of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The streets cover the squares where a block, or its heap, may stand, on every cell that holds or held a city, so about nine in ten of them hold one.</para>
+    /// <para>When to use: When a battle's map is built.</para>
+    /// <para>Expected outcome: One patch, or null when the battle has no square where a block may stand. Water, airports, seaports and named cells have none.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="surface">The surface.</param>
+    /// <param name="named">The cells that have a city name.</param>
+    /// <param name="levels">The level of each urban cell of the whole map.</param>
+    public static StreetPatch? Streets(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(levels);
+        StreetLattice grid = StreetLattice.ForBattle(surface.Frame, view);
+        List<WorldPoint> buildable = [];
+        foreach (BattleCellView cell in view.Cells.Where(item => (item.Urban || item.Rubble) && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water && !named.Contains(item.Cell)).OrderBy(item => item.Cell))
+        {
+            BattleCityCluster.Squares(surface, grid, cell.Cell, levels.GetValueOrDefault(cell.Cell), buildable);
+        }
+
+        double cellSpacing = grid.Spacing / StreetSizes.BattleSpacingShare;
+        return StreetGrid.Patch(grid, view.Hex, buildable, cellSpacing);
     }
 
     /// <summary>Lists the rubble cells of a battle that are water, whose rubble disk is left out.</summary>
@@ -186,17 +218,4 @@ public static class BattleGround
             .Select(cell => cell.Cell)
             .ToHashSet();
     }
-
-    /// <summary>Leaves out the blocks of a cluster that would reach over water.</summary>
-    /// <remarks>
-    /// <para>Purpose: A cluster spreads well beyond its cell's middle, which the test of the middle does not cover.</para>
-    /// <para>When to use: For each cluster.</para>
-    /// <para>Expected outcome: The dry blocks in their order, each drawn as wide as the client draws it in a battle.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="surface">The surface, for water.</param>
-    /// <param name="cluster">The blocks of one cell.</param>
-    /// <param name="kind">A block or a heap of rubble.</param>
-    private static ImmutableArray<HintSpot> Dry(MapSurface surface, ImmutableArray<HintSpot> cluster, HintKind kind) =>
-        [.. cluster.Where(spot => HintPlacement.IsDry(surface, spot.Point, spot.Yaw, HintKinds.BlockWidth * HintKinds.BattleBlockScale * spot.Width, kind))];
 }

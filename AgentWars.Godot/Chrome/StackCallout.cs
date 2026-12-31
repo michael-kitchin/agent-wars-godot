@@ -273,6 +273,25 @@ internal sealed partial class StackCallout : PanelContainer
         return mark;
     }
 
+    /// <summary>Builds the picture of a unit's damage.</summary>
+    /// <remarks>
+    /// <para>Purpose: A check, or one or two crosses in yellow or red, drawn at the size of the row's other icons, with no tip and no click.</para>
+    /// <para>When to use: By <see cref="BuildRow"/> with step losses on.</para>
+    /// <para>Expected outcome: A small picture that keeps the row's height and lets clicks pass.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="damage">The mark.</param>
+    private static TextureRect DamageMark(TipIcon damage) => new()
+    {
+        Name = "Damage",
+        Texture = TipPictures.Of(damage),
+        CustomMinimumSize = new Vector2(TipPictures.IconSize, TipPictures.IconSize),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        MouseFilter = MouseFilterEnum.Pass,
+    };
+
     /// <summary>Builds one row.</summary>
     /// <remarks>
     /// <para>Purpose: The toggle or a spacer of its size, the seat flag for another seat's unit, the origin flag and the name.</para>
@@ -295,6 +314,11 @@ internal sealed partial class StackCallout : PanelContainer
         }
 
         box.AddChild(new Label { Text = row.Text });
+        if (row.DamageMark != TipIcon.None)
+        {
+            box.AddChild(DamageMark(row.DamageMark));
+        }
+
         if (row.WeatherMark is { } weather)
         {
             box.AddChild(AttritionMark(weather));

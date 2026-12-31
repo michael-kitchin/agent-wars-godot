@@ -6,6 +6,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
@@ -219,6 +220,16 @@ internal static class StoredText
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The value is not a kind.</exception>
     /// <param name="kind">The kind.</param>
+    public static string Of(HireOrigin origin) => origin switch
+    {
+        HireOrigin.None => "none",
+        HireOrigin.Raised => "raised",
+        HireOrigin.HiredFromNeutral => "hired_from_neutral",
+        _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, "Not a hire origin."),
+    };
+
+    public static HireOrigin ParseHireOrigin(string text) => Find<HireOrigin>(text, Of);
+
     public static string Of(HireKind kind) => kind switch
     {
         HireKind.Raise => "raise",

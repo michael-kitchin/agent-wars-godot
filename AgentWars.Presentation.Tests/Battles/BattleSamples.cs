@@ -7,6 +7,9 @@ using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Presentation.Map;
+using AgentWars.Presentation.Surface;
+using AgentWars.Presentation.Tests.Surface;
 
 namespace AgentWars.Presentation.Tests.Battles;
 
@@ -41,4 +44,28 @@ internal static class BattleSamples
 
     public static DieRoll Die(HexCell cell) =>
         new() { Kind = DieRollKind.Melee, Owner = Lead, Unit = UnitType.Infantry, Defense = null, Threshold = 4, Face = 3, Cell = cell };
+
+    /// <summary>Makes a flat surface about the sample battle whose texels are one world unit, so that cells are about ten apart.</summary>
+    /// <returns>The frame.</returns>
+    public static SurfaceFrame LocalFrame()
+    {
+        const double Texel = 0.002;
+        var projection = new MillerProjection();
+        PlanePoint center = projection.Project(HexGrid.Center(BattleSamples.Hex));
+        return new SurfaceFrame
+        {
+            Projection = projection,
+            West = center.X - (128 * Texel),
+            North = center.Y + (128 * Texel),
+            TexelSize = Texel,
+            Columns = 256,
+            Rows = 256,
+            UnitsPerPlane = 1.0 / Texel,
+            UnitsPerMeter = 0.5,
+            Wraps = false,
+        };
+    }
+
+    /// <summary>Makes flat land on the local frame.</summary>
+    public static MapSurface LocalSurface() => GroundFactory.Surface(LocalFrame(), (_, _) => 0.0);
 }

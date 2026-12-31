@@ -99,6 +99,15 @@ public sealed class MapDrawOrderTests
         Assert.Equal([GroundLineKind.NationalBorder, GroundLineKind.DisputedNationalBorder], over.Order());
     }
 
+    /// <summary>Roads and railways lie beneath the blocks, and borders do not.</summary>
+    [Fact]
+    public void OnlyRoadsAndRailwaysLieUnderTheBlocks()
+    {
+        GroundLineKind[] under = [.. Enum.GetValues<GroundLineKind>().Where(MapDrawOrder.LiesUnderBlocks)];
+
+        Assert.Equal([GroundLineKind.Road, GroundLineKind.Railway], under.Order());
+    }
+
     /// <summary>A disk's black rim is drawn before its fill, so the fill keeps its own color.</summary>
     [Fact]
     public void TheDiskRimLiesUnderItsFill()

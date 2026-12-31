@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Geometry;
 using AgentWars.Presentation.Battles;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Tests.Battles;
@@ -12,55 +15,79 @@ namespace AgentWars.Presentation.Tests.Battles;
 /// </remarks>
 public sealed class BattleCityClusterTests
 {
-    /// <summary>A cell's blocks ring its middle, stay inside the cell and vary in height.</summary>
-    /// <remarks>
-    /// <para>Purpose: The coin stands in the middle of a cell, so no block may stand there, and the blocks must not reach a neighboring cell.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Six blocks between 1.5 and 3 units from the middle, with more than one height, none taller than the battle's top.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void BlocksRingTheMiddleOfTheCell()
+    /// <summary>The battle's surface, grid and view.</summary>
+    private static (MapSurface Surface, StreetLattice Grid) Ground()
     {
-        var spot = new HintSpot(new WorldPoint(10.0, -4.0), 0.3, 0.5, 0.02);
+        MapSurface surface = BattleSamples.LocalSurface();
+        return (surface, StreetLattice.ForBattle(surface.Frame, BattleSamples.View(1)));
+    }
 
-        var blocks = BattleCityCluster.Blocks(spot, BattleSamples.Cells[0], HintLevel.High);
-
-        Assert.Equal(BattleCityCluster.Count, blocks.Length);
-        Assert.All(blocks, block =>
+    /// <summary>A cell of any level fills about nine in ten of its street squares that are clear of its middle, with blocks apart.</summary>
+    /// <param name="level">The cell's level.</param>
+    [Theory]
+    [InlineData(HintLevel.Low)]
+    [InlineData(HintLevel.Medium)]
+    [InlineData(HintLevel.High)]
+    public void CellsFillMostOfTheirClearSquares(HintLevel level)
+    {
+        (MapSurface surface, StreetLattice grid) = Ground();
+        (int filled, int clear) = (0, 0);
+        foreach (HexCell cell in BattleSamples.Cells)
         {
-            double away = Math.Sqrt(Math.Pow(block.Point.X - 10.0, 2) + Math.Pow(block.Point.Z + 4.0, 2));
-            Assert.InRange(away, 1.5, 3.0);
-            Assert.InRange(block.Scale, 0.0, UrbanHeights.BattleTop);
-            Assert.Equal(0.02, block.Shade);
-        });
+            ImmutableArray<WorldPoint> squares = BattleCityCluster.Squares(surface, grid, cell, level);
+            ImmutableArray<HintSpot> blocks = BattleCityCluster.Blocks(grid, cell, level, squares);
+            WorldPoint middle = surface.Frame.WorldAt(HexGrid.Center(cell));
+            ImmutableArray<WorldPoint> all = grid.SquaresIn(cell);
+            bool[] open = [.. all.Select(square => Math.Sqrt(Math.Pow(square.X - middle.X, 2) + Math.Pow(square.Z - middle.Z, 2)) >= BattleCityCluster.ClearRadius)];
+            int expected = Enumerable.Range(0, all.Length).Count(number => open[number] && UrbanDensity.Fills(cell, number));
+            (filled, clear) = (filled + blocks.Length, clear + open.Count(item => item));
+
+            Assert.Equal(expected, blocks.Length);
+            Assert.Equal(squares, BattleCityCluster.Squares(surface, grid, cell, level));
+            Assert.Equal(expected, squares.Distinct().Count());
+            Assert.All(blocks, block =>
+            {
+                Assert.True(Math.Sqrt(Math.Pow(block.Point.X - middle.X, 2) + Math.Pow(block.Point.Z - middle.Z, 2)) >= BattleCityCluster.ClearRadius);
+                (double u, double v) = grid.GridOf(block.Point);
+                Assert.Equal(0.5, u - Math.Floor(u), 6);
+                Assert.Equal(0.5, v - Math.Floor(v), 6);
+                Assert.Equal(grid.Yaw, block.Yaw);
+                Assert.Equal(1.0, Math.Max(block.StretchX, block.StretchZ));
+                Assert.True(HintKinds.BlockWidth * HintKinds.BattleBlockScale * block.Width <= (StreetSizes.BlockFit * grid.Spacing) + 1e-9);
+                Assert.InRange(block.Scale, 0.0, UrbanHeights.BattleTop);
+            });
+        }
+
+        Assert.InRange((double)filled / clear, 0.8, 0.97);
+    }
+
+    /// <summary>Half the blocks of a high cell keep its height band with a stepped top, and the other half are low and not stepped.</summary>
+    [Fact]
+    public void HalfTheBlocksOfADenseCellAreLow()
+    {
+        (MapSurface surface, StreetLattice grid) = Ground();
+        HexCell cell = BattleSamples.Cells[0];
+        ImmutableArray<HintSpot> blocks = BattleCityCluster.Blocks(grid, cell, HintLevel.High, BattleCityCluster.Squares(surface, grid, cell, HintLevel.High));
+
+        for (int index = 0; index < blocks.Length; index++)
+        {
+            HintLevel tall = UrbanDensity.HeightOf(cell, HintLevel.High, index);
+            Assert.Equal(tall == HintLevel.High ? HintMeshData.SteppedVariant : 0, blocks[index].Variant);
+            Assert.InRange(blocks[index].Scale, UrbanHeights.Block(tall, 0.0, UrbanHeights.BattleTop), UrbanHeights.Block(tall, 1.0, UrbanHeights.BattleTop));
+        }
+
+        Assert.InRange(blocks.Count(block => block.Variant == HintMeshData.SteppedVariant), blocks.Length / 2, (blocks.Length + 1) / 2);
         Assert.True(blocks.Select(block => block.Scale).Distinct().Count() > 1);
     }
 
-    /// <summary>The six places stay on the ring, and the hash deals them differently in different cells.</summary>
-    /// <remarks>
-    /// <para>Purpose: A block and its heap move to another place of the same ring.</para>
-    /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: The same two ring radii in every cell, and at least two deals among the sample cells.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
+    /// <summary>A heap lies in each square where a block stood.</summary>
     [Fact]
-    public void CellsDealTheSameRingDifferently()
+    public void HeapsLieWhereBlocksStood()
     {
-        var spot = new HintSpot(new WorldPoint(0.0, 0.0), 0.3, 0.5, 0.0);
-        HashSet<string> deals = [];
-        foreach (var cell in BattleSamples.Cells)
-        {
-            var blocks = BattleCityCluster.Blocks(spot, cell, HintLevel.Low);
-            Assert.All(blocks, block =>
-            {
-                double away = Math.Sqrt(Math.Pow(block.Point.X, 2) + Math.Pow(block.Point.Z, 2));
-                Assert.True(Math.Abs(away - 1.9) < 1e-6 || Math.Abs(away - 2.7) < 1e-6);
-            });
-            Assert.Equal(BattleCityCluster.Count, blocks.Select(block => block.Point).Distinct().Count());
-            deals.Add(string.Join(';', blocks.Select(block => $"{block.Point.X:F3},{block.Point.Z:F3}")));
-        }
+        (MapSurface surface, StreetLattice grid) = Ground();
+        HexCell cell = BattleSamples.Cells[1];
+        ImmutableArray<WorldPoint> squares = BattleCityCluster.Squares(surface, grid, cell, HintLevel.Medium);
 
-        Assert.True(deals.Count > 1);
+        Assert.Equal(BattleCityCluster.Blocks(grid, cell, HintLevel.Medium, squares).Select(block => block.Point), BattleCityCluster.Heaps(grid, cell, HintLevel.Medium, squares).Select(heap => heap.Point));
     }
 }

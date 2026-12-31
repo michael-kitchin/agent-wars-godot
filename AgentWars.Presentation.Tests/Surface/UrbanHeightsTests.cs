@@ -35,7 +35,7 @@ public sealed class UrbanHeightsTests
     /// <remarks>
     /// <para>Purpose: The bands are written as shares.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: Low 0.20 to 0.34, medium 0.40 to 0.70 and high 0.80 to 1.20.</para>
+    /// <para>Expected outcome: Low 0.20 to 0.34, medium 0.36 to 0.63 and high 0.64 to 0.96.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="level">The level.</param>
@@ -43,8 +43,8 @@ public sealed class UrbanHeightsTests
     /// <param name="to">The band's upper end.</param>
     [Theory]
     [InlineData(HintLevel.Low, 0.20, 0.34)]
-    [InlineData(HintLevel.Medium, 0.40, 0.70)]
-    [InlineData(HintLevel.High, 0.80, 1.20)]
+    [InlineData(HintLevel.Medium, 0.36, 0.63)]
+    [InlineData(HintLevel.High, 0.64, 0.96)]
     public void TheWorldBands(HintLevel level, double from, double to)
     {
         Assert.Equal(from, UrbanHeights.Block(level, 0.0, UrbanHeights.WorldTop), 9);
@@ -55,13 +55,13 @@ public sealed class UrbanHeightsTests
     /// <remarks>
     /// <para>Purpose: Both maps keep the same proportions, and a battle keeps its tallest block.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: The same ratio for every level and both ends, and the battle top is the tallest block that a battle drew before.</para>
+    /// <para>Expected outcome: The same ratio for every level and both ends, and the battle top is four fifths of the tallest block that a battle drew before.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
     public void TheMapsKeepTheSameProportions()
     {
-        Assert.Equal(0.5 * 1.15 * HintKinds.BattleBlockScale, UrbanHeights.BattleTop, 9);
+        Assert.Equal(0.4 * 1.15 * HintKinds.BattleBlockScale, UrbanHeights.BattleTop, 9);
         double ratio = UrbanHeights.BattleTop / UrbanHeights.WorldTop;
         foreach (HintLevel level in Enum.GetValues<HintLevel>())
         {

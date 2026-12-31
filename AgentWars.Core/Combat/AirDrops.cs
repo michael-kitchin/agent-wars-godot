@@ -61,6 +61,7 @@ internal static class AirDrops
     {
         MatchState state = ledger.State;
         List<MatchUnit> defenders = [.. state.Units.Where(unit => unit.Cell == target && unit.Owner != carrier.Owner && (unit.Type is not (UnitType.Infantry or UnitType.Armor) || !Cargo.SitsOut(ledger.Map, state, unit)))];
+        ledger.NoteFight(carrier.Id, AntiAirFire.HasShooter(defenders));
         if (defenders.Count > 0 && AntiAirFire.Roll(ledger, target, defenders, carrier) is { } shooter)
         {
             ImmutableArray<MatchUnit> aboard = [.. Cargo.Passengers(state, carrier.Id)];

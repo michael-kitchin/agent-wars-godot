@@ -19,7 +19,7 @@ public sealed record HintSpot(WorldPoint Point, double Yaw, double Scale, double
     /// <summary>The level's factor on the model's footprint (<see cref="HintStep.WidthShare"/>).</summary>
     public double Width { get; init; } = 1.0;
 
-    /// <summary>The heap shape of rubble (<see cref="HintMeshData.Rubble"/>), and 0 for every other kind.</summary>
+    /// <summary>The heap shape of rubble (<see cref="HintMeshData.Rubble"/>), 1 for a block with a stepped top (<see cref="HintMeshData.SteppedVariant"/>), and 0 otherwise.</summary>
     public int Variant { get; init; }
 
     /// <summary>The squash of a heap along its own X axis.</summary>

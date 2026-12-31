@@ -72,6 +72,11 @@ internal static class Melee
             }
 
             fought.Add(cell);
+            foreach (MatchUnit unit in here)
+            {
+                ledger.NoteFight(unit.Id, true);
+            }
+
             if (sides.Count == 2)
             {
                 Duel(ledger, cell, [.. here.Where(unit => unit.Owner == sides[0])], [.. here.Where(unit => unit.Owner == sides[1])]);

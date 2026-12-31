@@ -334,7 +334,7 @@ public static class GameRuleText
         string? weather = EnvironmentRuleText.Weather(gates.Bonuses.Weather, gates.IncludeWeatherAirSentence);
         string[] sections =
         [
-            Subsection(SubsectionHeadings.Combat, [CombatStatsLine(gates.HasAirUnits), CasualtySort(gates.IncludeMissileCasualty), StrengthRuleText.StepLosses(gates) ?? string.Empty, gates.ExtraCombatText]),
+            Subsection(SubsectionHeadings.Combat, [CombatStatsLine(gates.HasAirUnits), CasualtySort(gates.IncludeMissileCasualty), StrengthRuleText.StepLosses(gates) ?? string.Empty, StrengthRuleText.Rank(gates) ?? string.Empty, gates.ExtraCombatText]),
             Subsection(SubsectionHeadings.Bonuses, [OriginBonus(gates) ?? string.Empty, TechRuleText.Build(gates.Rules, gates.Bonuses.Tech) ?? string.Empty]),
             Subsection(SubsectionHeadings.Weather, weather is null ? [] : [weather, StrengthRuleText.Attrition(gates) ?? string.Empty]),
             Subsection(SubsectionHeadings.TerrainCover, [EnvironmentRuleText.TerrainCover()]),

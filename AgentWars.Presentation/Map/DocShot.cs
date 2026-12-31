@@ -173,4 +173,28 @@ public enum DocShot
 
     /// <summary>A missile aiming a launch at an explored hex.</summary>
     MissileLaunch,
+
+    /// <summary>Three lone armor pieces on the map: whole, one step lost and two steps lost.</summary>
+    DamageMapPieces,
+
+    /// <summary>The stack list of a hex with a whole, a damaged and a badly damaged armor unit.</summary>
+    DamageStackList,
+
+    /// <summary>The tip of a damaged armor unit's flag in the stack list, with its Strength line.</summary>
+    DamageUnitTip,
+
+    /// <summary>The update of a turn that damaged, repaired and wore units by weather.</summary>
+    DamageReport,
+
+    /// <summary>The tip of an Old Guard armor unit's flag, with its service record.</summary>
+    ServiceOldGuardArmor,
+
+    /// <summary>The tip of a Veteran mercenary air unit's flag, with its service record.</summary>
+    ServiceVeteranAir,
+
+    /// <summary>The tip of an empty hex in snow, with its Attrition line.</summary>
+    WeatherAttritionHexTip,
+
+    /// <summary>The stack list of a hex in snow with a Green and a Veteran armor unit.</summary>
+    WeatherAttritionStackList,
 }

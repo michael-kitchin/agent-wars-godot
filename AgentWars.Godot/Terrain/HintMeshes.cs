@@ -6,7 +6,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Builds the low models of the terrain hints in code.</summary>
 /// <remarks>
-/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. An evergreen tree is a short trunk of 5 sides under two stacked cones of 6 sides, a deciduous tree a round crown on a darker trunk (<see cref="DeciduousTreeMesh"/>), a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top, a reed five thin blades and a block a plain box. The kinds with sides are built in Presentation (<see cref="HintMeshData"/>) and carry the data of their lines.</para>
+/// <para>Purpose: Each <see cref="HintKind"/> gets one mesh with flat normals, its main size as 1 and its base on y = 0, so a multimesh scales it to the size of each instance. No asset file is needed. An evergreen tree is a short trunk of 5 sides under two stacked cones of 6 sides, a deciduous tree a round crown on a darker trunk (<see cref="DeciduousTreeMesh"/>), a dune a low two-sided ridge, a rock a squashed uneven double pyramid, a grass tuft three thin leaning blades, an ice floe a flat six-sided slab with an uneven top, a reed five thin blades and a block a plain box, or a box with a narrower one on top for a city's high blocks. The kinds with sides are built in Presentation (<see cref="HintMeshData"/>) and carry the data of their lines.</para>
 /// <para>When to use: Ask for the mesh of a kind once when the hint layer is built.</para>
 /// <para>Expected outcome: A mesh of triangles with outward flat normals. The blades are flat and are drawn from both sides by the shader.</para>
 /// <para>Exceptions: None.</para>
@@ -21,11 +21,16 @@ internal static class HintMeshes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="kind">The hint.</param>
-    /// <param name="variant">The heap shape of rubble. Other kinds have one shape.</param>
+    /// <param name="variant">The heap shape of rubble, or for a block <see cref="HintMeshData.SteppedVariant"/> for a stepped top. Other kinds have one shape.</param>
     public static ArrayMesh Of(HintKind kind, int variant = 0)
     {
         if (HintKinds.ShadesSides(kind))
         {
+            if (kind == HintKind.Block && variant == HintMeshData.SteppedVariant)
+            {
+                return Lined(HintMeshData.SteppedBlock());
+            }
+
             return Lined(kind == HintKind.Rubble ? HintMeshData.Rubble(variant) : HintMeshData.Of(kind));
         }
 

@@ -97,7 +97,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
         MatchFile.OpenWrite(path).Dispose();
 
-        Assert.Equal(10L, Scalar(path, "PRAGMA user_version"));
+        Assert.Equal(11L, Scalar(path, "PRAGMA user_version"));
     }
 
     /// <summary>An upgraded file has the columns of a new file, in the same order.</summary>
@@ -246,7 +246,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         string prepared = await MatchFileCopy.PrepareAsync(original, matches, TestContext.Current.CancellationToken);
         MatchFile.OpenWrite(prepared).Dispose();
 
-        Assert.Equal((original, 1, 10L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
+        Assert.Equal((original, 1, 11L), (prepared, Directory.GetFiles(matches).Length, Scalar(original, "PRAGMA user_version")));
     }
 
     /// <summary>A version 7 file from outside is refused by the copy, which leaves nothing in the matches folder and the original as it was.</summary>
@@ -287,7 +287,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
         string prepared = await MatchFileCopy.PrepareAsync(original, Path.Combine(_folder.Path, "matches"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(10L, Scalar(prepared, "PRAGMA user_version"));
+        Assert.Equal(11L, Scalar(prepared, "PRAGMA user_version"));
     }
 
     /// <summary>Inspecting a version 8 file changes no byte of it.</summary>
@@ -333,8 +333,21 @@ public sealed class MatchFileUpgradeTests : IDisposable
         (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
         await database.DisposeAsync();
 
-        Assert.Equal((10L, false), ((long)Scalar(path, "PRAGMA user_version")!, state.Settings.StepLosses));
+        Assert.Equal((11L, false), ((long)Scalar(path, "PRAGMA user_version")!, state.Settings.StepLosses));
         Assert.All(state.Units, unit => Assert.Equal(0, unit.StepsLost));
+    }
+
+    /// <summary>A version 10 file has no records, and upgrades to the current version with none.</summary>
+    [Fact]
+    public async Task AVersionTenFileUpgradesWithNoRecords()
+    {
+        string path = VersionNineFile(10);
+
+        (MatchDatabase database, MatchState state) = await MatchDatabase.OpenAsync(path, _map, TestContext.Current.CancellationToken);
+        await database.DisposeAsync();
+
+        Assert.Equal(11L, Scalar(path, "PRAGMA user_version"));
+        Assert.Empty(state.ServiceRecords);
     }
 
     /// <summary>A step losses key that is neither 1 nor 0 refuses the file, as every other flag does.</summary>
@@ -366,8 +379,8 @@ public sealed class MatchFileUpgradeTests : IDisposable
         Assert.Equal(9L, Scalar(path, "PRAGMA user_version"));
     }
 
-    /// <summary>Makes a new file of the caribbean match and takes it back to version 9.</summary>
-    private string VersionNineFile()
+    /// <summary>Makes a new file of the caribbean match and takes it back to version 9, or to version 10, which lacks only the records.</summary>
+    private string VersionNineFile(int version = 9)
     {
         string path;
         using (MatchFile file = MatchFile.Create(_folder.Path, TimeProvider.System))
@@ -377,9 +390,14 @@ public sealed class MatchFileUpgradeTests : IDisposable
             MatchTables.Replace(file, _map, StoredStates.TwoSeats());
         }
 
-        Run(path, "ALTER TABLE units DROP COLUMN steps_lost");
-        Run(path, "DELETE FROM game_config WHERE key = 'step_losses_enabled'");
-        Run(path, "PRAGMA user_version=9");
+        Run(path, "DELETE FROM game_config WHERE key = 'unit_service_records'");
+        if (version == 9)
+        {
+            Run(path, "ALTER TABLE units DROP COLUMN steps_lost");
+            Run(path, "DELETE FROM game_config WHERE key = 'step_losses_enabled'");
+        }
+
+        Run(path, $"PRAGMA user_version={version}");
         return path;
     }
 
@@ -409,10 +427,10 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
     /// <summary>A file of version 11 is refused for writing.</summary>
     [Fact]
-    public void VersionElevenIsRefusedForWriting()
+    public void VersionTwelveIsRefusedForWriting()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=11");
+        Run(path, "PRAGMA user_version=12");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFile.OpenWrite(path));
 
@@ -421,10 +439,10 @@ public sealed class MatchFileUpgradeTests : IDisposable
 
     /// <summary>A file of version 11 is refused by the inspector.</summary>
     [Fact]
-    public void VersionElevenIsRefusedByTheInspector()
+    public void VersionTwelveIsRefusedByTheInspector()
     {
         string path = FormatEightSample.Create(_folder.Path);
-        Run(path, "PRAGMA user_version=11");
+        Run(path, "PRAGMA user_version=12");
 
         MatchStorageException refused = Assert.Throws<MatchStorageException>(() => MatchFileInspector.Inspect(path));
 
@@ -453,6 +471,7 @@ public sealed class MatchFileUpgradeTests : IDisposable
         MatchState state = reader.FrameAt(Assert.Single(reader.Steps), _map);
 
         Assert.DoesNotContain(state.Seats, seat => seat.IsStandIn);
+        Assert.Empty(state.ServiceRecords);
     }
 
     /// <summary>The frame of the sample holds the two seats of the sample.</summary>

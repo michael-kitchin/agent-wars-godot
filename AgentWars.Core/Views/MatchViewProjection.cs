@@ -6,7 +6,9 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
+using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Views;
 
@@ -93,7 +95,7 @@ public static class MatchViewProjection
     /// <param name="viewer">The seat as an owner.</param>
     private static OwnView OwnData(MatchState state, MatchSeat own, Owner viewer) =>
         new(
-            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary, unit.Carrier) { BirthCell = unit.Origin.StrategicCell, BirthPlace = CommanderTools.UnitBonusFields.BirthPlace(unit.Origin), BirthTerrain = unit.Origin.Terrain, OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode, StepsLost = unit.StepsLost })],
+            [.. state.Units.Where(unit => unit.Owner == viewer).Select(unit => new OwnUnit(unit.Id, unit.Cell, unit.DisplayOrder, unit.FormedTurn, unit.IsMercenary, unit.Carrier) { BirthCell = unit.Origin.StrategicCell, BirthPlace = CommanderTools.UnitBonusFields.BirthPlace(unit.Origin), BirthTerrain = unit.Origin.Terrain, OriginCode = unit.Origin.SubdivisionCode ?? unit.Origin.CountryCode, StepsLost = unit.StepsLost, Service = unit.Type == UnitType.Missile ? null : ServiceLookup.Of(state, unit.Id) })],
             [.. state.StandingOrders.Values.Where(order => order.Owner == viewer && state.Units.Any(unit => unit.Id == order.Unit))],
             [.. state.Production.Where(pair => state.Control.GetValueOrDefault(pair.Key) == viewer).Select(pair => new HexBuildPlan(pair.Key, pair.Value.Queue, pair.Value.StoredPoints, pair.Value.KeepBuilding))],
             own.Credits,

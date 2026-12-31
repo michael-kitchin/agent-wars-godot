@@ -9,7 +9,7 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>Draws the terrain hints.</summary>
 /// <remarks>
-/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c> or <c>hint_lined.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
+/// <para>Purpose: One <c>MultiMesh</c> for each terrain chunk and hint kind that has instances, as a child of its column, drawn by <c>hint.gdshader</c>, <c>hint_lined.gdshader</c> or <c>hint_city.gdshader</c> with each instance's own value in its color. Hints cast no shadows and take no click. They stand on the drawn ground, so they move when the relief changes, and each group has a custom box because the engine cannot see that the ground raises its instances. A hex that the seat has not explored has none, and a change of the explored hexes rebuilds only the groups of the hexes that changed. A kind shows only up to its camera distance.</para>
 /// <para>When to use: Make one after the terrain is built, call <see cref="Build"/> once, <see cref="Hide"/> when the explored hexes change, <see cref="Refresh"/> after the relief changes and <see cref="ShowFor"/> each frame.</para>
 /// <para>Expected outcome: The hints of <see cref="HintKinds"/> on every explored hex that has them.</para>
 /// <para>Exceptions: None.</para>
@@ -37,7 +37,13 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The meshes, one for each kind and heap shape.</summary>
     private readonly Dictionary<(HintKind Kind, int Variant), ArrayMesh> _meshes = [];
 
-    /// <summary>The material of the kinds with sides, which draws their lines.</summary>
+    /// <summary>The material of blocks and rubble, which draws their lines and marks them for the streets, roads and railways to leave out.</summary>
+    private readonly Lazy<ShaderMaterial> _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city.gdshader") });
+
+    /// <summary>The material of the heaps, which lights some of their sides as cinders.</summary>
+    private readonly RubbleCinderMaterial _rubble = new();
+
+    /// <summary>The material of the other kinds with sides, which draws their lines.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_lined.gdshader") });
 
     /// <summary>The material of the kinds that <see cref="HintKinds.ShadesSides"/> leaves out, at the full color all over.</summary>
@@ -72,9 +78,13 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     {
         terrain.Weather.Register(_material.Value);
         terrain.Weather.Register(_flatMaterial.Value);
+        terrain.Weather.Register(_cityMaterial.Value);
+        terrain.Weather.Register(_rubble.Value);
         _terrain = terrain;
         terrain.RegisterHazeMaterial(_material.Value);
         terrain.RegisterHazeMaterial(_flatMaterial.Value);
+        terrain.RegisterHazeMaterial(_cityMaterial.Value);
+        terrain.RegisterHazeMaterial(_rubble.Value);
         _ground = ground;
         _hidden = [.. ground.Cells.Select(entry => entry.Cell)];
         Hide(hidden);
@@ -241,6 +251,15 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
     }
 
+    /// <summary>Gives the material of a kind.</summary>
+    /// <param name="kind">The kind.</param>
+    private ShaderMaterial MaterialOf(HintKind kind) => kind switch
+    {
+        HintKind.Block => _cityMaterial.Value,
+        HintKind.Rubble => _rubble.Value,
+        _ => HintKinds.ShadesSides(kind) ? _material.Value : _flatMaterial.Value,
+    };
+
     /// <summary>Makes one group again from the spots of its explored hexes.</summary>
     /// <remarks>
     /// <para>Purpose: Frees the old node and makes a new one, or none when no explored hex has a spot there.</para>
@@ -269,15 +288,25 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
             _meshes[(key.Kind, key.Variant)] = mesh;
         }
 
-        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = visible.Length };
+        bool heaps = key.Kind == HintKind.Rubble;
+        if (heaps)
+        {
+            _rubble.Paint();
+        }
+
+        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = heaps, Mesh = mesh, InstanceCount = visible.Length };
         Color baseColor = LinearOf(HintKinds.ColorOf(key.Kind));
         for (int index = 0; index < visible.Length; index++)
         {
             float shade = 1f + (float)visible[index].Shade;
             multi.SetInstanceColor(index, new Color(baseColor.R * shade, baseColor.G * shade, baseColor.B * shade));
+            if (heaps)
+            {
+                multi.SetInstanceCustomData(index, new Color((float)RubbleCinders.Seed(visible[index]), 0f, 0f, 0f));
+            }
         }
 
-        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = HintKinds.ShadesSides(key.Kind) ? _material.Value : _flatMaterial.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
         if (HintKinds.ShadesSides(key.Kind))
         {
             // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
@@ -400,6 +429,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
     }
 
+    /// <summary>Holds the cinders of the heaps steady while motion is reduced.</summary>
+    /// <param name="reduced">Whether motion is reduced.</param>
+    public void Glow(bool reduced) => _rubble.Steady(reduced);
+
     /// <summary>Shows or hides the hints and the blocks for the MAP EFFECTS rows.</summary>
     /// <remarks>
     /// <para>Purpose: Spots are made for every kind that the launch option allows, so a row only shows or hides the groups that already exist.</para>
@@ -413,6 +446,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             SetVisible(kind);
         }
+
+        _rubble.ApplySwitches();
     }
 
     /// <summary>Tells whether the MAP EFFECTS rows allow a kind of hint.</summary>

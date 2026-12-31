@@ -248,7 +248,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
     }
 
     /// <summary>Asks for the turns until the file lists the given turn.</summary>
-    private static async Task<ReplayTurnsUpdate> TurnsWithAsync(TestClient client, int turn, int firstRequest)
+    internal static async Task<ReplayTurnsUpdate> TurnsWithAsync(TestClient client, int turn, int firstRequest)
     {
         for (int request = firstRequest; ; request++)
         {

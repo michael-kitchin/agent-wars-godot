@@ -4,7 +4,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 
 ## How a Shot Is Made
 
-1. The tool makes the inputs that the shot needs (a scripted match file, sample battles, a sample match with a fleet, an armor unit and a missile placed, sample recordings) once per run in the scratch folder.
+1. The tool makes the inputs that the shot needs (a scripted match file, sample battles, a sample match with a fleet, an armor unit and a missile placed, a winter sample match with damaged and decorated units, sample recordings) once per run in the scratch folder.
 2. It starts the client with `--resolution WxH`, fresh `APPDATA` and `LOCALAPPDATA` folders for each shot, a `matches=` folder in the scratch folder for a shot that loads, starts or hosts a match (the client's default matches folder does not follow `LOCALAPPDATA`), the shot's launch options, `screenshot=<scratch png>` and `docshot=<name>`.
 3. The client's `docshot=` option puts the presentation into the named state through the same methods that a player's input calls, waits until it has settled, saves the whole window and writes `<picture>.json` beside it with the crop rectangle in window pixels.
 4. The tool crops at 100% scale and writes the PNG into `doc/media`. The rectangle comes from the client's own controls, so a layout change never silently cuts a picture.
@@ -20,7 +20,7 @@ This tool makes the pictures of the README and the how-to-play guide by running 
 | `kind` | `full` (the whole window), `crop` (a control) or `transparent` (a node on a transparent background) |
 | `window` | The window size of a crop or a transparent shot. It defaults to `size`, and a full picture may not have another one |
 | `docshot` | The name that `docshot=` takes, or an empty name for a picture of the map proof, such as a close view of weather. An empty name passes no `docshot=`, needs `kind` `full` and no input, and the tool writes the sidecar itself with no crop |
-| `inputs` | The inputs to make first: `western-europe-match`, `observed-match`, `sample-battles`, `sample-orders` or `sample-recordings` |
+| `inputs` | The inputs to make first: `western-europe-match`, `observed-match`, `sample-battles`, `sample-orders`, `sample-service` or `sample-recordings` |
 | `options` | More launch options for the client |
 | `padding` | Pixels to grow a crop by, stopping at the window |
 
@@ -53,6 +53,12 @@ The Electron game's guide shows some pictures that the port's guide lacks, each 
 ### Pictures From a Placed Match
 
 A fresh match has no ship that carries ground units, no enemy in range at the start and no missile. The sealift, second ranged-attack and missile launch pictures come from a saved match that a test writes, with those units placed near the first side's home and fog of war off. The pictures show what the client draws for those units. The tool orders the launch before it takes the missile picture, so that the dotted line shows.
+
+### Pictures From a Placed Winter Match
+
+A fresh match has only whole, Green units, in the month it starts. The pictures of the port's own sections on damage, ranks and weather attrition come from a saved match that `SampleServiceMatchTests` writes: turn 30 of a Western Europe match in January, with fog of war off, step losses on and every bonus at Default. Near the first side's home it places three lone armor units and a stack of three, each whole, with one step lost and with two, an Old Guard armor unit and a Veteran mercenary air unit with service records, and two armor units in snow, one Green and one Veteran. The doc shots find these units by the ordinals of their IDs, which the test and `DamageDocShots` and `TipDocShots` in the client share.
+
+The update picture presses Start and Ready, and the scripted commanders play the turn. The test tries seeds until that turn damages a unit of the first side in a fight, repairs one in its home city and wears one down in snow, and stores the first such seed, so the update names all three.
 
 ### Parts the Guide Leaves Out and Adds
 

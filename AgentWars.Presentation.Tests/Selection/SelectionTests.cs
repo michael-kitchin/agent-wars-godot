@@ -82,17 +82,34 @@ public sealed class SelectionTests
     [Fact]
     public void ClicksFollowTheSelectionModel()
     {
-        var click = new ClickInput(true, false, true, false, 1);
+        var click = new ClickInput(true, false, true, false, 1, 1);
         Assert.Equal(ClickAction.SelectSoleUnit, MapGesture.Click(click));
-        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { SelectableInHex = 2 }));
-        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { SelectableInHex = 0 }));
+        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { SelectableInHex = 2, UnitsInHex = 2 }));
+        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { SelectableInHex = 0, UnitsInHex = 0 }));
         Assert.Equal(ClickAction.ToggleSoleUnit, MapGesture.Click(click with { Shift = true }));
-        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { Shift = true, SelectableInHex = 3 }));
+        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(click with { Shift = true, SelectableInHex = 3, UnitsInHex = 3 }));
         Assert.Equal(ClickAction.PickHex, MapGesture.Click(click with { HitCoin = false }));
         Assert.Equal(ClickAction.Nothing, MapGesture.Click(click with { AimOn = true }));
         Assert.Equal(ClickAction.Nothing, MapGesture.Click(click with { SelectionEnabled = false }));
         Assert.False(MapGesture.PressCancelsScheduledCallout(10, 10, 15, 16));
         Assert.True(MapGesture.PressCancelsScheduledCallout(10, 10, 17, 10));
+    }
+
+    /// <summary>A plain click selects only a unit that stands alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: One selectable unit beside any other unit, whether an enemy, Neutral, another seat's or one aboard it, opens the callout, and Shift still toggles it.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: Select alone, callout when the hex holds more, toggle with Shift.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void APlainClickSelectsOnlyAUnitThatStandsAlone()
+    {
+        var alone = new ClickInput(true, false, true, false, 1, 1);
+        Assert.Equal(ClickAction.SelectSoleUnit, MapGesture.Click(alone));
+        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(alone with { UnitsInHex = 2 }));
+        Assert.Equal(ClickAction.OpenCallout, MapGesture.Click(alone with { UnitsInHex = 3 }));
+        Assert.Equal(ClickAction.ToggleSoleUnit, MapGesture.Click(alone with { Shift = true, UnitsInHex = 2 }));
     }
 
     /// <summary>The support button follows the selection's types.</summary>

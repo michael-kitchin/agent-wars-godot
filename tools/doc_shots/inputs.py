@@ -37,6 +37,8 @@ def make_inputs(scratch: Path, names: set[str]) -> dict[str, list[str]]:
             options[name] = [f"load={_sample_battles(scratch) / BATTLE_FILES[name][0]}", *BATTLE_FILES[name][1]]
         elif name == "sample-orders":
             options[name] = [f"load={_sample_orders(scratch)}"]
+        elif name == "sample-service":
+            options[name] = [f"load={_sample_service(scratch)}"]
         elif name == "sample-recordings":
             options[name] = [f"recording={_sample_recording(scratch)}"]
         else:
@@ -114,4 +116,20 @@ def _sample_orders(scratch: Path) -> Path:
     result = _run(command, 1200, "the sample order match", cwd=REPOSITORY_ROOT, env=environment)
     if result.returncode != 0 or not wanted.is_file():
         raise ShotError(f"The sample order match could not be written: the test run exited with {result.returncode}.")
+    return wanted
+
+
+def _sample_service(scratch: Path) -> Path:
+    """Writes the winter sample match with damaged units and service records with the Host test writer, once, and returns its file."""
+    folder = scratch / "inputs" / "sample-service"
+    wanted = folder / "unit-service.sqlite"
+    if wanted.is_file():
+        return wanted
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    command = ["dotnet", "test", "AgentWars.Host.Tests", "--filter", "FullyQualifiedName~SampleServiceMatchTests", "-p:BaseOutputPath=bin/alt/"]
+    environment = {**os.environ, "AGENT_WARS_SAMPLE_SERVICE": str(folder)}
+    result = _run(command, 1200, "the sample service match", cwd=REPOSITORY_ROOT, env=environment)
+    if result.returncode != 0 or not wanted.is_file():
+        raise ShotError(f"The sample service match could not be written: the test run exited with {result.returncode}.")
     return wanted

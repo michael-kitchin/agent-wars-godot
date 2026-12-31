@@ -27,13 +27,13 @@ public sealed class ParticleFieldTests
         SurfaceFrame frame = SurfaceFrames.ForMap(new MapFixture().Map("global"), new MillerProjection(), 5);
         double max = new CameraLimits(frame.WorldWidth, frame.WorldDepth, frame.Wraps, aspect).MaxDistance;
         double widest = WeatherZoom.HexesAcross(max, aspect);
-        double across = widest * Math.Pow(WeatherZoom.FullHexes / widest, WeatherZoom.MotionStart);
+        double across = widest * Math.Pow(WeatherZoom.FullHexes / widest, WeatherZoom.FallStart);
         double distance = max * across / widest;
         var pose = new CameraPose(0.0, 0.0, distance, 0.0);
         double farthest = CameraFootprint.Corners(pose, aspect).Max(corner => Math.Max(Math.Abs(corner.X), Math.Abs(corner.Z)));
         double reach = (ParticleField.Tiles / 2) * ParticleField.TileSize;
 
-        Assert.Equal(WeatherZoom.MotionStart, WeatherZoom.Closeness(distance, max, aspect), 6);
+        Assert.Equal(WeatherZoom.FallStart, WeatherZoom.Closeness(distance, max, aspect), 6);
         Assert.True(farthest <= reach, $"The view reaches {farthest:0.0} units and the window {reach:0.0}.");
     }
 

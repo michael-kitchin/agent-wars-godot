@@ -82,7 +82,7 @@ public sealed partial class ShaderSourceTests
     [Fact]
     public void TheLineShaderIncludesTheSharedMarksAndFadesWhereTheyCover()
     {
-        string line = Read("ground_line.gdshader");
+        string line = Read("ground_line.gdshaderinc");
         IReadOnlyList<string> sharedFunctions = Functions(Read("hex_marks.gdshaderinc"));
 
         Assert.Contains(IncludeLine, line, StringComparison.Ordinal);
@@ -100,11 +100,33 @@ public sealed partial class ShaderSourceTests
     [Fact]
     public void TheLineOverTheTerritoryBorderKeepsTheOtherMarksOverIt()
     {
-        string line = Read("ground_line.gdshader");
+        string line = Read("ground_line.gdshaderinc");
         string terrain = Read("terrain.gdshader");
 
         Assert.Matches(@"ALPHA\s*=\s*[^;]*\*\s*\(\s*1\.0\s*-\s*hex_mark_cover_above_territory\(", line);
         Assert.Contains("hex_edge_color(marks.neutral), hex_grid_cover(marks)", line, StringComparison.Ordinal);
         Assert.Contains("hex_edge_color(neutral), hex_grid_cover(marks)", terrain, StringComparison.Ordinal);
     }
+
+    /// <summary>Blocks and rubble mark the stencil buffer, and the streets, roads and railways leave their marks out.</summary>
+    [Fact]
+    public void TheStreetsRoadsAndRailwaysLieUnderTheBlocks()
+    {
+        Assert.Contains("stencil_mode write, 1;", Read("hint_city.gdshader"), StringComparison.Ordinal);
+        Assert.DoesNotContain("stencil_mode", Read("hint_lined.gdshader"), StringComparison.Ordinal);
+        Assert.Contains("stencil_mode read, compare_not_equal, 1;", Read("street_grid.gdshader"), StringComparison.Ordinal);
+        Assert.Contains("stencil_mode read, compare_not_equal, 1;", Read("ground_line_under_blocks.gdshader"), StringComparison.Ordinal);
+        Assert.DoesNotContain("stencil_mode", Read("ground_line.gdshader"), StringComparison.Ordinal);
+    }
+
+    /// <summary>A clearance light's bead keeps the side's color through its whole pulse.</summary>
+    /// <remarks>
+    /// <para>Purpose: The bead's color says who holds the city, so mixing it toward white as it brightens turns a side's light into a pale one that no side owns. No other test sees a shader's colors.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The bead's <c>ALBEDO</c> is the instance's color.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheClearanceLightBeadKeepsTheSidesColor() =>
+        Assert.Matches(@"ALBEDO\s*=\s*tone\s*;", Read("city_light_bead.gdshader"));
 }

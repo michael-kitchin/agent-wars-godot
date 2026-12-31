@@ -27,7 +27,7 @@ internal static class AntiAirFire
     /// <param name="aircraft">The air unit fired on.</param>
     public static MatchUnit? Roll(CombatLedger ledger, HexCell target, IEnumerable<MatchUnit> defenders, MatchUnit aircraft)
     {
-        foreach (MatchUnit defender in defenders.Where(unit => CombatValues.WeaponRange(unit.Type) >= 1))
+        foreach (MatchUnit defender in Shooters(defenders))
         {
             int threshold = RollNumbers.Ranged(ledger, defender, 0);
             var source = new RollSource(DieRollKind.AntiAir, defender.Owner, defender.Type, target);
@@ -45,4 +45,18 @@ internal static class AntiAirFire
 
         return null;
     }
+
+    /// <summary>Says whether a defender list holds a unit that <see cref="Roll"/> would let fire at an aircraft.</summary>
+    /// <remarks>
+    /// <para>Purpose: The service record counts an aircraft as under fire when someone can shoot at it.</para>
+    /// <para>When to use: With the same defender list that the rule gives <see cref="Roll"/>. It draws nothing.</para>
+    /// <para>Expected outcome: True when the list holds a unit with a weapon.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="defenders">The defenders.</param>
+    public static bool HasShooter(IEnumerable<MatchUnit> defenders) => Shooters(defenders).Any();
+
+    /// <summary>Keeps the defenders that can fire at an aircraft, so that <see cref="Roll"/> and <see cref="HasShooter"/> cannot drift apart.</summary>
+    /// <param name="defenders">The defenders.</param>
+    private static IEnumerable<MatchUnit> Shooters(IEnumerable<MatchUnit> defenders) => defenders.Where(unit => CombatValues.WeaponRange(unit.Type) >= 1);
 }

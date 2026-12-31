@@ -86,7 +86,7 @@ public sealed class StackCalloutModel
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(view);
         StackCalloutModel model = Create(owner => SideNames.Of(map, view, owner), view.Seats.Length >= 3, pile, selection, viewer);
-        return view.Settings.StepLosses ? model.WithStrength(map, view, viewer) : model;
+        return view.Settings.StepLosses ? model.WithMarks(map, view, viewer) : model;
     }
 
     /// <summary>Builds the model of a stack from a way to name sides.</summary>
@@ -120,24 +120,24 @@ public sealed class StackCalloutModel
         return new StackCalloutModel(rows, [.. rows.Where(row => row.HasToggle).Select(row => row.Unit.Id)], selection);
     }
 
-    /// <summary>Adds the strength of damaged units and the mark of exposed ones.</summary>
+    /// <summary>Adds the damage mark of each unit and the weather mark of exposed ones.</summary>
     /// <remarks>
     /// <para>Purpose: The exposed test is the turn's own, asked of the state the view shows.</para>
     /// <para>When to use: With step losses on.</para>
-    /// <para>Expected outcome: Only the viewer's own units are marked, because another side's birth tags are not known.</para>
+    /// <para>Expected outcome: Every row gets its damage mark, and only the viewer's own units get a weather mark, because another side's birth tags are not known.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The loaded map.</param>
     /// <param name="view">The seat's view.</param>
     /// <param name="viewer">The viewing seat, or null.</param>
-    private StackCalloutModel WithStrength(GameMap map, MatchView view, SeatId? viewer)
+    private StackCalloutModel WithMarks(GameMap map, MatchView view, SeatId? viewer)
     {
         Dictionary<UnitId, TipIcon> exposed = Exposed(map, view, viewer, [.. Rows.Select(row => row.Unit.Id)]);
         ImmutableArray<CalloutRow> rows =
         [
             .. Rows.Select(row => row with
             {
-                Text = StrengthText.After(row.Text, view.Settings, row.Unit.Id.Type, row.Unit.StepsLost),
+                DamageMark = DamageMarks.Of(view.Settings, row.Unit.Type, row.Unit.StepsLost),
                 WeatherMark = exposed.TryGetValue(row.Unit.Id, out TipIcon icon) ? icon : null,
             }),
         ];

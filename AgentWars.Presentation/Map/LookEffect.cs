@@ -54,6 +54,9 @@ public enum LookEffect
     /// <summary>The shimmer of the air over heat at the closest views.</summary>
     Shimmer,
 
+    /// <summary>The smoke over rubble and the glowing cinders of its heaps.</summary>
+    Smoke,
+
     /// <summary>The warm-up of the coins behind the loading screen.</summary>
     Warmup,
 }

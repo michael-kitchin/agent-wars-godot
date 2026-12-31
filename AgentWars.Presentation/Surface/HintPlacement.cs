@@ -105,37 +105,6 @@ public static class HintPlacement
         return spots.ToImmutable();
     }
 
-    /// <summary>Places the block of one urban tactical cell.</summary>
-    /// <remarks>
-    /// <para>Purpose: A block stands at the middle of its tactical cell, with the turn, height and shade from the cell's hash.</para>
-    /// <para>When to use: When the city cluster of a battle cell is placed. The world map chooses its blocks' places with <see cref="Board.UrbanSlots"/>.</para>
-    /// <para>Expected outcome: One spot, or null when the cell's middle is off the map or a block or a heap there would reach over water. The level is not known here, so the block is taken at its widest.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="surface">The surface, for water.</param>
-    /// <param name="tacticalCell">The tactical cell.</param>
-    public static HintSpot? ForCell(MapSurface surface, HexCell tacticalCell)
-    {
-        SurfaceFrame frame = surface.Frame;
-        LatLng center = HexGrid.Center(tacticalCell);
-        if (Math.Abs(center.Latitude) >= frame.Projection.MaxAbsLatitude - 0.01)
-        {
-            return null;
-        }
-
-        WorldPoint world = frame.WorldAt(center);
-        string text = $"{tacticalCell}:{HintKind.Block}";
-        double yaw = Unit(text, 0, 2) * 2.0 * Math.PI;
-        double widest = HintKinds.BlockWidth * HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare;
-        if (!IsDry(surface, world, yaw, widest, HintKind.Block) || !IsDry(surface, world, yaw, widest, HintKind.Rubble))
-        {
-            return null;
-        }
-
-        (double low, double high) = HintKinds.SizeOf(HintKind.Block);
-        return new HintSpot(world, yaw, low + (Unit(text, 0, 3) * (high - low)), ((2.0 * Unit(text, 0, 4)) - 1.0) * 0.08);
-    }
-
     /// <summary>Says whether a model stands clear of the water.</summary>
     /// <remarks>
     /// <para>Purpose: No part of a model may stand over water, and its middle alone does not say so. The middle and eight points of its outline, turned and scaled as the model is drawn and pushed out by a margin, are tested against the water texture that the terrain draws. A block and a heap of rubble take the stricter quarter share, and every other hint the half share.</para>
@@ -219,11 +188,11 @@ public static class HintPlacement
         return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < limit;
     }
 
-    /// <summary>Gives a heap its shape, its squash and its height, from the hash of its cell.</summary>
+    /// <summary>Gives a heap its shape, its squash, its widening and its height, from the hash of its cell.</summary>
     /// <remarks>
     /// <para>Purpose: Heaps do not all look the same, and a heap looks the same every time.</para>
     /// <para>When to use: For each heap of rubble, on the world map and in a battle.</para>
-    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, and its height times a factor in <see cref="HintKinds.RubbleRise"/>.</para>
+    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, its width times a factor in <see cref="HintKinds.RubbleSpread"/>, and its height times a factor in <see cref="HintKinds.RubbleRise"/> and by 1 plus half of the widening over 1.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
     /// </remarks>
     /// <param name="heap">The heap.</param>
@@ -234,12 +203,14 @@ public static class HintPlacement
         ArgumentNullException.ThrowIfNull(heap);
         string text = $"{cell}:{HintKind.Rubble}";
         double Within((double Low, double High) range, int axis) => range.Low + (Unit(text, index, axis) * (range.High - range.Low));
+        double spread = Within(HintKinds.RubbleSpread, 9);
         return heap with
         {
+            Width = heap.Width * spread,
             Variant = Math.Min((int)(Unit(text, index, 5) * HintMeshData.RubbleVariants), HintMeshData.RubbleVariants - 1),
             StretchX = Within(HintKinds.RubbleStretch, 6),
             StretchZ = Within(HintKinds.RubbleStretch, 7),
-            Height = heap.Height * Within(HintKinds.RubbleRise, 8),
+            Height = heap.Height * Within(HintKinds.RubbleRise, 8) * (1.0 + ((spread - 1.0) / 2.0)),
         };
     }
 

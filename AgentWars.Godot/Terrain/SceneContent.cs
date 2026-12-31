@@ -105,6 +105,15 @@ internal sealed record SceneContent
     /// </remarks>
     public UrbanSpots? Urban { get; init; }
 
+    /// <summary>The streets of the urban cells, or empty for the map proof and while the Urban blocks and rubble effect is off at launch.</summary>
+    /// <remarks>
+    /// <para>Purpose: The set of urban cells never changes, so the patches are made once on the loading worker (<see cref="StreetGrid"/>).</para>
+    /// <para>When to use: Read by <see cref="MapScene"/> when it builds the hints.</para>
+    /// <para>Expected outcome: One patch for each urban hex of a match map, or one for a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<StreetPatch> Streets { get; init; }
+
     /// <summary>For a battle, the level of each urban cell of the whole map, so a city's blocks stand as on the world map.</summary>
     public IReadOnlyDictionary<HexCell, HintLevel> UrbanLevels { get; init; } = System.Collections.Frozen.FrozenDictionary<HexCell, HintLevel>.Empty;
 }

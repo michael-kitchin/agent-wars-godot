@@ -1,14 +1,23 @@
-# Builds the solution and runs every automated test and check on Windows and Linux for each pull request.
+# Builds the solution and runs every automated test and check on Windows and Linux for each pull request,
+# and for each push to main that changes more than documents, so main has a status of its own.
 # Needs no model key, no Godot program and no raw map sources. The Godot load check runs by hand.
 name: Checks
 
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'doc/**'
+      - '.spec/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

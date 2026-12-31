@@ -272,7 +272,7 @@ internal sealed class PlaceNameLabels : IDisposable
             label.Modulate = fill;
         }
 
-        Color halo = Rgba(ink.Halo, ink.HaloOpacity * name.Opacity);
+        Color halo = Rgba(ink.Halo, name.Style.HaloOpacity(ink) * name.Opacity);
         if (label.OutlineModulate != halo)
         {
             label.OutlineModulate = halo;

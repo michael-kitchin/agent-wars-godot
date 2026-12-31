@@ -33,12 +33,21 @@ public static class HintKinds
 
     /// <summary>The range of a heap's squash along each of its ground axes, chosen by the hash of its cell.</summary>
     /// <remarks>
-    /// <para>Purpose: Heaps of one shape still differ. A heap is never widened, so it stays as far from water and neighbors as its footprint says.</para>
+    /// <para>Purpose: Heaps of one shape still differ. The squash comes before <see cref="RubbleSpread"/> widens the heap.</para>
     /// <para>When to use: By <see cref="HintPlacement.ShapeHeap"/>.</para>
     /// <para>Expected outcome: 0.85 to 1.0.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public static readonly (double Low, double High) RubbleStretch = (0.85, 1.0);
+
+    /// <summary>The range of a heap's widening, chosen by the hash of its cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Rubble spills unevenly. A wide heap may reach past its street square, over its neighbors and over water, though its middle is always on land. Its height grows by half of the widening (<see cref="HintPlacement.ShapeHeap"/>), so a wide heap is not flattened.</para>
+    /// <para>When to use: By <see cref="HintPlacement.ShapeHeap"/>.</para>
+    /// <para>Expected outcome: 1 to 3 times as wide, and so 1 to 2 times as high.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public static readonly (double Low, double High) RubbleSpread = (1.0, 3.0);
 
     /// <summary>The range of a heap's squash or stretch in height, chosen by the hash of its cell.</summary>
     /// <remarks>
@@ -126,7 +135,7 @@ public static class HintKinds
 
     /// <summary>What a level does to a kind on the world map.</summary>
     /// <remarks>
-    /// <para>Purpose: Trees, grass, reeds, dunes, rocks and floes get more numerous and taller. A block is one for each cell, so it gets wider and much taller instead. Rubble has one step, since a fallen city is flat everywhere.</para>
+    /// <para>Purpose: Trees, grass, reeds, dunes, rocks and floes get more numerous and taller. A cell's blocks fill its street squares, so a block gets wider and much taller instead. Rubble has one step, since a fallen city is flat everywhere.</para>
     /// <para>When to use: When a hex's models are placed.</para>
     /// <para>Expected outcome: The factors. The tallest model at the high level still ends well under a hovering piece.</para>
     /// <para>Exceptions: None.</para>

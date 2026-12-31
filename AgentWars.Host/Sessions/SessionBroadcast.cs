@@ -218,7 +218,7 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
         foreach ((ClientConnection client, SeatId? viewAs) in observers.Watching)
         {
             MatchView final = ObserverView(viewAs);
-            client.Send(new MatchEnded(final) { IsObserver = true, ViewAs = viewAs, Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, final, viewAs) });
+            client.Send(new MatchEnded(final) { IsObserver = true, ViewAs = viewAs, Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, final, viewAs, true) });
         }
     }
 
@@ -250,7 +250,13 @@ internal sealed class SessionBroadcast(HostedMatch match, SeatClaims claims, Obs
     public ObserverViewUpdate ObserverViewFor(ClientConnection client, SeatId? viewAs, ImmutableArray<SeatStatus> statuses)
     {
         MatchView view = ObserverView(viewAs);
-        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client), client.IsLocal), BattlePaused = claims.BattleWaitsForReturn(match.State.Battle), Reports = ReportsFor(viewAs), Births = match.Births.For(match.Map, match.State, view, viewAs) };
+        ImmutableArray<UnitBirth> births = match.Births.For(match.Map, match.State, view, viewAs, true);
+        if (ServiceRecordAccess.IsHiddenFrom(match, claims, client))
+        {
+            (view, births) = (ServiceRecordAccess.Without(view), ServiceRecordAccess.Without(births));
+        }
+
+        return new(view, viewAs, statuses) { CanChangeOptions = options.MayChange(claims.SeatOf(client), client.IsLocal), BattlePaused = claims.BattleWaitsForReturn(match.State.Battle), Reports = ReportsFor(viewAs), Births = births };
     }
 
     /// <summary>Lists each seat's last report for an observer of every side.</summary>

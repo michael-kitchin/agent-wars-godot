@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
@@ -144,6 +145,16 @@ internal sealed class MapInspection
         _context = null;
         _overlays.Clear();
     }
+
+    /// <summary>The weather that the last view shows on a hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a documentation shot find a hex in snow without a fixed cell.</para>
+    /// <para>When to use: After a view was shown.</para>
+    /// <para>Expected outcome: The hex's weather this turn, or mild with the weather bonus off or before any view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cell">The strategic hex.</param>
+    public WeatherState WeatherOf(HexCell cell) => _map is null || _view is null ? WeatherState.Mild : ShownWeather.ForHex(_map, _view, cell);
 
     /// <summary>Follows the held key and keeps the layer current.</summary>
     /// <remarks>

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Units;
 
@@ -82,7 +83,7 @@ public static class UnitRepair
                 .OrderByDescending(unit => unit.StepsLost)
                 .ThenBy(unit => unit.Id.ToString(), StringComparer.Ordinal))
             {
-                int price = StrengthPrices.RepairPrice(map.Profile.Rules, state.Settings, unit.Type);
+                int price = RankBenefits.RepairPrice(map.Profile.Rules, state.Settings, unit.Type, ServiceLookup.Of(state, unit.Id));
                 if (spent.GetValueOrDefault(hex) + price > points)
                 {
                     break;

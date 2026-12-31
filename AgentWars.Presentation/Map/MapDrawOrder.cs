@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The street grid comes next, under every line. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The smoke over rubble rises through them. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -12,29 +12,38 @@ public static class MapDrawOrder
     /// <summary>The heat shimmer, first of all, so that it moves only the opaque ground and everything drawn after it stays crisp.</summary>
     public const int HeatShimmer = -30;
 
+    /// <summary>The street grid and paved tint of the cities, under every line, so that each border draws over the streets.</summary>
+    public const int StreetGrid = -26;
+
     /// <summary>State borders.</summary>
-    public const int StateBorders = -23;
+    public const int StateBorders = -25;
 
     /// <summary>Disputed state borders.</summary>
-    public const int DisputedStateBorders = -22;
+    public const int DisputedStateBorders = -24;
 
     /// <summary>National borders.</summary>
-    public const int NationalBorders = -21;
+    public const int NationalBorders = -23;
 
     /// <summary>Disputed national borders.</summary>
-    public const int DisputedNationalBorders = -20;
+    public const int DisputedNationalBorders = -22;
 
     /// <summary>Roads.</summary>
-    public const int Roads = -19;
+    public const int Roads = -21;
 
     /// <summary>Railways.</summary>
-    public const int Railways = -18;
+    public const int Railways = -20;
+
+    /// <summary>The clearance lights on the tallest city blocks, over the ground lines and under the cloud sheets.</summary>
+    public const int CityLights = -19;
 
     /// <summary>The lower cloud sheet, over the ground lines, which the cloud hazes with the ground.</summary>
-    public const int LowerCloudSheet = -17;
+    public const int LowerCloudSheet = -18;
 
     /// <summary>The upper cloud sheet.</summary>
-    public const int UpperCloudSheet = -16;
+    public const int UpperCloudSheet = -17;
+
+    /// <summary>The smoke over rubble, over the clouds that it rises into and under the walls, marks, names and pieces.</summary>
+    public const int Smoke = -16;
 
     /// <summary>The fortification walls, solid models that draw as if the cloud were not there, under the disks, the names and the coins.</summary>
     public const int FortificationWalls = -15;
@@ -136,6 +145,16 @@ public static class MapDrawOrder
     public static bool LiesOverTerritoryBorders(GroundLineKind kind) =>
         kind is GroundLineKind.NationalBorder or GroundLineKind.DisputedNationalBorder;
 
+    /// <summary>Tells whether a kind of ground line lies beneath the city blocks and rubble.</summary>
+    /// <remarks>
+    /// <para>Purpose: The user's choice: roads and railways never cross the foot of a block, as the streets do not. Borders say where a side's land ends, so they stay over the blocks.</para>
+    /// <para>When to use: When a line material is made, to pick its shader.</para>
+    /// <para>Expected outcome: True for roads and railways.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="kind">The kind of line.</param>
+    public static bool LiesUnderBlocks(GroundLineKind kind) => kind is GroundLineKind.Road or GroundLineKind.Railway;
+
     /// <summary>Gives every priority from the lowest to the highest.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a test check that the order rises strictly.</para>
@@ -145,8 +164,8 @@ public static class MapDrawOrder
     /// </remarks>
     public static IReadOnlyList<int> All { get; } =
     [
-        HeatShimmer, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways,
-        LowerCloudSheet, UpperCloudSheet, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
+        HeatShimmer, StreetGrid, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways, CityLights,
+        LowerCloudSheet, UpperCloudSheet, Smoke, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
         PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
     ];
 }

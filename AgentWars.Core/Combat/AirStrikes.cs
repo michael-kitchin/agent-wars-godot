@@ -96,14 +96,20 @@ internal static class AirStrikes
     {
         MatchState state = ledger.State;
         List<MatchUnit> enemies = [.. state.Units.Where(unit => unit.Cell == target && unit.Owner != striker.Owner)];
-        List<MatchUnit> defenders = [.. enemies.Where(unit => !IsLand(unit.Type) || !Cargo.SitsOut(ledger.Map, state, unit))];
+        List<MatchUnit> defenders = Defenders(ledger, target, striker.Owner);
         List<MatchUnit> victims = [.. enemies.Where(unit => !Cargo.RidesInAir(state, unit))];
+        ledger.NoteFight(striker.Id, AntiAirFire.HasShooter(defenders));
+        foreach (MatchUnit enemy in victims)
+        {
+            ledger.NoteFight(enemy.Id, true);
+        }
+
         if (hit && victims.Count > 0)
         {
             MatchUnit victim = CombatHits.NextVictim(ledger, victims)!;
-            if (!FortificationCombat.AbsorbHit(ledger, target, victim.Owner))
+            if (!FortificationCombat.AbsorbHit(ledger, target, victim.Owner) && CombatHits.Apply(ledger, victim, new HitSource(target, LossCause.AirStrike, striker.Owner)))
             {
-                CombatHits.Apply(ledger, victim, new HitSource(target, LossCause.AirStrike, striker.Owner));
+                ledger.StrikeKills[victim.Id] = striker.Id;
             }
         }
 
@@ -127,6 +133,7 @@ internal static class AirStrikes
     /// <param name="hit">Whether the strike hit.</param>
     private static void AgainstInfrastructure(CombatLedger ledger, MatchUnit striker, HexCell target, StrikeTarget type, bool hit)
     {
+        ledger.NoteFight(striker.Id, AntiAirFire.HasShooter(Defenders(ledger, target, striker.Owner)));
         if (hit)
         {
             (int rubbled, int stripped) = Destroy(ledger, target, type);
@@ -137,7 +144,17 @@ internal static class AirStrikes
                 {
                     ImmutableArray<MatchUnit> based = [.. ledger.State.Units.Where(unit => unit.Cell == target && unit.Type == UnitType.Air)];
                     CombatLosses.Remove(ledger, based, target, LossCause.AirBaseLost, striker.Owner);
+                    foreach (MatchUnit enemy in based.Where(unit => unit.Owner != striker.Owner))
+                    {
+                        ledger.StrikeKills[enemy.Id] = striker.Id;
+                    }
+
                     airUnits = based.Length;
+                }
+
+                if (type == StrikeTarget.Urban)
+                {
+                    ledger.StrikeCityCells.Add((striker.Id, target, rubbled));
                 }
 
                 ledger.State = QueuePruning.Apply(ledger.Map, ledger.State, target);
@@ -218,5 +235,12 @@ internal static class AirStrikes
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="type">The type.</param>
+    /// <summary>Lists the units in a hex that can answer an aircraft: another owner's, without the land units that sit out.</summary>
+    /// <param name="ledger">The ledger.</param>
+    /// <param name="target">The hex.</param>
+    /// <param name="owner">The aircraft's owner.</param>
+    private static List<MatchUnit> Defenders(CombatLedger ledger, HexCell target, Owner owner) =>
+        [.. ledger.State.Units.Where(unit => unit.Cell == target && unit.Owner != owner && (!IsLand(unit.Type) || !Cargo.SitsOut(ledger.Map, ledger.State, unit)))];
+
     private static bool IsLand(UnitType type) => type is UnitType.Infantry or UnitType.Armor;
 }

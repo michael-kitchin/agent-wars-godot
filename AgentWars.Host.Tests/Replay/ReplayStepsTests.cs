@@ -93,6 +93,11 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
 
         ReplayStep own = ReplaySteps.Build(reader, _map, 3, ReplayViewer.Of(seat));
         ReplayStep all = ReplaySteps.Build(reader, _map, 3, ReplayViewer.EverySide);
+        ReplayStep ended = ReplaySteps.Build(reader, _map, 3, ReplayViewer.Of(seat), true);
+
+        var theirs = own.View.OtherUnits.Select(unit => unit.Id).Where(id => id.Type != AgentWars.Core.Units.UnitType.Missile).ToHashSet();
+        Assert.All(own.Births.Where(birth => theirs.Contains(birth.Unit)), birth => Assert.Null(birth.Service));
+        Assert.All(ended.Births.Where(birth => theirs.Contains(birth.Unit)), birth => Assert.NotNull(birth.Service));
 
         int ownCount = own.View.Own.Units.Length + own.View.OtherUnits.Length;
         int allCount = all.View.OtherUnits.Length;

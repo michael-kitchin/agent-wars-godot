@@ -20,8 +20,11 @@ public static class WeatherZoom
     /// <summary>The cloud decks' strength at the widest zoom.</summary>
     public const double CloudFloor = 0.15;
 
-    /// <summary>The closeness at which the moving effects start.</summary>
+    /// <summary>The closeness at which the moving effects start: the heat shimmer and the cloud drift.</summary>
     public const double MotionStart = 0.86;
+
+    /// <summary>The closeness at which falling rain and snow start, a little wider than <see cref="MotionStart"/>.</summary>
+    public const double FallStart = 0.80;
 
     /// <summary>Gives how many hexes fit across the view at the point the camera looks at.</summary>
     /// <remarks>
@@ -59,7 +62,11 @@ public static class WeatherZoom
     /// <param name="closeness">The closeness, from 0 to 1.</param>
     public static double CloudStrength(double closeness) => CloudFloor + ((1.0 - CloudFloor) * closeness);
 
-    /// <summary>Gives the strength of the falling particles, the heat shimmer and the cloud drift.</summary>
+    /// <summary>Gives the strength of the heat shimmer and the cloud drift.</summary>
     /// <param name="closeness">The closeness, from 0 to 1.</param>
     public static double MotionStrength(double closeness) => Math.Clamp((closeness - MotionStart) / (1.0 - MotionStart), 0.0, 1.0);
+
+    /// <summary>Gives the strength of the falling rain and snow.</summary>
+    /// <param name="closeness">The closeness, from 0 to 1.</param>
+    public static double FallStrength(double closeness) => Math.Clamp((closeness - FallStart) / (1.0 - FallStart), 0.0, 1.0);
 }

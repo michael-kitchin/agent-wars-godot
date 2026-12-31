@@ -12,4 +12,5 @@ namespace AgentWars.Presentation.Selection;
 /// <param name="HitCoin">Whether the pointer was over a drawn coin.</param>
 /// <param name="Shift">Whether Shift is held.</param>
 /// <param name="SelectableInHex">How many of this seat's selectable units (not aboard a carrier) stand in the hex.</param>
-public readonly record struct ClickInput(bool SelectionEnabled, bool AimOn, bool HitCoin, bool Shift, int SelectableInHex);
+/// <param name="UnitsInHex">How many units the clicked piece stands for, of any owner, units aboard a carrier included.</param>
+public readonly record struct ClickInput(bool SelectionEnabled, bool AimOn, bool HitCoin, bool Shift, int SelectableInHex, int UnitsInHex);

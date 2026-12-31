@@ -176,6 +176,7 @@ public sealed class HireOrdersTests
         Assert.Equal(1000 - fee + ((room - expected) * (fee / room)), outcome.State.Seats[0].Credits);
         Assert.Empty(outcome.State.Seats[0].HireOrders);
         Assert.All(outcome.State.Units.Where(unit => unit.IsMercenary), unit => Assert.Equal(state.TurnNumber + 1, unit.FormedTurn));
+        Assert.All(outcome.State.Units.Where(unit => unit.IsMercenary), unit => Assert.Equal(AgentWars.Core.Service.HireOrigin.Raised, AgentWars.Core.Service.ServiceLookup.Of(outcome.State, unit.Id).Hire));
     }
 
     /// <summary>Three human seats hire at once and the order does not favor the first seat.</summary>

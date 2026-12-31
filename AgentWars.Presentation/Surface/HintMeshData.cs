@@ -76,6 +76,25 @@ public static class HintMeshData
         ],
     ];
 
+    /// <summary>The share of a stepped block's height that its full lower part takes.</summary>
+    public const double StepHeight = 0.72;
+
+    /// <summary>The share of the footprint, each way, that a stepped block's upper part takes.</summary>
+    public const double StepShare = 0.62;
+
+    /// <summary>The variant of <see cref="HintKind.Block"/> that has a stepped top, and 0 is the plain box.</summary>
+    public const int SteppedVariant = 1;
+
+    /// <summary>Gives the triangles of a high block: a full box with a narrower one on top, as tall as a plain block in all.</summary>
+    /// <returns>The triangles, in the unit box's frame.</returns>
+    public static ImmutableArray<HintPoint> SteppedBlock()
+    {
+        List<HintPoint> triangles = [];
+        Box(triangles, new HintPoint(0.0, StepHeight / 2.0, 0.0), new HintPoint(1.0, StepHeight, 1.0), (0.0, 0.0), bottom: false);
+        Box(triangles, new HintPoint(0.0, (1.0 + StepHeight) / 2.0, 0.0), new HintPoint(StepShare, 1.0 - StepHeight, StepShare), (0.0, 0.0), bottom: false);
+        return [.. triangles];
+    }
+
     /// <summary>Gives the triangles of one heap shape.</summary>
     /// <param name="variant">The shape, from 0 to <see cref="RubbleVariants"/> less one.</param>
     public static ImmutableArray<HintPoint> Rubble(int variant)

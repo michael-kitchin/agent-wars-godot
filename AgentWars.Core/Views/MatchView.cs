@@ -5,6 +5,7 @@ using AgentWars.Core.Mercenaries;
 using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
@@ -162,6 +163,15 @@ public sealed record OwnView(
 /// <param name="Carrier">The unit that carries it, or null.</param>
 public sealed record OwnUnit(UnitId Id, HexCell Cell, int DisplayOrder, int FormedTurn, bool IsMercenary, UnitId? Carrier = null)
 {
+    /// <summary>What the unit has done.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client shows it in the unit tip and applies the rank benefits to its own units.</para>
+    /// <para>When to use: Only for this seat's own units. Another side's record goes out only as a birth record, when the viewer may read it.</para>
+    /// <para>Expected outcome: The record, or null for a missile and for a view from before records.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ServiceRecord? Service { get; init; }
+
     /// <summary>The hex that the unit was born in.</summary>
     /// <remarks>
     /// <para>Purpose: The range rules in bad weather read the weather tags of the birth hex, so the client needs it to check an order.</para>

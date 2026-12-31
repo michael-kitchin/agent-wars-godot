@@ -8,6 +8,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.Statistics;
 using AgentWars.Core.Units;
 
@@ -271,4 +272,13 @@ public sealed record MatchState(string MapId, uint Seed, MatchSettings Settings,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>> SightCueMemory { get; init; } = ImmutableSortedDictionary<SeatId, ImmutableSortedSet<UnitId>>.Empty;
+
+    /// <summary>What each unit has done, for the units that have a record.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit's rank and service tip come from its record, which survives a save and a load.</para>
+    /// <para>When to use: Read through <see cref="ServiceLookup.Of"/>. Only the rules write it.</para>
+    /// <para>Expected outcome: A unit with no entry has <see cref="ServiceRecord.Empty"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableSortedDictionary<UnitId, ServiceRecord> ServiceRecords { get; init; } = ImmutableSortedDictionary<UnitId, ServiceRecord>.Empty;
 }

@@ -25,4 +25,13 @@ public sealed record CalloutRow(BoardUnit Unit, string Text, SeatId? SeatFlag, b
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public Tooltips.TipIcon? WeatherMark { get; init; }
+
+    /// <summary>Gets the mark of the unit's damage.</summary>
+    /// <remarks>
+    /// <para>Purpose: A check, or one or two crosses in yellow or red, after the name, by <see cref="DamageMarks.Of"/>.</para>
+    /// <para>When to use: With step losses on, on every row of a world map callout.</para>
+    /// <para>Expected outcome: <see cref="Tooltips.TipIcon.None"/> with step losses off and in a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Tooltips.TipIcon DamageMark { get; init; }
 }

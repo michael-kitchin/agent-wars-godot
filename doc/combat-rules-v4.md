@@ -84,6 +84,8 @@ The rules that change because a match may have several humans are in [multiplaye
 
 #### What a Player May Notice
 
+- **A service record.** The port keeps what each unit has done (section 15). The reference keeps no such record.
+- **Ranks with benefits.** With step losses on, Veteran and Old Guard infantry and armor take no weather losses, and Old Guard units are repaired at half price (section 15). The reference has no ranks.
 - **Armor moves.** A human can make some armor moves that the reference refuses. The reference refuses a human's move when the straight line to the hex crosses a hex that armor cannot pass, even when its own screen offers that hex as a one-turn destination. Its AI commanders may go to any hex in that list. Here every seat gets the commanders' rule, so a listed hex is never refused (`MoveRules`), and no armor move that the reference accepts is refused.
 - **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
 - **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.
@@ -357,7 +359,7 @@ This is a rule of the port for the step losses option; the reference has none. A
 - A naval unit's hex has a seaport, and an air unit's hex has an airport.
 - The hex can pay.
 
-The price of a step is the unit's build cost in this match on this map (§2) divided by its hits, halves rounded up (`StrengthPrices.RepairPrice`): infantry 15, armor 27, naval 50 and air 45 on the global map. A hex pays from this turn's production points, its stored points plus its intact city cells, and what it spends is taken off what its build queue can spend that turn. In a hex, the unit with the most steps lost is repaired first, then by unit ID as ordinal text, until the next price does not fit. A hex with nothing queued keeps its stored points when the turn's income covers the price. Neutral never repairs.
+The price of a step is the unit's build cost in this match on this map (§2) divided by its hits, halves rounded up (`StrengthPrices.RepairPrice`): infantry 15, armor 27, naval 50 and air 45 on the global map. A hex pays from this turn's production points, its stored points plus its intact city cells, and what it spends is taken off what its build queue can spend that turn. In a hex, the unit with the most steps lost is repaired first, then by unit ID as ordinal text, until the next price does not fit. A hex with nothing queued keeps its stored points when the turn's income covers the price. Neutral never repairs. An Old Guard unit (section 15) pays half that price, rounded up (`RankBenefits.RepairPrice`), and the hex spends only what it paid.
 
 ---
 
@@ -577,6 +579,7 @@ This is a rule of the port; the reference has none. At the end of a turn, after 
 
 - It is infantry or armor, and its owner is a seat. Neutral never rolls.
 - It is not carried by another unit.
+- It is not a Veteran or Old Guard unit (section 15). Such a unit never rolls, so it draws no number.
 - It has more than one hit left, so weather never destroys a unit.
 - The weather in its hex is rain, snow or heat, and it has no birth tag for that weather.
 - It is not sheltered. A unit is sheltered when its owner controls the hex and the hex has at least as many intact city cells as the map's naval build minimum (`MapRules.NavalMinUrbanCells`, 10 on the global map).
@@ -1191,3 +1194,24 @@ A loaded ship that is already on a landing hex unloads there: the cargo assignme
 The port does this in `NeutralTransports`, where `ChooseLanding` picks the landing. A loaded Neutral air unit unloads where it stands.
 
 Neutral infantry and armor take every empty hex they enter, including a hex they only pass through, except a hex that still has a fortification. A Neutral ship does not take a hex by sailing. Fortifications that were on a knocked-out seat's hex stay, and Neutral is then their owner.
+
+## 15. The Service Record
+
+The port keeps a record of what each unit has done. The reference has none. `MatchState.ServiceRecords` holds the records by unit ID, a unit with no entry has an empty one, and a missile has no service. `ServiceTracker` adds each resolved strategic turn to them, after control is resolved and the air units without a base are removed, and before weather attrition and repair. It draws no number. A destroyed unit's record goes with it, at the end of the resolution or battle that removed it, or of the next resolution for a unit removed during planning (`ServiceTracker.Prune` takes any unit removed after the tracker ran).
+
+- **A fight** counts once per strategic turn, for a unit that did at least one of these: fired or was fired on in ranged fire, return fire included; took part in a melee; flew an air strike or an air drop; stood among the victims of an air strike on units.
+- **A fight under fire** is a fight in which the unit was fired on (a defender of ranged fire, or an attacker that return fire could reach or did hit), took part in a melee, flew a strike or a drop against a hex that held a unit able to fire anti-air at it, or stood among the victims of a strike on units. A unit gets at most one a turn.
+- **Not fights:** sieges, missile strikes, and counter-fire from a city, airport or seaport with no anti-air unit present.
+- **Kills.** For each enemy unit that ranged fire, return fire or melee destroys, every surviving unit of the side that hit gains one. The air unit whose strike destroyed a unit gains one, an enemy air unit lost with its airport included. Cargo lost with its carrier gives none.
+- **Hits taken** counts each combat hit that removed a step and left the unit alive. A step lost to weather is not a hit.
+- **Farthest** is the greatest straight-line distance, in strategic hexes, between the unit's hex at the end of a turn and its birth hex.
+- **Drops** counts each air drop in which the infantry landed.
+- **Sealift** counts, for a naval unit, each land unit that left it on a hex other than the one it boarded at. Units board and land in planning too, so each land unit's carriage is compared with where it boarded at the start of the resolution and again at its end. Air carriers are not counted, because drops have their own count.
+- **Sorties** counts each strike and each drop an air unit flew.
+- **City cells destroyed** counts the city cells its strikes destroyed.
+- **Rank** comes from fights under fire (`ServiceRanks`): Green for 0 or 1, Seasoned for 2 to 4, Veteran for 5 to 9 and Old Guard for 10 or more. A missile has no rank.
+- **Benefits of rank** (`RankBenefits`), only with step losses on: a Veteran or Old Guard infantry or armor unit never takes a weather loss, and an Old Guard unit of any type with a rank is repaired at half price.
+- **Honors** are named city hexes (`CityHexNames`), each earned once, newest first. Infantry and armor earn one when they stand on it, not aboard, at the end of a turn in which their side took control of it from another owner, Neutral included. An air unit earns one when its strike destroyed at least one city cell there.
+- **Hire.** A mercenary raised in a hex is `Raised` (`HireFilling`). A unit hired back from Neutral is `HiredFromNeutral`, unless it was raised first (`UnitTransfer.ToSeat`). A unit keeps the rest of its record, so one that deserts and is hired again keeps everything.
+- **Sides served.** The seats that owned a unit before it turned Neutral are kept in order, each once (`UnitTransfer.ToNeutral`). Neutral never counts.
+- **Battles** (`ServiceBattleCredit`). A record changes only when a battle closes. Each surviving parent that had sub-units in it gains one fight and one fight under fire for the battle's turn, unless it already has them for that turn, and the steps that the battle took from it as hits. A battle that replaces a turn's melee belongs to that turn. A battle started during planning belongs to the turn being planned. Each parent destroyed in the battle gives one kill to every surviving parent of the other party. Cargo lost with its carrier gives none.

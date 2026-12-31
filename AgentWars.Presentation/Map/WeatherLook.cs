@@ -85,6 +85,12 @@ public static class WeatherLook
     /// <summary>The color of rain cloud, darker than the wet ground so that its patches read as shade.</summary>
     public static readonly RgbColor RainCloudColor = new(0x4A, 0x50, 0x5D);
 
+    /// <summary>The noise value at which a rain cloud starts and is full, a narrower band than a snow cloud's so that its patches have edges.</summary>
+    public static readonly (double From, double To) RainCloudEdge = (0.40, 0.56);
+
+    /// <summary>The brightness of a rain cloud from its rim to its core, so that each patch reads as a heaped shape.</summary>
+    public static readonly (double Rim, double Core) RainCloudShade = (0.70, 1.55);
+
     /// <summary>The color of snow cloud.</summary>
     public static readonly RgbColor SnowCloudColor = new(0xF7, 0xF9, 0xFD);
 

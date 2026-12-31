@@ -73,6 +73,26 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private SceneContent _content = null!;
 
+    /// <summary>The clearance lights, or null for a scene with none.</summary>
+    public CityLightLayer? Lights => _lights;
+
+    /// <summary>Lets the weather and the clearance lights follow the camera.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both fade by how much map lies across the view.</para>
+    /// <para>When to use: Each frame that the scene is shown, after <see cref="Build"/>.</para>
+    /// <para>Expected outcome: Their strengths match the view.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The view's aspect.</param>
+    public void Follow(CameraPose pose, double aspect)
+    {
+        Weather.Follow(pose, aspect);
+        _lights?.Follow(pose, aspect);
+        _smoke?.Follow(pose, aspect);
+        _hints.Glow(Chrome.MotionSetting.Reduced);
+    }
+
     /// <summary>The terrain view of the scene.</summary>
     /// <remarks>
     /// <para>Purpose: The map view scrolls its columns with the camera.</para>
@@ -165,6 +185,25 @@ internal sealed partial class MapScene : Node3D
         AddLayer(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
+        if (!content.Streets.IsDefaultOrEmpty)
+        {
+            _streets = new StreetLayer(_terrain, content.Streets);
+            _streets.Build(UnexploredIn(looks));
+            AddLayer(_streets);
+        }
+
+        if ((content.Urban is not null || content.Battle) && !LookSwitches.LaunchedOff(LookEffect.Blocks))
+        {
+            _lights = new CityLightLayer(_terrain, content.Battle ? HintKinds.BattleBlockScale : 1.0);
+            AddLayer(_lights);
+        }
+
+        if (content.Proof is null && !LookSwitches.LaunchedOff(LookEffect.Smoke))
+        {
+            _smoke = new SmokeLayer(_terrain, content.Battle ? SmokeLook.BattleScale : 1.0);
+            AddLayer(_smoke);
+        }
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -184,6 +223,18 @@ internal sealed partial class MapScene : Node3D
             ApplySwitches();
         }
     }
+
+    /// <summary>The streets of the urban cells, or null for a scene with none.</summary>
+    private StreetLayer? _streets;
+
+    /// <summary>The clearance lights, or null for a scene with none.</summary>
+    private CityLightLayer? _lights;
+
+    /// <summary>The smoke over rubble, or null for a scene with none.</summary>
+    private SmokeLayer? _smoke;
+
+    /// <summary>The smoke over rubble, or null for a scene with none.</summary>
+    public SmokeLayer? Smoke => _smoke;
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;
@@ -324,7 +375,9 @@ internal sealed partial class MapScene : Node3D
     /// <param name="looks">One look for each surface cell, in surface order.</param>
     public void ApplyLooks(IReadOnlyList<CellLook> looks)
     {
-        _hints.Hide(UnexploredIn(looks));
+        HashSet<HexCell> unexplored = UnexploredIn(looks);
+        _hints.Hide(unexplored);
+        _streets?.Hide(unexplored);
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
 
@@ -369,8 +422,14 @@ internal sealed partial class MapScene : Node3D
         if (_content?.Urban is UrbanSpots spots)
         {
             _hints.ShowBlocks(_blocks.Next(board, spots));
+            _lights?.Show(
+            [
+                .. board.Marks.Where(marks => spots.Has(marks.Cell) && board.IsExplored(marks.Cell))
+                    .SelectMany(marks => spots.Lights(marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells).Select(light => (light, CityLightLook.ColorFor(board.ControllerOf(marks.Cell))))),
+            ]);
         }
 
+        _smoke?.Show(SmokeSources.ForBoard(board, _content?.Urban, _content!.Ground.Surface));
         return _blocks.PieceCells;
     }
 

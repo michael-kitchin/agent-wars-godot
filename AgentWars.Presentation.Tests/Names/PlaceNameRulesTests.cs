@@ -33,6 +33,27 @@ public sealed class PlaceNameRulesTests
         AssertSameButSize(PlaceNameRules.StyleForView(PlaceNameKind.Continent, 3, false), PlaceNameRules.StyleForView(PlaceNameKind.Continent, 4, false));
     }
 
+    /// <summary>State names are read over city blocks, so they alone of the place names are heavy.</summary>
+    /// <remarks>
+    /// <para>Purpose: A state name is heavier, with a wider and opaque halo.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The state style is heavy with a halo of 2 px, the rest are not, and a heavy name's halo is opaque.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStateNameIsHeavyWithAnOpaqueHalo()
+    {
+        PlaceNameStyle state = PlaceNameRules.StyleForView(PlaceNameKind.State, 7, true);
+        PlaceNameStyle country = PlaceNameRules.StyleForView(PlaceNameKind.Country, 7, true);
+        var ink = new PlaceNameInk(default, default, 0.85);
+
+        Assert.True(state.Heavy);
+        Assert.Equal(2, state.HaloWidthPx);
+        Assert.False(country.Heavy);
+        Assert.Equal(1.0, state.HaloOpacity(ink));
+        Assert.Equal(0.85, country.HaloOpacity(ink));
+    }
+
     /// <summary>Checks that two styles differ only in size.</summary>
     /// <remarks>
     /// <para>Purpose: The reference compares weight, spacing, halo and capitals one by one.</para>

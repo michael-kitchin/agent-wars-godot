@@ -4,7 +4,7 @@ This guide covers a match, from the new-game screen to the end. Downloading the 
 
 **Start:** [What This Is](#what-this-is) · [Setting Up a Match](#setting-up-a-match) · [The Screen](#the-screen) · [Your First Turn](#your-first-turn)
 
-**Play:** [Moving](#moving) · [Attacking](#attacking) · [Building and Paying](#building-and-paying) · [Battles](#battles) · [Talking to Commanders](#talking-to-commanders) · [Managing Commanders](#managing-commanders) · [Reading the Game](#reading-the-game) · [Weather](#weather) · [Agent-Only Games](#agent-only-games) · [Network Play](#network-play) · [Saving and Loading](#saving-and-loading) · [Recordings of the Electron Game](#recordings-of-the-electron-game)
+**Play:** [Moving](#moving) · [Attacking](#attacking) · [Damage and Repair](#damage-and-repair) · [Service and Ranks](#service-and-ranks) · [Building and Paying](#building-and-paying) · [Battles](#battles) · [Talking to Commanders](#talking-to-commanders) · [Managing Commanders](#managing-commanders) · [Reading the Game](#reading-the-game) · [Weather](#weather) · [Agent-Only Games](#agent-only-games) · [Network Play](#network-play) · [Saving and Loading](#saving-and-loading) · [Recordings of the Electron Game](#recordings-of-the-electron-game)
 
 **Reference:** [Units at a Glance](#units-at-a-glance) · [How a Turn Resolves](#how-a-turn-resolves) · [Winning and Losing](#winning-and-losing) · [Bonuses and Weather](#bonuses-and-weather) · [Battle Terrain and Roads](#battle-terrain-and-roads) · [Controls and Shortcuts](#controls-and-shortcuts) · [Things That May Surprise You](#things-that-may-surprise-you)
 
@@ -61,7 +61,7 @@ The first row is you. Each other row is an AI opponent, with a button under the 
 | Provider | Which OpenRouter host serves the model: Highest Throughput (the default), Lowest Price, Lowest Latency, or Priority Service (Nitro). |
 | Doctrine | How much risk the commander accepts. **Aggressive** attacks early, accepts losses, and strikes cities it doesn't plan to hold. **Balanced** uses speed and surprise, attacks weak points, and avoids the enemy's strengths. **Cautious** guards its home, fights only at an advantage, and grows its forces before attacking. **Random** draws one of those and reveals it when the match ends. |
 
-A key that you type is kept encrypted for your Windows account on Windows. On Linux and macOS it is kept in memory only, so type it again in each session. The game never writes a key to its log or to a match file.
+On Windows, the first AI side's key is saved encrypted for your Windows account. Keys for other sides last until you close the game, and so does every key on Linux and macOS, so type those again in each session. The game never writes a key to its log or to a match file.
 
 The popover's last button copies another row's settings. In the first opponent's settings it reads **Copy from Last Game** and fills the row from the game you played last. In a later row it copies the row above it, and **Add another opponent** does that for you. A copy keeps the opponent's own nickname.
 
@@ -88,7 +88,7 @@ A side that has no model or no key is played by the built-in commander. When you
 | Sight cues | Lines showing what each AI commander could see when it planned. Only while you're watching, and only with fog of war on. |
 | AI-to-AI messages | On by default. Commanders send messages to each other and to you, and make [agreements](#agreements). Untick it and they still exchange messages with you, but not with each other, and no one makes agreements: the five agreement choices are unavailable. Commanders always write [propaganda](#propaganda) for their own people. |
 | Auto-start AI | Turns opponent planning on when the match starts. Untick it to start with planning off. |
-| Step losses | On by default. With it on, armor and naval take three hits to destroy, infantry and air two, and missiles one. Units cost more, a damaged unit is repaired in a city its side controls, and weather can wear down infantry and armor. |
+| Step losses | On by default. Most units take two or three hits to destroy, cost more, and can be repaired in a city. Weather can also wear down infantry and armor. See [Damage and Repair](#damage-and-repair). |
 
 Click **Start game**. If an opponent has no model or no key, the game asks whether to start anyway, and the built-in commander plays that side.
 
@@ -96,7 +96,7 @@ Click **Start game**. If an opponent has no model or no key, the game asks wheth
 
 ### Changing Settings Mid-Match
 
-The **Settings** button on the top bar opens a dialog whose first tab, Match, shows the match's options. While you plan a turn on the world map, you can change the victory rule, the turn limit (no earlier than the current turn), AI-only battles, Beat limit, Sight cues, AI-to-AI messages, the four bonuses, and the five agreement choices. The change takes effect from the next turn's resolution. Turning AI-to-AI messages off stops the messages between commanders and ends agreements, but you can still message the commanders, and the chat panel and any message you'd staged stay. Earlier messages and agreements are kept, and they come back when you tick it again. A change to an agreement choice takes effect at once: the game ends the deals it no longer allows. Game size, Starting month, Fog of war, Nickname, and Auto-start AI stay as they are. To change a commander's model mid-match, use the [Command tab](#managing-commanders).
+The **Settings** button on the top bar opens a dialog whose first tab, Match, shows the match's options. While you plan a turn on the world map, you can change the victory rule, the turn limit (no earlier than the current turn), AI-only battles, Beat limit, Sight cues, AI-to-AI messages, the four bonuses, and the five agreement choices. The change takes effect from the next turn's resolution. Turning AI-to-AI messages off stops the messages between commanders and ends agreements, but you can still message the commanders, and the chat panel and any message you'd staged stay. Earlier messages and agreements are kept, and they come back when you tick it again. A change to an agreement choice takes effect at once: the game ends the deals it no longer allows. Game size, Starting month, Fog of war, Step losses, Nickname, and Auto-start AI stay as they are. To change a commander's model mid-match, use the [Command tab](#managing-commanders).
 
 In a match between computers only the host seat can change these options, and everyone else sees them locked. That tab also has the options that only such a match has, which [Network Play](#network-play) describes. The dialog's second tab, Settings, holds the options of your own computer: the camera's rotation and its speed, the sound, the window, the relief, the map palette, reduced motion, and a box for each of the map's visual effects. Each change applies at once, also during a match.
 
@@ -113,6 +113,8 @@ In a match between computers only the host seat can change these options, and ev
 | 7 | Map toast | Bottom right | Turn reports and errors. The chat panel hides while it shows. |
 | 8 | Console | Right | Tabs on its rail: **Orders** (what you've queued), **Reports** (every report and message this match), **Command** (the commanders), **Build** (every build queue you own), **Players** (the people of a match between computers, greyed out in solo play) and **Forces** (every unit you own). Click the selected tab to fold the console away. |
 | 9 | Ready | Bottom of the console | Ends your planning. The line above it says whether the commanders are still planning. |
+
+The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box under MAP EFFECTS on the Settings tab turns off both the smoke and the cinders.
 
 ### The Camera
 
@@ -195,7 +197,7 @@ Each air unit carries up to 2 infantry units, in two slots, and no armor. Load t
 - **Ferry:** with only air units selected, double-click one of your intact airports. The route can hop through other airports you control in one turn, each hop within 4 hexes. Infantry aboard arrives with it.
 - **Drop:** click the button immediately left of the reticle, then double-click a land hex within strike range. Every infantry unit aboard lands there and the air unit returns to its airport.
 - **Unload:** on the hex the air unit occupies, from the same stack list.
-- **Risk:** infantry aboard never fights. All of it dies if its air unit is destroyed, whether by a shot, a battle, losing its airport, or a ferry with nowhere to land. A drop is fired on with dice: each enemy that can fire at air rolls a d20 against its hit number until one hits, and the infantry land only when all miss.
+- **Risk:** infantry aboard never fights. All of it dies if its air unit is destroyed, whether by a shot, a battle, losing its airport, or a ferry with nowhere to land. Each enemy at the drop hex that can fire at air rolls a d20 against its hit number, and each hit [damages](#damage-and-repair) the air unit. If it survives, the infantry land whole.
 
 ## Attacking
 
@@ -209,8 +211,7 @@ Every attack starts the same way: select the units, click the reticle in the sel
 - **Invalid targets** get a tip that says why.
 - **A greyed reticle** means the selection can't fire, and pointing at it says why. Mixing air with other types does that, and so does infantry on the strategic map.
 - **Return fire** is automatic. Your units fire only when you aim them.
-
-- **Step losses:** with the option on, a hit takes one step off a unit instead of destroying it outright, and the last step destroys it. A damaged unit fights as before. The odds count the hits a unit has left.
+- **A hit** damages a unit, and enough of them destroy it. The odds count the hits a target has left. See [Damage and Repair](#damage-and-repair).
 
 ### Ranged Fire
 
@@ -230,13 +231,13 @@ Air units sit at an airport and don't march. Each turn an air unit does one thin
 
 | Target | A hit | Shooting back at the striker |
 | --- | --- | --- |
-| **Enemy Units** | Removes one unit, or one of the holder's fortifications first. | Armor, naval, and air units based there shoot back, and any hit destroys the striker. Strategic infantry can't. |
+| **Enemy Units** | Damages one unit, or removes one of the holder's fortifications first. | Armor, naval, and air units based there each shoot back. Strategic infantry can't. |
 | **Production** | Destroys 9 city cells (or the map's own number on a regional map), lowering that hex's production for good. | 15% |
 | **Airports** | Wrecks one airport cell and destroys every air unit based there. | 35% |
 | **Seaports** | Wrecks one seaport cell. Ships are unaffected. | 15% |
 
 - **Fortified cells** lose only their fortification and stay intact.
-- **Shooting back** happens whether or not the strike hits.
+- **Shooting back** happens whether or not the strike hits. Each hit damages the striker, and an air unit is destroyed by its second.
 - **For good:** destroyed cities, airports, and seaports never rebuild. You can bomb your own.
 - **Losing a base:** an air unit dies if an enemy ground unit takes its airport hex, or a strike wrecks that hex's airport.
 
@@ -247,6 +248,93 @@ Select only missiles, then click the reticle. Double-click an explored hex in ra
 ![Select only missiles, then click the reticle. Double-click an explored hex in range. The dotted line shows the launch.](media/missile-launch.png)
 
 A missile is built at an Advanced city. It never moves, sees nothing, and launches once, at any explored hex in range, including its own. Every city, airport, and seaport cell in the target hex is destroyed on a d20 roll of 10 or less, and a fortified cell loses only its fortification. Air units based at a destroyed airport die. Other units are unharmed. A spent missile isn't counted as a combat loss. Missiles can't launch in a battle.
+
+## Damage and Repair
+
+Most units take more than one hit to destroy. Each hit takes one step off a unit, and losing the last one destroys it. A damaged unit moves, sees, carries, and rolls the same as a whole one, so it's still dangerous, but it brings less to a [battle](#units-in-battles).
+
+This is the **Step losses** option, which is on by default. With it off, one hit destroys any unit, units cost less, and there's no damage to see or repair.
+
+| | Infantry | Armor | Naval | Air | Missile |
+| --- | --- | --- | --- | --- | --- |
+| Hits to destroy | 2 | 3 | 3 | 2 | 1 |
+| Repair price per step, global map | ⚒︎15 | ⚒︎27 | ⚒︎50 | ⚒︎45 | None |
+
+### Seeing Damage
+
+![Three armor pieces: a whole one, one with a few short cracks, and one with deep cracks and a chipped rim.](media/damage-map-pieces.png)
+
+*Whole, damaged, and one hit from destruction.*
+
+- **On the map:** a damaged unit's piece is cracked. A few short cracks mean it can take another hit. Deep cracks and a chipped rim mean the next hit destroys it, and in a stack, that disk sits askew unless it's on top.
+- **In the stack list:** a green check marks a whole unit. A damaged unit has one cross for one step lost and two for two. The cross is yellow while the unit can take another hit, and red when the next hit destroys it.
+- **In the unit tip:** the Strength line shows the hits left, such as 2/3, and the repair price if the unit is yours.
+- **On the Forces tab:** your damaged units show their hits left after their names.
+- **In reports:** Updates lists your units that were damaged, repaired, or worn by weather.
+
+| *Damage marks in the stack list.* | *The Strength line of a damaged unit's tip.* |
+| --- | --- |
+| ![A stack list with three armor units: a green check after the first name, one yellow cross after the second, and two red crosses after the third.](media/damage-stack-list.png) | ![An armor unit's tip, whose Strength line reads 2/3 with one yellow cross and a repair price of 80 points.](media/damage-unit-tip.png) |
+
+![The end-of-turn update, whose Updates section lists units that were damaged, repaired and worn by weather.](media/damage-report.png)
+
+### Who Takes a Hit
+
+- **Fortifications go first:** a [fortification](#fortifications) soaks a hit on the holder's units before any of them is damaged.
+- **Weakest defense next:** hits go to the units with the lowest defense, as in [How a Turn Resolves](#how-a-turn-resolves).
+- **Hits spread out:** among units of that type, the one with the most hits left takes the next hit. A stack of three whole infantry units can take three hits without losing any of them.
+- **Cargo is safe** while its carrier survives. If the carrier is destroyed, its cargo goes with it.
+- **Some losses skip the steps:** an air unit that loses its airport is destroyed, however many hits it has left.
+
+### Repair
+
+A damaged unit regains one step at the end of the turn when it's in one of your cities. You don't give an order for it.
+
+- **Where:** a hex you control with at least one intact city cell and no units but yours. Naval needs a seaport there, and air needs an airport. Units on a neutral border hex, or aboard a ship or an air unit, aren't repaired.
+- **Price:** a unit's price divided by its hits. The table has the global map's prices, and a regional map's follow its own.
+- **Who pays:** the hex does, from its points for the turn and any it has saved. Repair comes before building, so a queue there can take longer than the popup says.
+- **Several units:** the most damaged is repaired first, then the next, for as long as the hex can pay.
+- **Neutral units** are never repaired. Damage stays with a unit that deserts or is rehired.
+
+Pulling a damaged unit back to a city is usually cheaper than losing it: a step of armor costs a third of a new unit.
+
+## Service and Ranks
+
+Every unit except a missile keeps a record of what it has done, and earns a rank by surviving fights under fire. To read it, rest the pointer on the unit's flag, in the stack list or anywhere else it appears. The **Service** section is at the end of the tip.
+
+| Rank | Fights under fire | What it gives |
+| --- | --- | --- |
+| Green | 0 or 1 | Nothing |
+| Seasoned | 2 to 4 | Nothing |
+| Veteran | 5 to 9 | Infantry and armor lose no steps to the [weather](#weather-attrition). |
+| Old Guard | 10 or more | Infantry and armor lose no steps to the weather, and a unit of any type is repaired at half price. |
+
+- **What counts:** being shot at (return fire included), melee, being in a hex when an air strike targets its units, and flying a strike or drop against units that can shoot back. A unit earns at most one a turn, and a whole battle counts as one.
+- **What doesn't:** sieges, missile strikes, and fire from a city, airport, or seaport itself.
+- **No bonus to rolls:** a rank never changes a hit number, and its benefits need Step losses on.
+- **It stays with the unit:** a mercenary that deserts keeps its rank and record when it's rehired. A destroyed unit's record is gone.
+
+### Reading a Service Record
+
+The tip shows only the rows that a unit has something for.
+
+| *An Old Guard armor unit.* | *A Veteran air unit, hired as a mercenary.* |
+| --- | --- |
+| ![The tip of an Old Guard armor unit, with its rank, benefits, record, farthest distance and honors.](media/service-old-guard-armor.png) | ![The tip of a Veteran air unit, with its rank, record, sorties, where it was hired and its honors.](media/service-veteran-air.png) |
+
+| Row | What it shows |
+| --- | --- |
+| Rank | The rank and time served, such as "Veteran · 8 months" (weeks on a regional map). |
+| Benefit | What the rank gives. |
+| Record | Fights, kills, and hits taken. Every surviving unit on the side that destroyed an enemy with fire or in melee gets the kill. An air strike's kill goes to the air unit that flew it. |
+| Farthest | Infantry and armor: the farthest it has been from its birthplace, in hexes. |
+| Drops | Infantry: air drops it landed from. |
+| Sealift | Naval: units it has landed. |
+| Sorties | Air: strikes and drops flown, and city cells destroyed. |
+| Hired | Mercenaries: where it was raised, or that it was hired from Neutral, and how many sides it has served. |
+| Honors | Infantry, armor, and air: named cities it helped take, or bombed. The newest three show, with a count of the rest. |
+
+You can read only your own units' records during a match. Once it ends, or when you only watch, you can read every side's. If you're knocked out of a network game and keep watching, you can't read any while another person is still playing.
 
 ## Building and Paying
 
@@ -264,16 +352,15 @@ Click the production panel (⚒︎) of one of your hexes to open the build popup
 - **Idle hexes save nothing:** points build up only in hexes with a queue or Keep building on.
 - **Where you can build:** in your home, or on a hex that holds one of your units or fortifications at the end of the turn. Elsewhere the queue pauses and its points are discarded. A paused queue says why in the popup.
 - **Only legal choices:** the list offers only what that hex can build. Ships need a seaport with water beside it. Air needs an airport. Missiles need an Advanced city.
+- **Repairs come first:** a damaged unit in the hex is [repaired](#repair) from the same points before the queue gets them.
 - **Bombing hurts:** destroyed city cells lower income for the rest of the match.
 - **Neutral borders:** on a regional map, hexes on the neutral border produce nothing, and you can't fortify them or raise mercenaries there.
 
 Costs, city-cell minimums, and caps are in [Units at a Glance](#units-at-a-glance).
 
-- **Step losses:** with the option on, unit and mercenary prices are higher than the ones below, and the build popup and the Forces section show the current ones. A damaged unit in a city that its side controls is repaired at the end of the turn, paid from that hex's production, so the queue there can take longer.
-
 ### Fortifications
 
-A fortification soaks a hit that would have removed one of the holder's units. Queue **Fortification** in a city's build popup. Each one fortifies one intact city cell, at infantry's price, and the queue pauses when every cell is fortified. A fortified hex shows a wall around it, built of gray stone with the holder's color on top. The more of the hex that is fortified, the more wall it has: corner bastions first, then a low wall that joins them, then taller bastions, then a taller wall.
+A fortification soaks a hit on one of the holder's units. Queue **Fortification** in a city's build popup. Each one fortifies one intact city cell, and the queue pauses when every cell is fortified. A fortified hex shows a wall around it, built of gray stone with the holder's color on top. The more of the hex that is fortified, the more wall it has: corner bastions first, then a low wall that joins them, then taller bastions, then a taller wall.
 
 ![A hex whose queue has fortified it, with low gray stone bastions at its corners, topped in the holder's color.](media/fortification-map.png)
 
@@ -285,7 +372,7 @@ A fortification soaks a hit that would have removed one of the holder's units. Q
 
 ### Credits and Hiring
 
-Credits (`¤`) pay for mercenaries. Your treasury starts at 0 and only you see it. Buy credits with a **Credits** row in a build queue: each one costs that map's infantry price and adds ¤20.
+Credits (`¤`) pay for mercenaries. Your treasury starts at 0 and only you see it. Buy credits with a **Credits** row in a build queue: each one costs the same as a fortification and adds ¤20.
 
 1. Open a city's build popup, or a Hire marker on a hex where you can hire but can't build.
 2. Open the Hire tab.
@@ -297,7 +384,7 @@ Credits (¤) sit beside Production (⚒︎) in the top bar. With mercenaries, up
 | --- | --- |
 | ![The Hire tab of a city's build popup, with one raise in the Hire Queue.](media/hire-panel.png) | ![Credits (¤) sit beside Production (⚒︎) in the top bar. With a mercenary, the upkeep is added as + ¤N/turn.](media/credits-topbar.png) |
 
-- **Raise:** on an explored hex outside other sides' homes that holds no units or fortifications but yours. A hex can raise up to twice its city cells in production points, at that map's unit prices.
+- **Raise:** on an explored hex outside other sides' homes that holds no units or fortifications but yours. A hex can raise up to three times its city cells in production points each turn, at that map's unit prices (twice with Step losses off).
 - **Rehire:** a Neutral unit you can see, except one aboard a ship, one carrying cargo, or one in a hex another side has fortified. You can't see who's aboard a ship, so an order for a unit that turns out to be aboard one is accepted and its fee is refunded in full when the turn resolves.
 - **Never:** missiles are never hired, and there's no hiring in a battle.
 - **The fee** comes out of the treasury when you place the order. Removing the order, or a count that doesn't fill, returns it. Prices are on the mercenary row of [Units at a Glance](#units-at-a-glance).
@@ -318,7 +405,7 @@ You can also start a battle while you plan. Zoom in about five wheel steps, and 
 
 A battle you fight takes place inside one strategic turn. Every side sets the strategic game aside for that turn, and units elsewhere keep following their existing orders. So you have to choose where to focus your attention.
 
-You win a battle by destroying the other side's units, or you can leave at any time with **Exit Battle**. Each strategic unit with half or more of its sub-units left returns to the strategic map. To keep things simple, there's no lasting battle damage. When a side is wiped out, a window says who won and shows a summary of the beats fought and the sub-units each side lost and destroyed. Press **Exit Battle** to go back to the world map, and the game presses Ready for you once the AI sides have finished planning. After the header's **Exit Battle** you get a toast and an entry in Reports instead.
+You win a battle by destroying the other side's units, or you can leave at any time with **Exit Battle**. A unit with any sub-units left returns to the strategic map, [damaged](#units-in-battles) to match the ones it lost. With Step losses off, it needs half or more of them left, and returns whole. When a side is wiped out, a window says who won and shows a summary of the beats fought and the sub-units each side lost and destroyed. Press **Exit Battle** to go back to the world map, and the game presses Ready for you once the AI sides have finished planning. After the header's **Exit Battle** you get a toast and an entry in Reports instead.
 
 An ignored or abandoned battle can go on for more turns. Its hex keeps its magnifier marker, and you can click it to join or rejoin.
 
@@ -414,12 +501,12 @@ The console's **Command** tab (its header reads Commanders) is where you run the
 
 ### Turn Reports
 
-After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. **Updates** lists what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
+After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. **Updates** lists which of your units were damaged, repaired, or worn by weather, what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
 
 ### Tooltips, Map Modes, and the Legend
 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
-- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for the bonuses it was born with.
+- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for its strength and the bonuses it was born with. Your own units' tips end with their [service record](#service-and-ranks).
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
 - **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icon of every hex (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
@@ -547,21 +634,21 @@ Each piece, on the global map and across the 23 regional maps. In a regional gam
 
 | | Unit | Global game | Regional game |
 | --- | --- | --- | --- |
-| ![Infantry token](media/token-infantry.png) | **Infantry** Attack 3, defense 7, cap 12 | Field armies, ⚒︎20, 1+ city cells. Moves 1 hex. Melee only. | Divisions, ⚒︎8–60, 1+ city cells. Moves 1 hex. Melee only. |
-| ![Armor token](media/token-armor.png) | **Armor** Attack 10, defense 7, cap 8 | Field armies, ⚒︎40, 2+ city cells. Moves 2 hexes. Fires 1 hex. | Divisions, ⚒︎16–120, 2–7 city cells. Moves 2 hexes. Fires 1 hex. |
-| ![Naval token](media/token-naval.png) | **Naval** Attack 7, defense 7, cap 8 | Fleets, ⚒︎100, 10+ city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries 4 infantry, 2 armor, or 1 armor and 2 infantry. | Task forces, ⚒︎40–300, 5–31 city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries the same. |
-| ![Air token](media/token-air.png) | **Air** Attack 10, defense 3, cap 6 | Air wings, ⚒︎60, 5+ city cells and an airport. Ferries through owned airports, 4 hexes per hop. Strikes 3 hexes from base. Carries 2 infantry. | Air groups, ⚒︎24–180, 3–17 city cells and an airport. Ferries and strikes the same. Carries 2 infantry. |
+| ![Infantry token](media/token-infantry.png) | **Infantry** Attack 3, defense 7, cap 12 | Field armies, ⚒︎30, 1+ city cells. Moves 1 hex. Melee only. | Divisions, ⚒︎12–90, 1+ city cells. Moves 1 hex. Melee only. |
+| ![Armor token](media/token-armor.png) | **Armor** Attack 10, defense 7, cap 8 | Field armies, ⚒︎80, 2+ city cells. Moves 2 hexes. Fires 1 hex. | Divisions, ⚒︎32–240, 2–7 city cells. Moves 2 hexes. Fires 1 hex. |
+| ![Naval token](media/token-naval.png) | **Naval** Attack 7, defense 7, cap 8 | Fleets, ⚒︎150, 10+ city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries 4 infantry, 2 armor, or 1 armor and 2 infantry. | Task forces, ⚒︎60–450, 5–31 city cells and a seaport on the water. Moves 2 hexes, water and coast. Fires 2 hexes. Carries the same. |
+| ![Air token](media/token-air.png) | **Air** Attack 10, defense 3, cap 6 | Air wings, ⚒︎90, 5+ city cells and an airport. Ferries through owned airports, 4 hexes per hop. Strikes 3 hexes from base. Carries 2 infantry. | Air groups, ⚒︎36–270, 3–17 city cells and an airport. Ferries and strikes the same. Carries 2 infantry. |
 | ![Missile token](media/token-missile.png) | **Missile** Never rolls, hit last, cap 2 | ⚒︎200, 21+ city cells (Advanced). Doesn't move. Launches once, 12 hexes. | ⚒︎80–600, 6–59 city cells (Advanced). Doesn't move. Launches once, 5–14 hexes. |
-| ![Mercenary token](media/token-mercenary.png) | **Mercenary** Any type but missile, no cap | Raise: ⚒︎ unit price plus one turn of upkeep. Rehire: two turns of upkeep. The fee is paid when ordered and returned if removed or unfilled. Upkeep: ¤5 infantry, ¤10 armor, ¤15 air, ¤25 naval. | The same credits, with ⚒︎ at that map's unit price. |
+| ![Mercenary token](media/token-mercenary.png) | **Mercenary** Any type but missile, no cap | Raise: ⚒︎ unit price plus one turn of upkeep. Rehire: two turns of upkeep. The fee is paid when ordered and returned if removed or unfilled. Upkeep: ¤8 infantry, ¤20 armor, ¤23 air, ¤38 naval. | The same credits, with ⚒︎ at that map's unit price. |
 | ![Fortification token](media/token-fortification.png) | **Fortification** Soaks one hit on the holder's units, no cap | ⚒︎20 per city cell. Needs an intact city cell. | ⚒︎8–60 per city cell. |
 | | **Credits** (¤) Pay mercenaries, no cap | ⚒︎20 buys ¤20. | ⚒︎8–60 buys ¤20. |
 
-- **Prices with step losses:** the prices above are the ones with Step losses off. With it on, as a new match has it, infantry, naval and air cost half as much again, armor costs twice as much and a missile costs the same, and the same goes for the unit price of a raised mercenary. A city can raise mercenaries worth three times its production each turn instead of twice.
+- **With Step losses off,** units cost less: on the global map, infantry ⚒︎20, armor ⚒︎40, naval ⚒︎100, and air ⚒︎60, with upkeep of ¤5, ¤10, ¤25, and ¤15. Missiles, fortifications, and Credits cost the same either way.
 - **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
 - **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
-- **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The stack list, the unit tip and the Forces tab show a damaged unit's hits left, such as 2/3.
+- **Hits to destroy:** armor and naval take 3, infantry and air 2, and a missile 1. See [Damage and Repair](#damage-and-repair).
 - **Regional maps:** those ranges run from the cheapest map to the dearest. The new-game screen shows the chosen map's own prices and Advanced size, and [region-vs-region.md](region-vs-region.md) lists every map's.
-- **Advanced mercenaries:** with the tech bonus on, a mercenary born in an Advanced city costs about twice the upkeep: infantry ¤10, armor ¤20, air ¤30, naval ¤50.
+- **Advanced mercenaries:** with the tech bonus on, a mercenary born in an Advanced city costs about twice the upkeep: infantry ¤15, armor ¤40, air ¤45, naval ¤75.
 
 ### Units in Battles
 
@@ -578,6 +665,14 @@ Each unit splits into sub-units that keep its attack and defense, and reach and 
 
 A missile becomes one sub-unit that doesn't move or fire.
 
+A damaged unit brings fewer sub-units, and one hit still destroys a sub-unit. When the battle ends, the same table works in reverse: a unit that lost sub-units returns with the hits that match what's left, rounded up.
+
+| Hits left | Infantry | Armor and naval | Air |
+| --- | --- | --- | --- |
+| 3 | | 4 sub-units | |
+| 2 | 8 sub-units | 3 sub-units | 3 sub-units |
+| 1 | 4 sub-units | 2 sub-units | 2 sub-units |
+
 ## How a Turn Resolves
 
 Every side gives orders for the same turn, and the engine resolves them together, always in this order:
@@ -588,16 +683,18 @@ Every side gives orders for the same turn, and the engine resolves them together
 4. Movement
 5. Melee
 6. A [siege](#fortifications) of each fortified hex that had no melee and holds units of only one side, not its controller
-7. Production
-8. Mercenary pay and hiring
-9. Knockouts
+7. [Weather attrition](#weather-attrition)
+8. [Repair](#repair)
+9. Production
+10. Mercenary pay and hiring
+11. Knockouts
 
 - **Melee** happens wherever enemy units share a hex after movement. An air unit on that hex fights there. Infantry it carries doesn't.
 - **Ferries** come after ground movement. A drop is earlier, with the air strikes.
 - **No slipping past:** enemy units ordered into each other's hexes don't swap. A roll picks one of the two hexes. The units there stay put, the units heading in arrive, and they fight.
 - **Rolls:** each unit rolls one d20 and hits on a roll at or under its hit number. A roll of 18 to 20 always misses.
-- **Hits** remove whole units. There's no partial damage. In a fortified hex, a fortification goes first.
-- **Who's hit first:** a side loses its lowest-defense units first, so air (defense 3) goes before the rest. Ties go infantry, then armor, then naval. A missile is hit last.
+- **Hits** take one step off a unit, and the last step destroys it (see [Damage and Repair](#damage-and-repair)). In a fortified hex, a fortification goes first.
+- **Who's hit first:** a side's lowest-defense units are hit first, so air (defense 3) goes before the rest. Ties go infantry, then armor, then naval. A missile is hit last. Among units of one type, the one with the most hits left goes first.
 - **Attack or defense** in melee is random each turn. Moving in doesn't make you the attacker.
 - **Still together:** enemies sharing a hex after melee fight again next turn.
 - **The dice are the host's:** one computer owns the match and rolls every die, so no player's computer decides an outcome.
@@ -686,7 +783,24 @@ The rest of this section is the rules. A unit gets up to two weather tags, for c
 
 Open ground is plains, desert, wetlands, arctic, or coastal. A slowed unit moves 1 hex on the strategic map. In a battle its budget is 2 points at Default or 1 at High, and no higher than the budget for the cell it starts on. An air unit pays its penalty once, when its base or its target has weather it isn't tagged for. Air ferry hops into snow are 2 hexes for an untagged unit.
 
-With **Step losses** on, weather also wears units down. At the end of a turn, infantry and armor without the matching tag that sit in rain, snow or heat roll a die, and may lose one step. The odds are 50% at Default and 100% at High on the global map, and 10% and 25% on a regional map, where a turn is a week. A unit with one hit left, a unit aboard a carrier, a Neutral unit, and a unit in a city its side controls that is big enough to build ships never roll. Weather never destroys a unit.
+### Weather Attrition
+
+Weather also wears units down. At the end of each turn, infantry and armor in rain, snow, or heat that they don't have the tag for can lose one step. It needs both Step losses and the weather bonus on. You can [change the weather bonus](#changing-settings-mid-match) during a match, and the level in force when the turn resolves sets the odds.
+
+| Weather bonus | Global game, each month | Regional game, each week |
+| --- | --- | --- |
+| Default | 50% | 10% |
+| High | 100% | 25% |
+
+- **It never destroys a unit.** A unit with one hit left is safe from the weather, but not from the enemy.
+- **Shelter:** a city that your side controls protects every unit in it, if it's big enough to build ships (10 intact city cells on the global map). It doesn't need a seaport.
+- **Rank:** [Veteran and Old Guard](#service-and-ranks) units never lose a step to weather.
+- **Never at risk:** naval units, air units, missiles, Neutral units, and units aboard a ship or an air unit.
+- **Before you press Ready:** the hex tip's Attrition line gives the odds, and the stack list puts a weather icon beside each of your units at risk.
+
+| *The odds in the hex tip.* | *The weather icon marks a unit at risk.* |
+| --- | --- |
+| ![A hex tip in snow, whose Attrition line reads 10% for infantry and armor without a snow bonus.](media/weather-attrition-hex-tip.png) | ![A stack list with two armor units in snow: a snow icon marks the one at risk, and the Veteran has none.](media/weather-attrition-stack-list.png) |
 
 The full bonus rules are in [combat-rules-v4.md](combat-rules-v4.md) §4.9.
 
@@ -762,5 +876,6 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 - **Playback blocks orders:** while a turn plays back, you can pan, zoom, and read tooltips, but not give orders.
 - **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
 - **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
-- **Weather wears units down:** with step losses and the weather bonus on, infantry and armor that end a turn in rain, snow or heat that they were not born to can lose a step, though weather never destroys a unit. A city that your side controls shelters them. The hex tip gives the odds, and the stack list marks your units at risk.
+- **A damaged unit hits as hard as a whole one:** on the world map, damage changes how long a unit lasts, not how it fights. See [Damage and Repair](#damage-and-repair).
+- **Weather wears units down:** infantry and armor left out in weather they weren't born to can lose a step each turn. See [Weather Attrition](#weather-attrition).
 - **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).

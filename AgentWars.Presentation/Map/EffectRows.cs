@@ -12,7 +12,7 @@ public sealed record EffectRow(LookEffect Effect, string Label, string Tip);
 /// <remarks>
 /// <para>Purpose: One list of the effects that the player can switch, with the words of each row, so the page and the tests read the same texts. <see cref="LookEffect.Warmup"/> is a loading aid and not a look, so it has no row.</para>
 /// <para>When to use: By the Settings tab, and by <see cref="EffectSet.Parse"/>.</para>
-/// <para>Expected outcome: Fourteen rows in the order of <see cref="LookEffect"/>.</para>
+/// <para>Expected outcome: Fifteen rows in the order of <see cref="LookEffect"/>.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class EffectRows
@@ -27,7 +27,7 @@ public static class EffectRows
     public static ImmutableArray<EffectRow> All { get; } =
     [
         new(LookEffect.Hints, "Terrain hints", "Draws the small dunes, rocks, grass tufts, ice floes and reeds on the ground. Trees stay."),
-        new(LookEffect.Blocks, "Urban blocks and rubble", "Draws small blocks on the cities that stand in a match, and broken pieces on the ones that fell."),
+        new(LookEffect.Blocks, "Urban blocks and rubble", "Draws small blocks on the cities that stand in a match, broken pieces on the ones that fell, streets under both, and lights on the tall blocks."),
         new(LookEffect.Shallow, "Shallow water", "Draws a lighter band of sea along the coasts."),
         new(LookEffect.Glint, "Sea glint", "Draws the sun's highlight on the water."),
         new(LookEffect.Waves, "Waves", "Draws waves on the sea at the closest view."),
@@ -41,5 +41,6 @@ public static class EffectRows
         new(LookEffect.Clouds, "Clouds", "Draws the patchy cloud that hangs under the pieces in rain and snow. Reduce motion holds it still."),
         new(LookEffect.Precipitation, "Falling rain and snow", "Draws rain and snow falling at the closest views." + MotionNote),
         new(LookEffect.Shimmer, "Heat shimmer", "Makes the air over hot ground shimmer at the closest views." + MotionNote),
+        new(LookEffect.Smoke, "Smoke", "Draws smoke rising from rubble at close views and glowing cinders on the heaps. Reduce motion slows the smoke and holds the glow steady."),
     ];
 }

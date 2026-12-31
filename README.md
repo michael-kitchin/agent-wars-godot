@@ -3,6 +3,8 @@
 <!-- No release badge until a release exists. Add the shields.io release badge here when the first download is published. -->
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> **Pre-release.** This is an early preview of the port, and a lot of it hasn't been tested thoroughly yet (multiplayer in particular). Expect rough edges, and please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues).
+
 A turn-based grand strategy game on a real-Earth hex map, where your opponent is a large language model you choose. This is the Godot 4.7 .NET (C#) port of [Agent Wars](https://github.com/michael-kitchin/agent-wars), the Electron game. The port keeps the rules and the AI, moves the client to Godot with a 3D map, and builds multiplayer in from the ground up. Coding agents wrote the code and most of the documentation. I set the direction, wrote the prompts and coding rules, and reviewed the results.
 
 Agent Wars is a WEGO game ("we go"), where nobody can see what the others are planning. For each turn, every side creates combat, movement, and production orders at the same time, based on a partial, subjective view of the battlefield. Once everyone is ready, the game executes the orders and determines the outcomes (think: "Axis & Allies" meets "Diplomacy", with a software referee). Any seat can be a person or an AI commander, so a match can be one person against models, friends against each other over a network, or models against models while you watch.
@@ -14,8 +16,6 @@ Agent Wars is a WEGO game ("we go"), where nobody can see what the others are pl
 *The first turn of a four-side match over Western Europe.*
 
 ## Why This Exists
-
-<!-- Draft in the owner's voice: review before publishing. -->
 
 The Electron game was my crash course in agentic development, and I said at the time that I planned to regenerate it in C#/[Godot](https://godotengine.org/) once I'd learned what I came for. This is that regeneration. I wanted to find out whether agents could carry a finished, rule-heavy game across to a different language and engine, and what it'd cost in hours and tokens (the numbers are further down).
 
@@ -31,15 +31,11 @@ You can learn more about me on [LinkedIn](https://www.linkedin.com/in/mkitchin/)
 
 ## Why I'm Sharing This
 
-<!-- Draft in the owner's voice: review before publishing. -->
-
 For the same reason as before: to offer what I've learned, and to give others a chance to blow up their (not) favorite LLMs, too. The port adds a second reason, which is a worked example of moving a codebase between stacks with agents, with the plans, the decisions and the effort numbers all in the open.
 
 I still don't intend to charge money for Agent Wars, now or ever.
 
 ### Where We Go From Here
-
-<!-- Draft in the owner's voice: review before publishing. -->
 
 I currently plan to:
 
@@ -107,8 +103,9 @@ Formatted examples of one consultation are in the repo: [doc/ai-commander-prompt
 
 - **A hybrid AI opponent.** The engine pre-computes a briefing (an ASCII hex map, Markdown tables of units and threats, and attention flags) before it consults the model. Standing orders carry the plan forward on turns the model isn't consulted, and events decide when it is. Any OpenRouter model can play; one without tool calls plays without the [planning tools](#the-opponents-tools). See [doc/hybrid-ai.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/hybrid-ai.md).
 - **A real-Earth hex grid at two scales.** Strategic play uses H3 resolution 1 on the global map, or 2 or 3 on a regional map. Tactical battles sit three resolutions finer. Terrain, roads, place names and climate come from public datasets through offline Python pipelines in `tools/`, and ship as zipped packs with checksums.
-- **A 3D map.** The map is drawn as raised terrain from the seat's view, with coastlines, borders, roads, railways, place names, unit pieces, build panels, a minimap and a camera that glides.
+- **A 3D map.** The map is drawn as raised terrain from the seat's view, with coastlines, borders, roads, railways, place names, unit pieces, build panels, a minimap and a camera that glides. Cities stand on a street grid, with lights on their tall blocks.
 - **Simultaneous turns.** Everyone plans, then the engine resolves air strikes, air drops, ranged fire, movement, ferry and melee in a fixed phase order, with optional zoomed-in tactical battles. The rules are in [doc/combat-rules-v4.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/combat-rules-v4.md).
+- **Units that wear down and earn ranks.** Most units take two or three hits to destroy, and a city can repair them. Rain, snow and heat wear down infantry and armor caught outside a large city that their side controls. Each unit keeps a service record, and a unit that survives enough fights earns a rank, which can protect it from the weather and halve its repair price. The guide covers [damage](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md#damage-and-repair) and [ranks](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md#service-and-ranks).
 - **Every seat is a peer.** One host owns the match and every client sees only what its seat may see. The host is the same program whether it runs in the client, in a console or on a dedicated machine ([doc/multiplayer-v1.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/multiplayer-v1.md)).
 - **Save, load and replay.** Every match is written to a file as it plays. You can load one, replay a finished one, step back through turns, and open recordings of the Electron game.
 - **Guardrails.** `dotnet test` runs unit tests, tests ported from the reference, parity tests against its golden data, and checks over the repository itself (naming, project references, notices, line endings). Pull requests run them on Windows and Linux.
@@ -150,14 +147,14 @@ Production is based on real-world urban land cover. Each strategic hex earns one
 
 | Unit | Cost | The hex also needs |
 |---|---|---|
-| Infantry | 20 | 1 urban cell |
-| Armor | 40 | 2 urban cells |
-| Air | 60 | 5 urban cells and an airport |
-| Naval | 100 | 10 urban cells and a seaport |
+| Infantry | 30 | 1 urban cell |
+| Armor | 80 | 2 urban cells |
+| Air | 90 | 5 urban cells and an airport |
+| Naval | 150 | 10 urban cells and a seaport |
 | Fortification | 20 | One intact city cell. Not a unit, and not capped |
-| Credits | The map's infantry price | Adds 20 credits on every map. Not a unit, and not capped |
+| Credits | 20 | Adds 20 credits on every map. Not a unit, and not capped |
 
-These are the global map's numbers. Each regional map rescales costs, minimums and strike size from its own urban counts, keeping the price ratio between the unit types ([doc/region-vs-region.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/region-vs-region.md), Costs and Limits). Mercenary upkeep uses the global figures on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30). A queue spends in the side's home, or on a hex that holds one of its units or fortifications. Elsewhere it pauses and loses its points at the end of the turn.
+These are the global map's numbers with the Step losses option on, as a new match has it. With it off, infantry costs 20, armor 40, air 60 and naval 100. Each regional map rescales costs, minimums and strike size from its own urban counts, keeping the price ratio between the unit types ([doc/region-vs-region.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/region-vs-region.md), Costs and Limits). Mercenary upkeep uses the global figures on every map: infantry 8 (Advanced 15), armor 20 (40), naval 38 (75), air 23 (45). A queue spends in the side's home, or on a hex that holds one of its units or fortifications. Elsewhere it pauses and loses its points at the end of the turn. Repairing a damaged unit in a city comes out of that hex's points before its queue.
 
 ### The Opponent's Tools
 
@@ -175,8 +172,6 @@ The opponent plans and manages its forces through groups of tools: engine servic
 Memory writes and standing-order changes travel in the model's JSON reply. The full catalog is in [doc/ai-tools.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/ai-tools.md).
 
 ## How It Was Built
-
-<!-- Draft in the owner's voice: review before publishing. -->
 
 Every line of production code was written by coding agents, in [Claude Code](https://claude.com/claude-code). I wrote the prompts that drove the agents and the rules they follow (the rules are in `.cursor/rules/` and imported by `CLAUDE.md`); the agents also wrote the plans and most of the documentation. All of it is in the repository: the plans and decisions of each milestone are in `.spec/`, and the product documentation is in [doc/](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md).
 
@@ -261,7 +256,7 @@ flowchart LR
 
 ## Install
 
-The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch.
+The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform it covers, and `SHA256SUMS.txt`, which lists all of them. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch.
 
 I build and play on Windows. The Linux and macOS builds are less tested ([Known Limits](#known-limits)), so please [tell me](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
 
@@ -298,7 +293,7 @@ The macOS download is a universal build, an app in a zip.
 
 Each AI commander is led by a language model that you pay for through [OpenRouter](https://openrouter.ai). Make an account there, create a key, and type it into the commander's settings on the new-game screen, with the model you want. A side with no model or no key is played by the built-in commander, so you can play without a key.
 
-On Windows, a key that you type is saved encrypted for your Windows account. On Linux and macOS it lasts until you close the game. A key is never written to the log or to a match file.
+On Windows, the first AI side's key is saved encrypted for your Windows account, and keys for other sides last until you close the game. On Linux and macOS, every key lasts until you close the game. A key is never written to the log or to a match file.
 
 ## How to Play
 
@@ -331,7 +326,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 ## Reporting and Building
 
-**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log holds no keys and no messages, and the game's own lines show your home folder as `~`. It stays on your computer unless you send it.
+**Reporting a problem.** Open Settings, choose About and press Open log folder. On Windows the folder is `%APPDATA%\Godot\app_userdata\Agent Wars\logs`, and on Linux `~/.local/share/godot/app_userdata/Agent Wars/logs`. Attach `godot.log` to a GitHub issue or an email. When the problem was in an earlier run, also attach the newest older `godot*.log`, because each start begins a new `godot.log`. A person who runs the host program (`local`, `host` or `dedicated`) attaches the newest `host-*.log` from `%LOCALAPPDATA%\AgentWars\logs` on Windows or `~/.local/share/AgentWars/logs` on Linux, or the file that `--logs` names; the program prints its path at the start. The log holds no keys, and the game writes no messages to it, but a failed model call leaves the provider's error text there, so read it before you share it. The game's own lines show your home folder as `~`. It stays on your computer unless you send it.
 
 **Saved matches.** The game writes every match to a file as it plays, in `%LOCALAPPDATA%\AgentWars\matches` on Windows and `~/.local/share/AgentWars/matches` on Linux. Open one with Continue or Load game on the title screen, with Load game… in the game menu, with Host multiplayer and Load saved match, or from a command line with `AgentWars.exe -- "load=<match file>"`. A match file holds what every side did and said, so share one only with people who may read all of it.
 
@@ -342,10 +337,12 @@ Two to six sides can play one match over a network, each led by a person or by a
 ## Status
 
 - **Version:** 0.1.0-preview.1, the first preview. The downloads are side-load builds (no store, signing, or notarization).
-- **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
+- **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, unit damage, repair and ranks, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
 - **Rules:** the C# engine passed its parity check against the Electron game (3.10.3) ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and has since fixed the bugs it had copied from that game.
 - **Checks:** the tests run on every pull request, on Windows and Linux. The three-platform release build runs on a version tag, or on demand.
 - **Plan:** [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md). The Electron build (3.10.3) remains the live game.
+- **Contributions:** this is mostly a personal R&D project, but feel free to report issues (responses will be best-effort) or create a PR (acceptance is up to me).
+- **Security:** to report a vulnerability or other security problem, see [SECURITY.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/SECURITY.md).
 
 ### Known Limits
 

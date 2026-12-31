@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.Combat;
 using AgentWars.Core.Turns;
@@ -80,6 +81,39 @@ public sealed class UnitBirthsTests
         Assert.Empty(view.OtherUnits);
         Assert.Equal(view.Own.Units.Length, births.Length);
         await Task.CompletedTask;
+    }
+
+    /// <summary>A record goes with the owner's unit, with every unit for an observer or an ended match, and never with a missile or a destroyed unit.</summary>
+    [Fact]
+    public void RecordsGoOnlyToThoseWhoMayReadThem()
+    {
+        var scene = new CombatScene(2);
+        MatchUnit mine = scene.Place(1, UnitType.Infantry, scene.Land(0));
+        MatchUnit enemy = scene.Place(2, UnitType.Armor, scene.Land(3));
+        MatchUnit rocket = scene.Place(1, UnitType.Missile, scene.Land(6));
+        MatchUnit lost = scene.Place(1, UnitType.Infantry, scene.Land(9));
+        scene.Change(state => state with
+        {
+            Units = [.. state.Units.Where(unit => unit.Id != lost.Id)],
+            ServiceRecords = state.ServiceRecords.SetItem(enemy.Id, new ServiceRecord { Kills = 3 }),
+        });
+        Dictionary<UnitId, MatchUnit> gone = new() { [lost.Id] = lost };
+        scene.Change(state => state with { Seats = [.. state.Seats.Select(seat => seat with { LastTurn = ReportNaming(seat.Id, lost) })] });
+        MatchView view = ViewOf(scene);
+        ServiceRecord? Of(ImmutableArray<UnitBirth> births, MatchUnit unit) => births.Single(birth => birth.Unit == unit.Id).Service;
+
+        ImmutableArray<UnitBirth> during = UnitBirths.Of(scene.Map, scene.State, view, gone, view.Seat);
+        ImmutableArray<UnitBirth> observed = UnitBirths.Of(scene.Map, scene.State, view, gone, view.Seat, true);
+        ImmutableArray<UnitBirth> all = UnitBirths.Of(scene.Map, scene.State, AllSidesView.For(scene.Map, scene.State), gone, null);
+        scene.Change(state => state with { Result = new AgentWars.Core.Outcomes.MatchResult(AgentWars.Core.Outcomes.GameEndReason.LastSideStanding, null) });
+        ImmutableArray<UnitBirth> ended = UnitBirths.Of(scene.Map, scene.State, view, gone, view.Seat);
+
+        Assert.Equal(ServiceRecord.Empty, Of(during, mine));
+        Assert.Null(Of(during, enemy));
+        Assert.Null(Of(during, rocket));
+        Assert.Null(Of(during, lost));
+        Assert.All(new[] { observed, all, ended }, births => Assert.Equal(3, Of(births, enemy)!.Kills));
+        Assert.Null(Of(all, rocket));
     }
 
     /// <summary>A mercenary of any side is marked hired.</summary>

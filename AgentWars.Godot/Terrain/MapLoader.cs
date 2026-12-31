@@ -89,7 +89,8 @@ internal static class MapLoader
             }
             else
             {
-                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null };
+                UrbanSpots? urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null;
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = urban, Streets = urban?.Streets ?? [] };
             }
 
             GameLog.Info("Terrain levels worked out in {0} ms, then the tree kinds, the hints' content and the urban spots with their levels in {1} ms", levelMilliseconds, levelClock.ElapsedMilliseconds - levelMilliseconds);

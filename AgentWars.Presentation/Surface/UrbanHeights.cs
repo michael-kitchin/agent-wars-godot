@@ -10,10 +10,10 @@ namespace AgentWars.Presentation.Surface;
 public static class UrbanHeights
 {
     /// <summary>The tallest block of the world map, in world units.</summary>
-    public const double WorldTop = 1.20;
+    public const double WorldTop = 0.96;
 
-    /// <summary>The tallest block of a battle, in world units: the tallest block that a battle drew before the bands, about three quarters of a unit under a hovering piece.</summary>
-    public const double BattleTop = 0.5 * 1.15 * HintKinds.BattleBlockScale;
+    /// <summary>The tallest block of a battle, in world units: four fifths of the tallest block that a battle drew before the bands, well under a hovering piece.</summary>
+    public const double BattleTop = 0.4 * 1.15 * HintKinds.BattleBlockScale;
 
     /// <summary>The low band's lower end, 0.20 units on the world map.</summary>
     private const double LowFrom = 0.20 / WorldTop;
@@ -21,14 +21,14 @@ public static class UrbanHeights
     /// <summary>The low band's upper end, 0.34 units on the world map.</summary>
     private const double LowTo = 0.34 / WorldTop;
 
-    /// <summary>The medium band's lower end, 0.40 units on the world map.</summary>
-    private const double MediumFrom = 0.40 / WorldTop;
+    /// <summary>The medium band's lower end, 0.36 units on the world map.</summary>
+    private const double MediumFrom = 0.36 / WorldTop;
 
-    /// <summary>The medium band's upper end, 0.70 units on the world map.</summary>
-    private const double MediumTo = 0.70 / WorldTop;
+    /// <summary>The medium band's upper end, 0.63 units on the world map.</summary>
+    private const double MediumTo = 0.63 / WorldTop;
 
-    /// <summary>The high band's lower end, 0.80 units on the world map.</summary>
-    private const double HighFrom = 0.80 / WorldTop;
+    /// <summary>The high band's lower end, 0.64 units on the world map.</summary>
+    private const double HighFrom = 0.64 / WorldTop;
 
     /// <summary>The high band's upper end, the top itself.</summary>
     private const double HighTo = 1.0;

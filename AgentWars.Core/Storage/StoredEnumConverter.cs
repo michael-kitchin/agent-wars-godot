@@ -10,6 +10,7 @@ using AgentWars.Core.Orders;
 using AgentWars.Core.Outcomes;
 using AgentWars.Core.Production;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Service;
 using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
@@ -45,6 +46,7 @@ internal sealed class StoredEnumConverter : JsonConverterFactory
         [typeof(SeatKind)] = new EnumNames<SeatKind>(StoredText.Of, StoredText.ParseSeatKind),
         [typeof(DoctrineChoice)] = new EnumNames<DoctrineChoice>(StoredText.Of, StoredText.ParseDoctrineChoice),
         [typeof(Doctrine)] = new EnumNames<Doctrine>(StoredText.Of, StoredText.ParseDoctrine),
+        [typeof(HireOrigin)] = new EnumNames<HireOrigin>(StoredText.Of, StoredText.ParseHireOrigin),
         [typeof(HireKind)] = new EnumNames<HireKind>(StoredText.Of, StoredText.ParseHireKind),
         [typeof(QueuePauseReason)] = new EnumNames<QueuePauseReason>(StoredText.Of, StoredText.ParsePauseReason),
         [typeof(TerrainKind)] = new EnumNames<TerrainKind>(StoredText.Of, StoredText.ParseTerrain),

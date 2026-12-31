@@ -24,8 +24,8 @@ The gesture rules are decided by `MapGesture` in `AgentWars.Presentation`, with 
 ### What Can Be Selected
 
 - Only this seat's units. A click on a piece picks the piece's hex, because pieces hover above the ground.
-- A plain click on a hex with exactly one stationary selectable unit of this seat replaces the selection with that unit after the double-click delay, so a double-click can still apply to the units selected when the gesture began. A second click before the delay ends selects the unit at once. The stack callout stays closed.
-- A plain click on any other piece, an enemy-only or embarked-only piece, or a stack opens the stack callout after the same delay.
+- A plain click on a hex that holds one unit only, a stationary selectable unit of this seat, replaces the selection with that unit after the double-click delay, so a double-click can still apply to the units selected when the gesture began. A second click before the delay ends selects the unit at once. The stack callout stays closed.
+- A plain click on any other piece, an enemy-only or embarked-only piece, or a stack opens the stack callout after the same delay. A hex with one selectable unit and any other unit, whether an enemy, Neutral, another seat's unit or a unit aboard it, opens the callout and selects nothing, on the world map and in a battle. So a double-click on such a hex selects no unit either.
 - Shift-click on a piece whose hex holds exactly one selectable unit toggles that unit at once and cancels the delayed single-select. Shift-click on a piece with two or more selectable units, or none, opens the callout when a plain click would, and toggles no unit.
 - Enemy units never join the selection. A land unit aboard a carrier is not selectable.
 - While an aim button is on, a click does not change the selection, open the callout or record a hex. The double-click places the order.

@@ -135,6 +135,8 @@ internal sealed class CloudDecks
         material.SetShaderParameter("patch_shift", shift);
         material.SetShaderParameter("greatest_opacity", (float)sheet.Opacity);
         material.SetShaderParameter("snow_thinning", (float)WeatherLook.SnowCloudThinning);
+        material.SetShaderParameter("rain_edge", new Vector2((float)WeatherLook.RainCloudEdge.From, (float)WeatherLook.RainCloudEdge.To));
+        material.SetShaderParameter("rain_shade", new Vector2((float)WeatherLook.RainCloudShade.Rim, (float)WeatherLook.RainCloudShade.Core));
         material.SetShaderParameter("rain_cloud", TerrainUniforms.SourceColorOf(WeatherLook.RainCloudColor));
         material.SetShaderParameter("snow_cloud", TerrainUniforms.SourceColorOf(WeatherLook.SnowCloudColor));
         _terrain.RegisterLineMaterial(material);

@@ -268,4 +268,51 @@ internal sealed class CombatLedger(GameMap map, MatchState state, IRandomSource 
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public IReadOnlySet<HexCell> FoughtHexes { get; set; } = new HashSet<HexCell>();
+
+    /// <summary>The units that fought in this resolution, true when under fire.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bookkeeping for the service record, filled at the rule sites. It draws nothing and is not part of a stored report.</para>
+    /// <para>When to use: Written through <see cref="NoteFight"/> and read once the turn resolves.</para>
+    /// <para>Expected outcome: One entry for each unit that fought.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<UnitId, bool> Fought { get; } = [];
+
+    /// <summary>The striker of each unit that an air strike destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bookkeeping for the service record, filled at the rule sites. It draws nothing and is not part of a stored report.</para>
+    /// <para>When to use: Read once the turn resolves.</para>
+    /// <para>Expected outcome: Each destroyed victim maps to its striker.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Dictionary<UnitId, UnitId> StrikeKills { get; } = [];
+
+    /// <summary>The city cells that each strike destroyed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bookkeeping for the service record, filled at the rule sites. It draws nothing and is not part of a stored report.</para>
+    /// <para>When to use: Read once the turn resolves.</para>
+    /// <para>Expected outcome: One row for each strike that destroyed a city cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public List<(UnitId Striker, HexCell Cell, int Cells)> StrikeCityCells { get; } = [];
+
+    /// <summary>The hexes whose melee this resolution leaves to a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bookkeeping for the service record. It draws nothing and is not part of a stored report.</para>
+    /// <para>When to use: Filled when the melee is resolved, and empty when no hex is left to a battle.</para>
+    /// <para>Expected outcome: The battle hexes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public HashSet<HexCell> LeftToBattle { get; } = [];
+
+    /// <summary>Notes that a unit fought.</summary>
+    /// <remarks>
+    /// <para>Purpose: Bookkeeping for the service record. It draws nothing.</para>
+    /// <para>When to use: At each rule site where a unit fights.</para>
+    /// <para>Expected outcome: The unit is in <see cref="Fought"/>. A value of true never turns back to false.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <param name="underFire">Whether it was under fire.</param>
+    public void NoteFight(UnitId unit, bool underFire) => Fought[unit] = underFire || Fought.GetValueOrDefault(unit);
 }
