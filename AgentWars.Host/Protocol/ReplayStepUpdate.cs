@@ -53,6 +53,15 @@ public sealed record ReplayStepUpdate(int Request, int Turn, MatchView? View) : 
     /// </remarks>
     public ImmutableArray<UnitBirth> Births { get; init; } = [];
 
+    /// <summary>Gets every seat's report of the turn that led here.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step of every side holds no report in its view, so the client's update comes from these.</para>
+    /// <para>When to use: By the host.</para>
+    /// <para>Expected outcome: Empty for a seated client, and when the answer would be too large with them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
     /// <summary>Gets a value saying that the view shows every side.</summary>
     /// <remarks>
     /// <para>Purpose: The client draws it as an observer's view.</para>

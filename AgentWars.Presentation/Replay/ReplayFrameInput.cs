@@ -33,6 +33,12 @@ public sealed record ReplayFrameInput
     /// <summary>Gets the playback that led to the view, or null.</summary>
     public TurnPlayback? Playback { get; init; }
 
+    /// <summary>Gets every seat's report of the turn, empty except for a step of every side of the running match.</summary>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
+    /// <summary>Gets where and when the shown units were formed.</summary>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
+
     /// <summary>Gets the sight beams of the turn.</summary>
     public ImmutableArray<SightBeam> Sights { get; init; } = [];
 

@@ -67,4 +67,13 @@ public sealed record ReplayStep
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public required ImmutableArray<UnitBirth> Births { get; init; }
+
+    /// <summary>Gets every seat's report of the turn that led here.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step of every side holds no report in its view, so the panel's update comes from these.</para>
+    /// <para>When to use: By the replay panel.</para>
+    /// <para>Expected outcome: Empty for a seat's viewer, whose view holds the seat's own report, and for the first turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
 }

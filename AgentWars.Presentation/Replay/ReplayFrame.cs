@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Recordings;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
@@ -29,4 +31,22 @@ public sealed record ReplayFrame(int TurnNumber, MatchView View, MapBoard Board,
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableHashSet<UnitId> Mercenaries { get; init; } = [];
+
+    /// <summary>Every seat's report of the turn that led here, for a step of every side of the running match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The step's update is summed up from them.</para>
+    /// <para>When to use: When the step's update is shown.</para>
+    /// <para>Expected outcome: Empty for a player's step and for a recording.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TurnReport> Reports { get; init; } = [];
+
+    /// <summary>Where and when the shown units were formed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit that was lost before this client loaded the match still shows its flag.</para>
+    /// <para>When to use: Before the step's update is shown.</para>
+    /// <para>Expected outcome: Empty for a recording.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<UnitBirth> Births { get; init; } = [];
 }

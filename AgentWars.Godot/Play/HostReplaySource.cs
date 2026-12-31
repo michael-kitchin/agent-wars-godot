@@ -184,6 +184,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
                     Playback = answer.Playback,
                     Sights = answer.Sights,
                     Births = answer.Births,
+                    Reports = answer.Reports,
                 };
                 reading.TrySetResult(ReplayStepFrames.Build(_map, step, viewer, answer.IsAllSides));
             }

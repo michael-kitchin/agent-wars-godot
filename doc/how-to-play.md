@@ -270,13 +270,13 @@ This is the **Step losses** option, which is on by default. With it off, one hit
 - **In the stack list:** a green check marks a whole unit. A damaged unit has one cross for one step lost and two for two. The cross is yellow while the unit can take another hit, and red when the next hit destroys it.
 - **In the unit tip:** the Strength line shows the hits left, such as 2/3, and the repair price if the unit is yours.
 - **On the Forces tab:** your damaged units show their hits left after their names.
-- **In reports:** Updates lists your units that were damaged, repaired, or worn by weather.
+- **In reports:** each side's section lists its units that were damaged or worn by weather, and Updates lists your repaired units.
 
 | *Damage marks in the stack list.* | *The Strength line of a damaged unit's tip.* |
 | --- | --- |
 | ![A stack list with three armor units: a green check after the first name, one yellow cross after the second, and two red crosses after the third.](media/damage-stack-list.png) | ![An armor unit's tip, whose Strength line reads 2/3 with one yellow cross and a repair price of 80 points.](media/damage-unit-tip.png) |
 
-![The end-of-turn update, whose Updates section lists units that were damaged, repaired and worn by weather.](media/damage-report.png)
+![The end-of-turn update, which lists damaged, repaired and worn units.](media/damage-report.png)
 
 ### Who Takes a Hit
 
@@ -501,7 +501,7 @@ The console's **Command** tab (its header reads Commanders) is where you run the
 
 ### Turn Reports
 
-After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. **Updates** lists which of your units were damaged, repaired, or worn by weather, what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
+After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, had a unit damaged or worn by weather, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. A side's section also lists its units that were damaged or worn by weather. **Updates** lists which of your units were repaired, what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
 
 ### Tooltips, Map Modes, and the Legend
 

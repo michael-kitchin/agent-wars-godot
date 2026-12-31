@@ -101,27 +101,43 @@ public static class LossLines
                 continue;
             }
 
-            LossEntrySplit split = LossEntries.Split(units.Select(unit => new LossUnit(unit.Unit is { } id ? id.ToString() : string.Empty, unit.Type, unit.DisplayName)));
-            ImmutableArray<ReportRun>.Builder runs = ImmutableArray.CreateBuilder<ReportRun>();
-            runs.Add(ReportRun.Plain(Label(bucket) + ": "));
-            bool first = true;
-            foreach (LossUnit named in split.Named)
-            {
-                runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
-                runs.Add(new ReportRun(ReportRunKind.Unit, named.Name, units.First(unit => unit.DisplayName == named.Name && unit.Type == named.Type).Unit, named.Type));
-                first = false;
-            }
-
-            foreach (LossGroup group in split.Groups)
-            {
-                runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
-                runs.Add(new ReportRun(ReportRunKind.Group, group.Text, null, group.Type));
-                first = false;
-            }
-
-            lines.Add(new ReportLine(runs.ToImmutable()));
+            lines.Add(UnitLine(Label(bucket), units));
         }
 
         return lines.ToImmutable();
+    }
+
+    /// <summary>Writes one line that lists units after a label.</summary>
+    /// <remarks>
+    /// <para>Purpose: "Damaged: 2nd Armor, 5th Infantry". Up to three units of a type are named with their flags, and more collapse into a group such as "5x Infantry". Named units come first in the order given, then the groups in the reference's order.</para>
+    /// <para>When to use: For each cause line, and for the damaged and worn lines.</para>
+    /// <para>Expected outcome: The line.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null label.</para>
+    /// </remarks>
+    /// <param name="label">The words before the colon.</param>
+    /// <param name="units">The units, each once.</param>
+    public static ReportLine UnitLine(string label, IReadOnlyList<LostUnit> units)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        ArgumentNullException.ThrowIfNull(units);
+        LossEntrySplit split = LossEntries.Split(units.Select(unit => new LossUnit(unit.Unit is { } id ? id.ToString() : string.Empty, unit.Type, unit.DisplayName)));
+        ImmutableArray<ReportRun>.Builder runs = ImmutableArray.CreateBuilder<ReportRun>();
+        runs.Add(ReportRun.Plain(label + ": "));
+        bool first = true;
+        foreach (LossUnit named in split.Named)
+        {
+            runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
+            runs.Add(new ReportRun(ReportRunKind.Unit, named.Name, units.First(unit => unit.DisplayName == named.Name && unit.Type == named.Type).Unit, named.Type));
+            first = false;
+        }
+
+        foreach (LossGroup group in split.Groups)
+        {
+            runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
+            runs.Add(new ReportRun(ReportRunKind.Group, group.Text, null, group.Type));
+            first = false;
+        }
+
+        return new ReportLine(runs.ToImmutable());
     }
 }

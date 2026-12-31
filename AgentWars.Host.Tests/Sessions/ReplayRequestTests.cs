@@ -1,3 +1,8 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Production;
+using AgentWars.Core.Turns;
+using AgentWars.Core.Units;
+using AgentWars.Core.Views;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Start;
@@ -313,6 +318,21 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.True(all.IsAllSides);
         Assert.NotNull(all.View);
         Assert.Null(all.Refusal);
+    }
+
+    /// <summary>A step that is too large only with its reports goes without them.</summary>
+    [Fact]
+    public void AnAnswerOverTheLineLimitGoesWithoutItsReports()
+    {
+        var hosted = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("AA"), 1, new SeededRandomSources());
+        var bare = new ReplayStepUpdate(1, 2, AllSidesView.For(maps.Map, hosted.State)) { IsAllSides = true };
+        var seat = new SeatId(1);
+        var step = bare with { Reports = [new TurnReport(seat, new ProductionReport(seat, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])] };
+        int withoutReports = MessageCodec.Encode<HostMessage>(bare).Length;
+
+        Assert.Same(step, ReplayRequests.Fitting(step, MessageCodec.Encode<HostMessage>(step).Length));
+        Assert.Empty(Assert.IsType<ReplayStepUpdate>(ReplayRequests.Fitting(step, withoutReports)).Reports);
+        Assert.Null(ReplayRequests.Fitting(step, withoutReports - 1));
     }
 
     /// <summary>A client with no seat gets a refusal that carries its request number.</summary>

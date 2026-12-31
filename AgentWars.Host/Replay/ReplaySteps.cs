@@ -67,12 +67,14 @@ public static class ReplaySteps
         MatchView? before = turns.Contains(turn - 1) ? ViewOf(map, reader.FrameAt(new StepKey(turn - 1, null, 0), map), viewer) : null;
         var previous = new StepKey(turn - 1, null, 0);
         ImmutableArray<RecordRow> events = reader.EventsOf(previous);
+        StrategicResolutionFacts? resolution = viewer.IsEverySide ? ResolutionOf(reader, events) : null;
         return new ReplayStep
         {
             Turn = turn,
             View = view,
             ViewBefore = before,
-            Playback = PlaybackOf(reader, events, viewer),
+            Playback = viewer.Seat is { } seat ? PlaybackOf(reader, events, seat) : resolution?.Playback,
+            Reports = resolution is null || resolution.Reports.IsDefault ? [] : resolution.Reports,
             Sights = viewer.IsEverySide ? SightsOf(reader, events) : [],
             Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat, hasEnded),
         };
@@ -153,23 +155,30 @@ public static class ReplaySteps
     private static MatchView ViewOf(GameMap map, MatchState state, ReplayViewer viewer) =>
         viewer.Seat is { } seat ? MatchViewProjection.For(map, state, seat) : AllSidesView.For(map, state);
 
-    /// <summary>Finds the playback that a viewer may see in the events of a step.</summary>
+    /// <summary>Reads what the turn's resolution recorded for every seat.</summary>
     /// <remarks>
-    /// <para>Purpose: A seat gets its own playback, and every side gets the full one.</para>
+    /// <para>Purpose: A viewer of every side gets the full playback and every report from one row.</para>
+    /// <para>When to use: By <see cref="Build"/>, for a viewer of every side only.</para>
+    /// <para>Expected outcome: Null when the step has no such row.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a payload that does not read.</para>
+    /// </remarks>
+    private static StrategicResolutionFacts? ResolutionOf(MatchRecordReader reader, ImmutableArray<RecordRow> events)
+    {
+        RecordRow? full = events.FirstOrDefault(row => row.Type == RecordTypes.StrategicResolution);
+        return full is null ? null : reader.Payload<StrategicResolutionFacts>(full);
+    }
+
+    /// <summary>Finds a seat's own playback in the events of a step.</summary>
+    /// <remarks>
+    /// <para>Purpose: A seat gets its own playback, while every side gets the full one.</para>
     /// <para>When to use: By <see cref="Build"/>.</para>
     /// <para>Expected outcome: Null when the step has no such row.</para>
     /// <para>Exceptions: <see cref="MatchStorageException"/> for a payload that does not read.</para>
     /// </remarks>
-    private static TurnPlayback? PlaybackOf(MatchRecordReader reader, ImmutableArray<RecordRow> events, ReplayViewer viewer)
+    private static TurnPlayback? PlaybackOf(MatchRecordReader reader, ImmutableArray<RecordRow> events, SeatId seat)
     {
-        if (viewer.Seat is { } seat)
-        {
-            RecordRow? own = events.FirstOrDefault(row => row.Type == RecordTypes.SeatPlayback && row.Seat == seat);
-            return own is null ? null : reader.Payload<SeatPlaybackFacts>(own).Playback;
-        }
-
-        RecordRow? full = events.FirstOrDefault(row => row.Type == RecordTypes.StrategicResolution);
-        return full is null ? null : reader.Payload<StrategicResolutionFacts>(full).Playback;
+        RecordRow? own = events.FirstOrDefault(row => row.Type == RecordTypes.SeatPlayback && row.Seat == seat);
+        return own is null ? null : reader.Payload<SeatPlaybackFacts>(own).Playback;
     }
 
     /// <summary>Collects the sight lines of a step.</summary>

@@ -164,11 +164,14 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
                 ReplayBeatRequest beat => BeatUpdate(beat, await store.ReadRecordsAsync(reader => ReplaySteps.BuildBeat(reader, _map, new BattleId(beat.Battle), beat.Beat, viewer), CancellationToken.None).ConfigureAwait(false)),
                 _ => throw new ArgumentException("Not a replay request.", nameof(request)),
             };
-            int size = MessageCodec.Encode(answer).Length;
-            if (size > SocketLimits.MaxLineBytes - LineMargin || !HostMessageLimits.Accepts(answer))
+            if (Fitting(answer, SocketLimits.MaxLineBytes - LineMargin) is { } fitting)
+            {
+                answer = fitting;
+            }
+            else
             {
                 // A client drops an answer over its limits without a word, so it would wait for the step for good.
-                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for step {0} is {1} bytes or holds too many items and was not sent", NumberOf(request), size);
+                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for step {0} is too large or holds too many items and was not sent", NumberOf(request));
                 answer = Failed(request);
             }
         }
@@ -189,6 +192,34 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         }
     }
 
+    /// <summary>Gives an answer that a client accepts, leaving a step's reports out when only they make it too large.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step and its map must still load, and only the step's update is lost.</para>
+    /// <para>When to use: By <see cref="ReadAsync"/>, on each answer.</para>
+    /// <para>Expected outcome: The answer, the step without its reports, or null when it is too large even so.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="answer">The built answer.</param>
+    /// <param name="maxBytes">The most bytes that the answer may take.</param>
+    internal static HostMessage? Fitting(HostMessage answer, int maxBytes)
+    {
+        if (Fits(answer))
+        {
+            return answer;
+        }
+
+        if (answer is not ReplayStepUpdate { Reports.IsDefaultOrEmpty: false } step)
+        {
+            return null;
+        }
+
+        GameLog.Debug("The reports of replay step {0} are too large to send", step.Turn);
+        ReplayStepUpdate bare = step with { Reports = [] };
+        return Fits(bare) ? bare : null;
+
+        bool Fits(HostMessage message) => MessageCodec.Encode(message).Length <= maxBytes && HostMessageLimits.Accepts(message);
+    }
+
     /// <summary>Gives the turn or beat that a request names, for the log.</summary>
     private static int? NumberOf(ClientMessage request) => request switch { ReplayStepRequest step => step.Turn, ReplayBeatRequest beat => beat.Beat, _ => null };
 
@@ -205,6 +236,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
             Sights = step.Sights,
+            Reports = step.Reports,
             Births = hidesRecords ? ServiceRecordAccess.Without(step.Births) : step.Births,
             IsAllSides = viewer.IsEverySide,
         };
