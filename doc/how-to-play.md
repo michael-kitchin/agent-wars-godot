@@ -114,7 +114,7 @@ In a match between computers only the host seat can change these options, and ev
 | 8 | Console | Right | Tabs on its rail: **Orders** (what you've queued), **Reports** (every report and message this match), **Command** (the commanders), **Build** (every build queue you own), **Players** (the people of a match between computers, greyed out in solo play) and **Forces** (every unit you own). Click the selected tab to fold the console away. |
 | 9 | Ready | Bottom of the console | Ends your planning. The line above it says whether the commanders are still planning. |
 
-The map lays a street grid under every city and stands its blocks in nearly every square between the streets, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
+The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
 
 ### The Camera
 

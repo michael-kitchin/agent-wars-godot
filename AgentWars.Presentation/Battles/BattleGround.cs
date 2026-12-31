@@ -170,6 +170,34 @@ public static class BattleGround
         return spots.ToImmutable();
     }
 
+    /// <summary>Builds the streets of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The streets cover the squares where a block, or its heap, may stand, on every cell that holds or held a city, so about nine in ten of them hold one.</para>
+    /// <para>When to use: When a battle's map is built.</para>
+    /// <para>Expected outcome: One patch, or null when the battle has no square where a block may stand. Water, airports, seaports and named cells have none.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="view">The battle.</param>
+    /// <param name="surface">The surface.</param>
+    /// <param name="named">The cells that have a city name.</param>
+    /// <param name="levels">The level of each urban cell of the whole map.</param>
+    public static StreetPatch? Streets(BattleView view, MapSurface surface, IReadOnlySet<HexCell> named, IReadOnlyDictionary<HexCell, HintLevel> levels)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(levels);
+        StreetLattice grid = StreetLattice.ForBattle(surface.Frame, view);
+        List<WorldPoint> buildable = [];
+        foreach (BattleCellView cell in view.Cells.Where(item => (item.Urban || item.Rubble) && !item.Airport && !item.Seaport && item.Terrain != TerrainKind.Water && !named.Contains(item.Cell)).OrderBy(item => item.Cell))
+        {
+            BattleCityCluster.Squares(surface, grid, cell.Cell, levels.GetValueOrDefault(cell.Cell), buildable);
+        }
+
+        double cellSpacing = grid.Spacing / StreetSizes.BattleSpacingShare;
+        return StreetGrid.Patch(grid, view.Hex, buildable, cellSpacing);
+    }
+
     /// <summary>Lists the rubble cells of a battle that are water, whose rubble disk is left out.</summary>
     /// <remarks>
     /// <para>Purpose: Rubble never lies on water. The view cannot say that a lost port was a port, because it reads the current features, so the ports come from the map's start data.</para>

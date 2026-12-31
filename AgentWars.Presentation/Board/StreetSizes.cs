@@ -11,11 +11,20 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public static class StreetSizes
 {
+    /// <summary>How much coarser than the first street grid the streets are, and how much wider a battle's blocks are.</summary>
+    /// <remarks>
+    /// <para>Purpose: The buildings are wider on a coarser grid. It is the most that keeps the count of blocks of a whole map within about 15% of the count on the first grid.</para>
+    /// <para>When to use: By <see cref="WorldSpacingShare"/>, <see cref="BattleSpacingShare"/> and the battle's block widths.</para>
+    /// <para>Expected outcome: 1.08.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const double Coarsening = 1.08;
+
     /// <summary>The line spacing as a share of the cell spacing, on the world map.</summary>
-    public const double WorldSpacingShare = 0.5;
+    public const double WorldSpacingShare = 0.5 * Coarsening;
 
     /// <summary>The line spacing as a share of a battle cell's spacing.</summary>
-    public const double BattleSpacingShare = 0.2;
+    public const double BattleSpacingShare = 0.2 * Coarsening;
 
     /// <summary>The line width as a share of the line spacing, which is 0.045 of the world map's cell spacing.</summary>
     public const double LineShare = 0.09;

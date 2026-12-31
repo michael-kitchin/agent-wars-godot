@@ -72,7 +72,7 @@ internal static class BattleLoader
                 Proof = null,
                 Hints = new HintGround(hinted, [], TerrainLevels.OfBattle(request.Map, surface.Cells), ForestTrees.DeciduousCells(request.Map, surface.Cells)),
                 UrbanLevels = TerrainLevels.OfUrban(request.Map),
-                Streets = !LookSwitches.LaunchedOff(LookEffect.Blocks) && StreetGrid.ForBattle(request.Map, surface.Frame, view) is { } streets ? [streets] : [],
+                Streets = !LookSwitches.LaunchedOff(LookEffect.Blocks) && BattleGround.Streets(view, surface, request.Map.CityNames.Keys.ToHashSet(), TerrainLevels.OfUrban(request.Map)) is { } streets ? [streets] : [],
                 Describe = _ => string.Empty,
                 StrategicResolution = request.Map.Profile.Resolutions.Strategic,
                 Battle = true,

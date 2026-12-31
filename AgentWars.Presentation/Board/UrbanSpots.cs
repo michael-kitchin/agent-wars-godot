@@ -8,7 +8,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>The places where urban blocks stand in each hex of a match map, each the middle of a square of the hex's street grid (<see cref="StreetLattice"/>).</summary>
 /// <remarks>
-/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. Blocks stand on every standing urban cell of an explored hex, in about nine in ten of the cell's clear squares (<see cref="StreetLattice.SquaresIn"/>, <see cref="UrbanDensity"/>), never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle. A hex has no cap on the cells that show blocks, so that a large city fills as much as a small one. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
+/// <para>Purpose: A hex's urban cells are tactical cells inside it, so the blocks of a match stand on them. Blocks stand on every standing urban cell of an explored hex, in about nine in ten of the cell's clear squares (<see cref="StreetLattice.SquaresIn"/>, <see cref="UrbanDensity"/>), which are also the only squares that the hex's streets draw (<see cref="Streets"/>), never on a cell that has a city name (its disk stands there), an airport or a seaport, or inside the coin's free circle. A hex has no cap on the cells that show blocks, so that a large city fills as much as a small one. The cities that a hex has lost are the first urban cells in cell order that are neither an airport nor a seaport, named or not, which is the rubble rule of <see cref="InfraMarks"/>, so a block never stands where rubble lies. The list is prepared once because about 343 tactical cells of each hex would otherwise be read on every turn.</para>
 /// <para>When to use: Prepare it once on the loading worker, and ask <see cref="Standing"/> for each explored hex of each view.</para>
 /// <para>Expected outcome: Equal results when prepared twice.</para>
 /// <para>Exceptions: None.</para>
@@ -18,6 +18,15 @@ public sealed class UrbanSpots
     /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its blocks' spots, none for a cell that takes none.</summary>
     private readonly Dictionary<HexCell, ImmutableArray<UrbanCell>> _cells;
 
+    /// <summary>The street overlay of each hex that has a square where a block may stand.</summary>
+    /// <remarks>
+    /// <para>Purpose: The streets are drawn on the squares that can hold blocks, so they are prepared with the blocks.</para>
+    /// <para>When to use: For the content of a match map.</para>
+    /// <para>Expected outcome: One patch for each such hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<StreetPatch> Streets { get; }
+
     /// <summary>Makes the list.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the prepared cells.</para>
@@ -26,7 +35,12 @@ public sealed class UrbanSpots
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="cells">The cells of each hex.</param>
-    private UrbanSpots(Dictionary<HexCell, ImmutableArray<UrbanCell>> cells) => _cells = cells;
+    /// <param name="streets">The street patches.</param>
+    private UrbanSpots(Dictionary<HexCell, ImmutableArray<UrbanCell>> cells, ImmutableArray<StreetPatch> streets)
+    {
+        _cells = cells;
+        Streets = streets;
+    }
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
@@ -44,12 +58,14 @@ public sealed class UrbanSpots
         SurfaceFrame frame = surface.Frame;
         IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
         var cells = new Dictionary<HexCell, ImmutableArray<UrbanCell>>();
+        ImmutableArray<StreetPatch>.Builder streets = ImmutableArray.CreateBuilder<StreetPatch>();
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             HexCell[] children = [.. map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Order()];
             StreetLattice? lattice = StreetLattice.For(map, frame, hex.Cell, children, StreetSizes.WorldSpacingShare);
             var ground = new HexGround(surface, hex.Cell, frame.WorldAt(HexGrid.Center(hex.Cell)), lattice);
             ImmutableArray<UrbanCell>.Builder urban = ImmutableArray.CreateBuilder<UrbanCell>();
+            List<WorldPoint> squares = [];
             foreach (HexCell cell in children)
             {
                 if (!map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) || !tactical.IsUrban || tactical.IsAirport || tactical.IsSeaport)
@@ -59,16 +75,20 @@ public sealed class UrbanSpots
 
                 HintLevel level = levels[cell];
                 bool open = tactical.Terrain != TerrainKind.Water && !map.CityNames.ContainsKey(cell) && Math.Abs(HexGrid.Center(cell).Latitude) < frame.Projection.MaxAbsLatitude - 0.01;
-                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level) : []));
+                urban.Add(new UrbanCell(cell, level, open ? Blocks(ground, cell, level, squares) : []));
             }
 
             if (urban.Count > 0)
             {
                 cells[hex.Cell] = urban.ToImmutable();
+                if (lattice is not null && StreetGrid.Patch(lattice, hex.Cell, squares, lattice.Spacing / StreetSizes.WorldSpacingShare) is { } patch)
+                {
+                    streets.Add(patch);
+                }
             }
         }
 
-        return new UrbanSpots(cells);
+        return new UrbanSpots(cells, streets.ToImmutable());
     }
 
     /// <summary>Stands a cell's blocks in squares of the hex's streets.</summary>
@@ -81,7 +101,8 @@ public sealed class UrbanSpots
     /// <param name="ground">The hex.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="level">The cell's level.</param>
-    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level)
+    /// <param name="buildable">Receives every square of the cell where a block may stand, filled or not.</param>
+    private static ImmutableArray<HintSpot> Blocks(HexGround ground, HexCell cell, HintLevel level, List<WorldPoint> buildable)
     {
         if (ground.Lattice is not { } lattice)
         {
@@ -94,7 +115,13 @@ public sealed class UrbanSpots
         for (int number = 0; number < squares.Length; number++)
         {
             int index = blocks.Count;
-            if (UrbanDensity.Fills(cell, number) && Stands(ground, cell, squares[number], side, index))
+            if (!Stands(ground, cell, squares[number], side, index))
+            {
+                continue;
+            }
+
+            buildable.Add(squares[number]);
+            if (UrbanDensity.Fills(cell, number))
             {
                 blocks.Add(Block(new BlockPlace(squares[number], lattice.Yaw, side), cell, UrbanDensity.HeightOf(cell, level, index), index));
             }

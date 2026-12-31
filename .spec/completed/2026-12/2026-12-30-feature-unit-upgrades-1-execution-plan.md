@@ -1377,3 +1377,22 @@ Counts by level, added heights in the low band, heaps match blocks, lights never
 `doc/ux/map-surface.md`, block heights.
 
 **Commit the phase.**
+
+## Phase 30: Wider Buildings That Cover About Nine In Ten Of The Drawn Squares
+
+**Measured:** 19,222 blocks on 32,713 drawn squares (58.8%) on Western Europe and 6,576 on 16,697 (39.4%) on the global map. The empty squares are under the pieces' circles, on named, airport and seaport cells, wet, or too near another hex. Coarsening the grid alone keeps the ratio, so the streets are limited to the squares that can hold blocks, and the spacing is coarsened as far as the block count allows.
+
+### Phase 30 Steps
+
+1. The street overlay is a quad for each square where a block may stand (`StreetGrid.Patch`), prepared with the blocks (`UrbanSpots.Streets`, `BattleGround.Streets`).
+2. `StreetSizes.Coarsening` 1.08: street spacing 0.54 (battle 0.216) and battle blocks 8% wider. Western Europe: 16,219 blocks, 89.9%. Global: 5,581 blocks, 90.6%.
+
+### Phase 30 Tests
+
+`StreetGridTests` (coverage on both maps), `StreetSizesTests`, the battle tests, pictures and frame times.
+
+### Phase 30 Documents
+
+`doc/ux/map-surface.md`, `doc/architecture-v1.md`, `doc/how-to-play.md`.
+
+**Commit the phase.**

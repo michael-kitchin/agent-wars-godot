@@ -6,117 +6,62 @@ using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
-/// <summary>Builds the street overlay of the urban cells of a map.</summary>
+/// <summary>Builds the street overlay from the street squares where a block may stand.</summary>
 /// <remarks>
-/// <para>Purpose: A city reads as built-up land when its ground has streets. The overlay covers every cell that was urban at the start, standing or lost, so it never changes during a match, and it is one grid for the whole hex at the hex's city turn (<see cref="CityTurn"/>), so lines run straight from cell to cell.</para>
+/// <para>Purpose: A city reads as built-up land when its ground has streets. The overlay is the squares of one grid for the whole hex (<see cref="StreetLattice"/>) where a block may stand, so that about nine in ten of the squares it draws hold a block (<see cref="UrbanDensity"/>) and none is drawn where no block can stand. It reads only the map's start, so it never changes during a match, and a lost city keeps it under its heaps.</para>
 /// <para>When to use: Once when a map is loaded, and when a battle opens.</para>
-/// <para>Expected outcome: Equal corners for equal input. Water cells and cells that were never urban get nothing.</para>
+/// <para>Expected outcome: Equal corners for equal input. A square's outer sides reach half a line past it, so that the line round the built area shows whole.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 public static class StreetGrid
 {
-    /// <summary>Builds the overlay of one strategic hex.</summary>
+    /// <summary>Builds the overlay of some squares of one grid.</summary>
     /// <remarks>
-    /// <para>Purpose: The hex's urban cells, anchored at the hex's middle.</para>
-    /// <para>When to use: For each hex of the world map that has urban cells.</para>
-    /// <para>Expected outcome: A patch, or null when the hex has no urban cell on land.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null map or frame.</para>
+    /// <para>Purpose: One quad for each square, with the grid's coordinates, so that lines run straight from square to square.</para>
+    /// <para>When to use: For each hex of the world map, and once for a battle.</para>
+    /// <para>Expected outcome: A patch, or null when there is no square.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null lattice or squares.</para>
     /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="frame">The frame.</param>
-    /// <param name="hex">The strategic hex.</param>
-    public static StreetPatch? ForHex(GameMap map, SurfaceFrame frame, HexCell hex)
-    {
-        ArgumentNullException.ThrowIfNull(map);
-        ArgumentNullException.ThrowIfNull(frame);
-        HexCell[] children = [.. map.Profile.Resolutions.TacticalChildrenOf(hex)];
-        return Build(map, frame, hex, children, StreetLattice.For(map, frame, hex, children, StreetSizes.WorldSpacingShare));
-    }
-
-    /// <summary>Builds the overlay of a battle map.</summary>
-    /// <remarks>
-    /// <para>Purpose: Every battle cell that was urban at the start, rubble included, anchored at the battle hex's middle, with finer streets.</para>
-    /// <para>When to use: When a battle's map is built. A destroyed port that was never urban gets no streets.</para>
-    /// <para>Expected outcome: One patch, or null when the battle has no urban cell on land.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="frame">The battle's frame.</param>
-    /// <param name="view">The battle.</param>
-    public static StreetPatch? ForBattle(GameMap map, SurfaceFrame frame, BattleView view)
-    {
-        ArgumentNullException.ThrowIfNull(map);
-        ArgumentNullException.ThrowIfNull(frame);
-        ArgumentNullException.ThrowIfNull(view);
-        return Build(map, frame, view.Hex, view.Cells.Select(cell => cell.Cell), StreetLattice.ForBattle(frame, view));
-    }
-
-    /// <summary>Builds a patch over the urban cells among some cells.</summary>
-    /// <param name="map">The map.</param>
-    /// <param name="frame">The frame.</param>
+    /// <param name="lattice">The grid.</param>
     /// <param name="hex">The hex that the patch belongs to.</param>
-    /// <param name="cells">The cells to look at.</param>
-    /// <param name="found">The grid, or null when a world hex has no city on land.</param>
-    private static StreetPatch? Build(GameMap map, SurfaceFrame frame, HexCell hex, IEnumerable<HexCell> cells, StreetLattice? found)
+    /// <param name="squares">The middles of the squares.</param>
+    /// <param name="cellSpacing">The spacing of the grid's tactical cells, which sets how far above the ground it lies.</param>
+    public static StreetPatch? Patch(StreetLattice lattice, HexCell hex, IEnumerable<WorldPoint> squares, double cellSpacing)
     {
-        HexCell[] urban = [.. StreetLattice.UrbanOnLand(map, frame, cells)];
-        if (found is not { } lattice || urban.Length == 0)
+        ArgumentNullException.ThrowIfNull(lattice);
+        ArgumentNullException.ThrowIfNull(squares);
+        HashSet<(int U, int V)> set = [.. squares.Select(square =>
+        {
+            (double u, double v) = lattice.GridOf(square);
+            return ((int)Math.Floor(u), (int)Math.Floor(v));
+        })];
+        if (set.Count == 0)
         {
             return null;
         }
 
-        double wrap = frame.Wraps ? frame.WorldWidth : 0.0;
-        WorldPoint anchor = lattice.Anchor;
-        double lift = StreetSizes.LiftShare * StreetLattice.CellSpacing(frame, urban[0]);
+        double wrap = lattice.Frame.Wraps ? lattice.Frame.WorldWidth : 0.0;
+        double lift = StreetSizes.LiftShare * cellSpacing;
+        double edge = StreetSizes.LineShare / 2.0;
         List<StreetVertex> vertices = [];
         List<int> indices = [];
-        foreach (HexCell cell in urban)
+        foreach ((int column, int row) in set.OrderBy(square => square.U).ThenBy(square => square.V))
         {
-            WorldPoint[] ring = [.. HexGrid.Boundary(cell).Select(point => Unwrap(frame.WorldAt(point), anchor, wrap))];
-            Fan(vertices, indices, Unwrap(frame.WorldAt(HexGrid.Center(cell)), anchor, wrap), ring);
+            double left = column - (set.Contains((column - 1, row)) ? 0.0 : edge);
+            double right = column + 1 + (set.Contains((column + 1, row)) ? 0.0 : edge);
+            double top = row - (set.Contains((column, row - 1)) ? 0.0 : edge);
+            double bottom = row + 1 + (set.Contains((column, row + 1)) ? 0.0 : edge);
+            int first = vertices.Count;
+            foreach ((double u, double v) in (ReadOnlySpan<(double, double)>)[(left, top), (right, top), (right, bottom), (left, bottom)])
+            {
+                WorldPoint point = lattice.PointAt(u, v);
+                double x = lattice.Anchor.X + StreetLattice.Short(point.X - lattice.Anchor.X, wrap);
+                vertices.Add(new StreetVertex(x, point.Z, u, v, lift));
+            }
+
+            indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
         }
 
-        // The grid coordinates come last, so that every corner reads one anchor, turn and spacing.
-        ImmutableArray<StreetVertex> placed = [.. vertices.Select(corner =>
-        {
-            (double u, double v) = lattice.GridOf(new WorldPoint(corner.X, corner.Z));
-            return corner with { U = u, V = v, Lift = lift };
-        })];
-        return new StreetPatch(hex, placed, [.. indices]);
-    }
-
-    /// <summary>Moves a point the short way round a world that wraps, next to the anchor.</summary>
-    /// <param name="point">The point.</param>
-    /// <param name="anchor">The anchor.</param>
-    /// <param name="worldWidth">The world's width, or 0.</param>
-    private static WorldPoint Unwrap(WorldPoint point, WorldPoint anchor, double worldWidth) => new(anchor.X + StreetLattice.Short(point.X - anchor.X, worldWidth), point.Z);
-
-    /// <summary>Fans a cell's outline into triangles from its middle and splits each into four, so that the overlay can bend with the ground.</summary>
-    /// <param name="vertices">Receives the corners, shared between the triangles of the cell.</param>
-    /// <param name="indices">Receives the triangles.</param>
-    /// <param name="middle">The cell's middle.</param>
-    /// <param name="ring">The outline's corners.</param>
-    private static void Fan(List<StreetVertex> vertices, List<int> indices, WorldPoint middle, WorldPoint[] ring)
-    {
-        int Add(double x, double z)
-        {
-            vertices.Add(new StreetVertex(x, z, 0.0, 0.0, 0.0));
-            return vertices.Count - 1;
-        }
-
-        int Between(int first, int second) => Add((vertices[first].X + vertices[second].X) / 2.0, (vertices[first].Z + vertices[second].Z) / 2.0);
-
-        int center = Add(middle.X, middle.Z);
-        int[] corners = [.. ring.Select(point => Add(point.X, point.Z))];
-        int[] spokes = [.. corners.Select(corner => Between(center, corner))];
-        for (int side = 0; side < corners.Length; side++)
-        {
-            int next = (side + 1) % corners.Length;
-            int edge = Between(corners[side], corners[next]);
-            indices.AddRange([center, spokes[side], spokes[next]]);
-            indices.AddRange([spokes[side], corners[side], edge]);
-            indices.AddRange([spokes[next], edge, corners[next]]);
-            indices.AddRange([spokes[side], edge, spokes[next]]);
-        }
+        return new StreetPatch(hex, [.. vertices], [.. indices]);
     }
 }

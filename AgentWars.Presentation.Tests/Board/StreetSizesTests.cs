@@ -10,11 +10,12 @@ public sealed class StreetSizesTests
     [Fact]
     public void TheStreetNumbersAreTheApprovedOnes()
     {
-        Assert.Equal(0.045, StreetSizes.WorldSpacingShare * StreetSizes.LineShare, 9);
+        Assert.Equal(0.09, StreetSizes.LineShare);
+        Assert.Equal((0.54, 1.08), (Math.Round(StreetSizes.WorldSpacingShare, 9), StreetSizes.Coarsening));
         Assert.Equal((6.0, 3.0), (StreetSizes.FullPixels, StreetSizes.GonePixels));
         Assert.Equal((RgbColor.FromHex("3A3C40"), 0.85), (StreetSizes.LineColor, StreetSizes.LineOpacity));
         Assert.Equal((RgbColor.FromHex("D9D3C6"), 0.32), (StreetSizes.TintColor, StreetSizes.TintOpacity));
-        Assert.Equal(0.2, StreetSizes.BattleSpacingShare);
+        Assert.Equal(0.216, StreetSizes.BattleSpacingShare, 9);
         Assert.Equal(0.9, StreetSizes.BlockFit);
     }
 

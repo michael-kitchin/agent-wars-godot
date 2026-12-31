@@ -181,8 +181,8 @@ public sealed class BattleGroundTests
         double medium = UrbanHeights.Block(HintLevel.Medium, 0.0, UrbanHeights.BattleTop);
         ImmutableArray<HintSpot> tall = [.. blocks[BattleSamples.Cells[3]].Where(block => block.Variant == HintMeshData.SteppedVariant)];
         Assert.NotEmpty(tall);
-        Assert.All(tall, block => Assert.True(block.Scale * block.Height > medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare));
-        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare));
+        Assert.All(tall, block => Assert.True(block.Scale * block.Height > medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.High).WidthShare * StreetSizes.Coarsening));
+        Assert.All(blocks[BattleSamples.Cells[0]], block => Assert.True(block.Scale * block.Height < medium && block.Width <= HintKinds.StepOf(HintKind.Block, HintLevel.Low).WidthShare * StreetSizes.Coarsening));
 
         BattleView fallen = With(Cell(0) with { Urban = true, Rubble = true });
         HintSpot HeapAt(HintLevel level) => BattleGround.RubbleSpots(fallen, BattleSamples.LocalSurface(), new HashSet<HexCell>(), new Dictionary<HexCell, HintLevel> { [BattleSamples.Cells[0]] = level })[BattleSamples.Cells[0]][0];

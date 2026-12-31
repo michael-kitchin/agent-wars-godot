@@ -89,7 +89,8 @@ internal static class MapLoader
             }
             else
             {
-                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null, Streets = StreetsOf(map, surface) };
+                UrbanSpots? urban = !LookSwitches.LaunchedOff(LookEffect.Blocks) ? UrbanSpots.Prepare(map, surface) : null;
+                content = new SceneContent { Ground = ground, Images = images, Looks = selected => UnknownLooks(surface.Cells, selected), Proof = null, Hints = new HintGround(hinted, [.. hinted.Select(entry => entry.Cell)], levels, deciduous), Describe = cell => CellDescription.Describe(map, surface, cell), StrategicResolution = resolution, Battle = false, Details = new MapDetailSource(packFolder, map), Urban = urban, Streets = urban?.Streets ?? [] };
             }
 
             GameLog.Info("Terrain levels worked out in {0} ms, then the tree kinds, the hints' content and the urban spots with their levels in {1} ms", levelMilliseconds, levelClock.ElapsedMilliseconds - levelMilliseconds);
@@ -101,20 +102,6 @@ internal static class MapLoader
             throw;
         }
     }
-
-    /// <summary>Makes the streets of a match map's urban hexes.</summary>
-    /// <remarks>
-    /// <para>Purpose: Built on the loading worker beside the urban spots, and not at all while the effect is off at launch.</para>
-    /// <para>When to use: For the content of a match map.</para>
-    /// <para>Expected outcome: A patch for each hex with urban cells on land.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="map">The map.</param>
-    /// <param name="surface">The surface.</param>
-    private static ImmutableArray<StreetPatch> StreetsOf(GameMap map, MapSurface surface) =>
-        LookSwitches.LaunchedOff(LookEffect.Blocks)
-            ? []
-            : [.. map.Hexes.Values.Where(hex => hex.Infrastructure.UrbanCells > 0).Select(hex => StreetGrid.ForHex(map, surface.Frame, hex.Cell)).OfType<StreetPatch>()];
 
     /// <summary>Gives every cell the look of a hex that the seat has not explored.</summary>
     /// <remarks>

@@ -31,7 +31,21 @@ public static class BattleCityCluster
     /// <param name="grid">The battle's street grid.</param>
     /// <param name="cell">The cell.</param>
     /// <param name="level">The cell's level.</param>
-    public static ImmutableArray<WorldPoint> Squares(MapSurface surface, StreetLattice grid, HexCell cell, HintLevel level)
+    public static ImmutableArray<WorldPoint> Squares(MapSurface surface, StreetLattice grid, HexCell cell, HintLevel level) => Squares(surface, grid, cell, level, null);
+
+    /// <summary>Picks a cell's squares and lists every square where a block may stand.</summary>
+    /// <remarks>
+    /// <para>Purpose: The battle's streets are drawn on the squares that can hold blocks.</para>
+    /// <para>When to use: By <see cref="BattleGround.Streets"/>.</para>
+    /// <para>Expected outcome: The chosen squares, as the public <c>Squares</c> gives them, with every square that passes the tests added to <paramref name="buildable"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null surface or grid.</para>
+    /// </remarks>
+    /// <param name="surface">The battle's surface.</param>
+    /// <param name="grid">The battle's street grid.</param>
+    /// <param name="cell">The cell.</param>
+    /// <param name="level">The cell's level.</param>
+    /// <param name="buildable">Receives the squares, or null to skip the list.</param>
+    internal static ImmutableArray<WorldPoint> Squares(MapSurface surface, StreetLattice grid, HexCell cell, HintLevel level, List<WorldPoint>? buildable)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(grid);
@@ -42,7 +56,8 @@ public static class BattleCityCluster
         for (int number = 0; number < squares.Length; number++)
         {
             WorldPoint square = squares[number];
-            if (!UrbanDensity.Fills(cell, number))
+            bool fills = UrbanDensity.Fills(cell, number);
+            if (!fills && buildable is null)
             {
                 continue;
             }
@@ -52,7 +67,11 @@ public static class BattleCityCluster
                 && HintPlacement.IsDry(surface, square, grid.Yaw, grid.Spacing, HintKind.Block)
                 && HintPlacement.IsDry(surface, square, HeapYaw(cell, chosen.Count), side, HintKind.Rubble))
             {
-                chosen.Add(square);
+                buildable?.Add(square);
+                if (fills)
+                {
+                    chosen.Add(square);
+                }
             }
         }
 
@@ -138,7 +157,7 @@ public static class BattleCityCluster
             .. squares.Select((square, index) => HintPlacement.ShapeHeap(new HintSpot(square, HeapYaw(cell, index), size * HeapHeights[index % HeapHeights.Length] * HintKinds.BattleBlockScale * HintKinds.RubbleHeightShare, ((2.0 * HintPlacement.Unit(text, index, 4)) - 1.0) * 0.08)
             {
                 Height = step.HeightShare,
-                Width = Math.Min(step.WidthShare, WidestOf(grid)),
+                Width = Math.Min(step.WidthShare * StreetSizes.Coarsening, WidestOf(grid)),
             }, cell, index)),
         ];
     }
@@ -150,7 +169,7 @@ public static class BattleCityCluster
     /// <summary>Gives the width factor of a level's blocks, shrunk to fit between the streets.</summary>
     /// <param name="grid">The grid.</param>
     /// <param name="level">The level.</param>
-    private static double WidthOf(StreetLattice grid, HintLevel level) => Math.Min(HintKinds.StepOf(HintKind.Block, level).WidthShare, WidestOf(grid));
+    private static double WidthOf(StreetLattice grid, HintLevel level) => Math.Min(HintKinds.StepOf(HintKind.Block, level).WidthShare * StreetSizes.Coarsening, WidestOf(grid));
 
     /// <summary>Gives the turn of a heap, which keeps its own and not the city's.</summary>
     /// <param name="cell">The cell.</param>
