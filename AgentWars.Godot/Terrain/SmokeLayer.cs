@@ -11,7 +11,7 @@ namespace AgentWars.Godot.Terrain;
 /// <remarks>
 /// <para>Purpose: One multimesh of puffs for each terrain column that holds a plume, so the plumes follow the columns across the date line. The puffs move in <c>smoke.gdshader</c>, so the layer rebuilds only when the plumes change.</para>
 /// <para>When to use: Make one for a match map or a battle, call <see cref="Show"/> with the plumes and <see cref="Follow"/> each frame, and add it to the scene's layers.</para>
-/// <para>Expected outcome: Plumes at the zooms of falling rain and snow, in every weather, slow under Reduce motion and hidden while the Smoke effect is off.</para>
+/// <para>Expected outcome: Plumes from a little wider than the close view inward (<see cref="SmokeLook.Strength"/>), in every weather, slow under Reduce motion and hidden while the Smoke effect is off.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
@@ -56,9 +56,11 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
     }
 
     /// <summary>Fades the smoke by the view and runs its clock.</summary>
-    /// <param name="strength">The strength of the falling weather at this zoom, before Reduce motion.</param>
-    public void Follow(double strength)
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="aspect">The view's aspect.</param>
+    public void Follow(CameraPose pose, double aspect)
     {
+        double strength = SmokeLook.Strength(WeatherZoom.HexesAcross(pose.Distance, aspect), _scale);
         ulong ticks = Time.GetTicksMsec();
         double seconds = _ticks == 0 ? 0.0 : Math.Min((ticks - _ticks) / 1000.0, 0.25);
         _ticks = ticks;

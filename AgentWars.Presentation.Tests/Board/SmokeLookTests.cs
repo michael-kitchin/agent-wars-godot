@@ -2,6 +2,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tests.Surface;
 
@@ -63,6 +64,27 @@ public sealed class SmokeLookTests(MapFixture maps)
             Assert.InRange(plume.Period, SmokeLook.PeriodMin, SmokeLook.PeriodMax);
             Assert.InRange(plume.Phase, 0.0, 1.0);
         });
+    }
+
+    /// <summary>Smoke shows in full at the close view, fades as the view widens and is gone from sixteen hexes across, and a battle's larger plumes show from farther out.</summary>
+    /// <remarks>
+    /// <para>Purpose: Plumes show over a strategic view of a city, not only at the closest views, and do not pop.</para>
+    /// <para>When to use: Runs with the tests.</para>
+    /// <para>Expected outcome: Full at the close view and at 12 hexes, half at 14 and none from 16, and each 1.8 times wider in a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void SmokeShowsFromTheCloseView()
+    {
+        double close = WeatherZoom.HexesAcross(CameraPose.CloseDistance, 16.0 / 9.0);
+        Assert.Equal(1.0, SmokeLook.Strength(close, 1.0));
+        Assert.Equal(1.0, SmokeLook.Strength(SmokeLook.FullHexes, 1.0));
+        Assert.Equal(0.5, SmokeLook.Strength(14.0, 1.0), 9);
+        Assert.Equal(0.0, SmokeLook.Strength(SmokeLook.GoneHexes, 1.0));
+        Assert.Equal(0.0, SmokeLook.Strength(40.0, 1.0));
+        Assert.Equal(1.0, SmokeLook.Strength(SmokeLook.FullHexes * SmokeLook.BattleScale, SmokeLook.BattleScale), 9);
+        Assert.Equal(0.5, SmokeLook.Strength(14.0 * SmokeLook.BattleScale, SmokeLook.BattleScale), 9);
+        Assert.Equal(0.0, SmokeLook.Strength(SmokeLook.GoneHexes * SmokeLook.BattleScale, SmokeLook.BattleScale), 9);
     }
 
     /// <summary>The map's cap takes every hex's first plume before any hex's second.</summary>

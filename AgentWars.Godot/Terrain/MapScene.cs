@@ -89,7 +89,7 @@ internal sealed partial class MapScene : Node3D
     {
         Weather.Follow(pose, aspect);
         _lights?.Follow(pose, aspect);
-        _smoke?.Follow(Weather.FallNearness);
+        _smoke?.Follow(pose, aspect);
         _hints.Glow(Chrome.MotionSetting.Reduced);
     }
 

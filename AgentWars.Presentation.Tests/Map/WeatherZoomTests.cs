@@ -56,7 +56,7 @@ public sealed class WeatherZoomTests
         Assert.Equal(1.0, WeatherZoom.MotionStrength(WeatherZoom.Closeness(At(7), At(20), Aspect)), 9);
     }
 
-    /// <summary>Rain, snow and rubble smoke start a little wider than the shimmer, and both are full at seven hexes.</summary>
+    /// <summary>Rain and snow start a little wider than the shimmer, and both are full at seven hexes.</summary>
     /// <remarks>
     /// <para>Purpose: The falling weather shows from a slightly wider zoom than the other moving effects.</para>
     /// <para>When to use: Runs with the tests.</para>

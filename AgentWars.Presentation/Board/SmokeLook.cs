@@ -71,11 +71,23 @@ public static class SmokeLook
     /// <summary>How much larger a plume is on a battle's map, whose cells are drawn larger.</summary>
     public const double BattleScale = 1.8;
 
+    /// <summary>The hexes across the view up to which world-map smoke shows in full. The close view shows about 9.</summary>
+    public const double FullHexes = 12.0;
+
+    /// <summary>The hexes across the view from which no world-map smoke is drawn.</summary>
+    public const double GoneHexes = 16.0;
+
     /// <summary>The color of smoke as it leaves the rubble.</summary>
     public static readonly RgbColor Dark = new(0x2F, 0x2B, 0x2A);
 
     /// <summary>The color of smoke as it thins out.</summary>
     public static readonly RgbColor Pale = new(0x9C, 0x9B, 0x9A);
+
+    /// <summary>Gives the strength of the smoke by how much map lies across the view.</summary>
+    /// <param name="hexesAcross">The hexes across the view (<see cref="WeatherZoom.HexesAcross"/>).</param>
+    /// <param name="plumeScale">The size of the scene's plumes: 1 on the world map and <see cref="BattleScale"/> in a battle, whose larger plumes show from as much farther out.</param>
+    /// <returns>1 up to <see cref="FullHexes"/> times the scale, 0 from <see cref="GoneHexes"/> times the scale, and a straight line between.</returns>
+    public static double Strength(double hexesAcross, double plumeScale) => Math.Clamp((GoneHexes - (hexesAcross / plumeScale)) / (GoneHexes - FullHexes), 0.0, 1.0);
 
     /// <summary>Picks the plumes from the sources.</summary>
     /// <remarks>
