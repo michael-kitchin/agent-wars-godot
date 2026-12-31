@@ -79,6 +79,20 @@ public sealed class BattleReportTests(MapFixture maps)
         Assert.Null(BeatReport.Build(new BeatReportInput(before, after, new BeatPlayback(), PlanningBattles.One, [new SeatId(1)], SideName)));
     }
 
+    /// <summary>With no viewer, as for an observer, every loss section names its side.</summary>
+    [Fact]
+    public void AnObserversReportNamesEverySide()
+    {
+        List<(BattleView Before, BattleView After, BeatPlayback Playback)> beats = [];
+        Fight(beats);
+        (BattleView before, BattleView after, BeatPlayback playback) = beats[^1];
+
+        ReportText report = BeatReport.Build(new BeatReportInput(before, after, playback, null, [new SeatId(1), new SeatId(2)], SideName))!;
+
+        Assert.DoesNotContain(report.Sections, section => section.Title == "Your Losses");
+        Assert.All(report.Sections, section => Assert.Contains(section.Title, (string[])["Gaul Losses", "Rome Losses", "Neutral Losses", "Updates"]));
+    }
+
     /// <summary>The tally counts the lost and destroyed units once, and a repeated beat changes nothing.</summary>
     [Fact]
     public void TheTallyCountsOnceAndARepeatedBeatChangesNothing()

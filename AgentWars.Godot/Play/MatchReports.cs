@@ -237,6 +237,20 @@ internal sealed class MatchReports
         }
     }
 
+    /// <summary>Readies the log for the match's map before any view is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is loaded inside a battle holds its first turn report until the battle closes, and the beats before that must still be filed.</para>
+    /// <para>When to use: Once, after the log is made.</para>
+    /// <para>Expected outcome: Beat reports are filed from the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The match's map.</param>
+    public void Prepare(GameMap map)
+    {
+        _map = map;
+        _atlas ??= FlagAtlas.Load(map);
+    }
+
     /// <summary>Files a plain notice under the turn that is on screen, with no toast.</summary>
     /// <remarks>
     /// <para>Purpose: The notice that a player lost connection belongs in Reports, while its banner is the toast.</para>

@@ -122,14 +122,13 @@ None.
 
 ## Strategic and Tactical Differences
 
-In a battle that the player fights, these show as toasts:
+In a battle, every viewer, a player who fights, an observer or a player who watches another battle, gets a toast with each beat's losses by cause, when the beat had any, as the reference does. An observer reads every side under its name. A player who fights also gets these as toasts:
 
-- each beat's losses by cause, when the beat had any;
 - the host's reason for refusing a beat, a cargo edit or the start of a battle;
 - "Could not exit tactical battle." when the host refuses Exit Battle;
 - the battle summary, after the player's own Exit Battle.
 
-The losses and the summary are also filed in Reports ([reports-tab.md](reports-tab.md)). After the battle, the toast "AI planning is still running. Ready will unlock when it finishes." shows while the automatic Ready waits ([modes-and-transitions.md](modes-and-transitions.md)).
+The beat losses and the summary are also filed in Reports ([reports-tab.md](reports-tab.md)). After the battle, the toast "AI planning is still running. Ready will unlock when it finishes." shows while the automatic Ready waits ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Several Humans
 

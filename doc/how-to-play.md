@@ -561,7 +561,7 @@ You can also sit back and let the LLMs fight it out among themselves. It's a goo
 
 Every side's commander makes its own model calls on its own key, so a four-way match costs four commanders' worth of tokens (and you're paying for all of them). The Command tab shows each one's cost as it goes. A side with no model or no key is played by the built-in commander instead, at no cost.
 
-A battle between AI sides is offered only on a hex that holds the units of exactly two AI sides and nobody else, so a match can play many turns before its first one. You watch it on the same map, with a battle header, a force bar, each beat's dice, and a result window with an Ok button.
+A battle between AI sides is offered only on a hex that holds the units of exactly two AI sides and nobody else, so a match can play many turns before its first one. You watch it on the same map, with a battle header, a force bar, each beat's dice, and a result window with an Ok button. A beat that costs a side something shows a toast and a Reports entry tagged "B" and the beat's number.
 
 ### Watching
 

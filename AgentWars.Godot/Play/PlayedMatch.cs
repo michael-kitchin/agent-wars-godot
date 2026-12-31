@@ -350,6 +350,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Events.ReadyChosen += _readyRequests.Chosen;
         InterfaceRoot.AddChild(_chrome);
         _reports = new MatchReports(_chrome);
+        _reports.Prepare(Start.Loaded.Map);
         MatchCommanderSettings? settings = null;
         if (Desk is not null && _session.Commanders is { } controls)
         {
