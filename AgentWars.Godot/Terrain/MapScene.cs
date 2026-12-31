@@ -43,20 +43,8 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private SurfacePicker _picker = null!;
 
-    /// <summary>The layers that stand on the ground.</summary>
-    /// <remarks>
-    /// <para>Purpose: Each follows the relief when it changes.</para>
-    /// <para>When to use: By <see cref="SetExaggeration"/>.</para>
-    /// <para>Expected outcome: The trees, and whatever <see cref="AddLayer"/> added.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly List<IGroundLayer> _layers = [];
-
-    /// <summary>The layers that take their colors from the palette.</summary>
-    private readonly List<IPaletteLayer> _palettes = [];
-
-    /// <summary>The layers that show a visual effect.</summary>
-    private readonly List<ILookSwitchLayer> _switches = [];
+    /// <summary>The layers of the scene, which follow the relief, the palette and the MAP EFFECTS rows.</summary>
+    private readonly SceneLayers _layers = new();
 
     /// <summary>The proof's coins and route, or null in a match.</summary>
     private ProofLayer? _proofLayer;
@@ -209,7 +197,7 @@ internal sealed partial class MapScene : Node3D
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
             _proofLayer = layer;
             AddChild(layer);
-            _layers.Add(layer);
+            AddLayer(layer);
         }
 
         _built = true;
@@ -253,19 +241,7 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="layer">The layer.</param>
-    public void AddLayer(IGroundLayer layer)
-    {
-        _layers.Add(layer);
-        if (layer is IPaletteLayer palette)
-        {
-            _palettes.Add(palette);
-        }
-
-        if (layer is ILookSwitchLayer switched)
-        {
-            _switches.Add(switched);
-        }
-    }
+    public void AddLayer(IGroundLayer layer) => _layers.Add(layer);
 
     /// <summary>Colors the scene again from the palette in force.</summary>
     /// <remarks>
@@ -285,11 +261,7 @@ internal sealed partial class MapScene : Node3D
         _repaintWanted = false;
         _terrain.Repaint();
         _looks.Repaint();
-        foreach (IPaletteLayer layer in _palettes)
-        {
-            layer.Repaint();
-        }
-
+        _layers.Repaint();
         NotifyOwner();
     }
 
@@ -310,11 +282,7 @@ internal sealed partial class MapScene : Node3D
 
         _switchesWanted = false;
         _terrain.ApplySwitches();
-        foreach (ILookSwitchLayer layer in _switches)
-        {
-            layer.ApplySwitches();
-        }
-
+        _layers.ApplySwitches();
         NotifyOwner();
     }
 
@@ -521,10 +489,6 @@ internal sealed partial class MapScene : Node3D
     public void SetExaggeration(double exaggeration)
     {
         _terrain.SetExaggeration(exaggeration);
-        DrawnGround ground = _terrain.Ground!;
-        foreach (IGroundLayer layer in _layers)
-        {
-            layer.Refresh(ground);
-        }
+        _layers.Refresh(_terrain.Ground!);
     }
 }

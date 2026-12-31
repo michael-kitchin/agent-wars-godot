@@ -13,25 +13,25 @@ public static class MapDrawOrder
     public const int HeatShimmer = -30;
 
     /// <summary>The street grid and paved tint of the cities, under every line, so that each border draws over the streets.</summary>
-    public const int StreetGrid = -26;
+    public const int StreetGrid = -28;
 
     /// <summary>State borders.</summary>
-    public const int StateBorders = -25;
+    public const int StateBorders = -26;
 
     /// <summary>Disputed state borders.</summary>
-    public const int DisputedStateBorders = -24;
+    public const int DisputedStateBorders = -25;
 
     /// <summary>National borders.</summary>
-    public const int NationalBorders = -23;
+    public const int NationalBorders = -24;
 
     /// <summary>Disputed national borders.</summary>
-    public const int DisputedNationalBorders = -22;
+    public const int DisputedNationalBorders = -23;
 
     /// <summary>Roads.</summary>
-    public const int Roads = -21;
+    public const int Roads = -22;
 
     /// <summary>Railways.</summary>
-    public const int Railways = -20;
+    public const int Railways = -21;
 
     /// <summary>The clearance lights on the tallest city blocks, over the ground lines and under the cloud sheets.</summary>
     public const int CityLights = -19;
@@ -164,8 +164,35 @@ public static class MapDrawOrder
     /// </remarks>
     public static IReadOnlyList<int> All { get; } =
     [
-        HeatShimmer, StreetGrid, StateBorders, DisputedStateBorders, NationalBorders, DisputedNationalBorders, Roads, Railways, CityLights,
-        LowerCloudSheet, UpperCloudSheet, Smoke, FortificationWalls, InfraDiskRims, InfraDisks, SelectionRings, InfraMarks, NameHalos, Names, InspectionHalos, InspectionLabels,
-        PieceBodies, PieceSymbols, PieceBadgeHalos, PieceBadges, WeatherParticles, OrderLines, SightLines, PlaybackGlow, Playback,
+        HeatShimmer,
+        StreetGrid,
+        StateBorders,
+        DisputedStateBorders,
+        NationalBorders,
+        DisputedNationalBorders,
+        Roads,
+        Railways,
+        CityLights,
+        LowerCloudSheet,
+        UpperCloudSheet,
+        Smoke,
+        FortificationWalls,
+        InfraDiskRims,
+        InfraDisks,
+        SelectionRings,
+        InfraMarks,
+        NameHalos,
+        Names,
+        InspectionHalos,
+        InspectionLabels,
+        PieceBodies,
+        PieceSymbols,
+        PieceBadgeHalos,
+        PieceBadges,
+        WeatherParticles,
+        OrderLines,
+        SightLines,
+        PlaybackGlow,
+        Playback,
     ];
 }
