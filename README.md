@@ -3,6 +3,8 @@
 <!-- No release badge until a release exists. Add the shields.io release badge here when the first download is published. -->
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> **Pre-release.** This is an early preview of the port, and a lot of it hasn't been tested thoroughly yet (multiplayer in particular). Expect rough edges, and please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues).
+
 A turn-based grand strategy game on a real-Earth hex map, where your opponent is a large language model you choose. This is the Godot 4.7 .NET (C#) port of [Agent Wars](https://github.com/michael-kitchin/agent-wars), the Electron game. The port keeps the rules and the AI, moves the client to Godot with a 3D map, and builds multiplayer in from the ground up. Coding agents wrote the code and most of the documentation. I set the direction, wrote the prompts and coding rules, and reviewed the results.
 
 Agent Wars is a WEGO game ("we go"), where nobody can see what the others are planning. For each turn, every side creates combat, movement, and production orders at the same time, based on a partial, subjective view of the battlefield. Once everyone is ready, the game executes the orders and determines the outcomes (think: "Axis & Allies" meets "Diplomacy", with a software referee). Any seat can be a person or an AI commander, so a match can be one person against models, friends against each other over a network, or models against models while you watch.
