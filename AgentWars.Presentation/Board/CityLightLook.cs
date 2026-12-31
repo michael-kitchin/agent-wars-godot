@@ -16,7 +16,10 @@ namespace AgentWars.Presentation.Board;
 public static class CityLightLook
 {
     /// <summary>The most lights in one strategic hex, and on one battle map.</summary>
-    public const int MostPerHex = 3;
+    public const int MostPerHex = 6;
+
+    /// <summary>The standing high blocks of a battle map for each of its lights, rounded up, so that a small city shows few lights.</summary>
+    public const int BlocksPerBattleLight = 3;
 
     /// <summary>The width of a light's bead, in world units.</summary>
     public const double BeadSize = 0.08;

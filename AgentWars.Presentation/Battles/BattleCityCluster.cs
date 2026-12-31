@@ -92,7 +92,7 @@ public static class BattleCityCluster
 
     /// <summary>Gives the clearance lights of a battle map.</summary>
     /// <remarks>
-    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> lights on the whole map, on the tallest standing high blocks, which only high cells have, with ties broken by a hash of the block.</para>
+    /// <para>Purpose: One light for every <see cref="CityLightLook.BlocksPerBattleLight"/> standing high blocks, rounded up and at most <see cref="CityLightLook.MostPerHex"/> on the whole map, on the tallest of those blocks, which only high cells have, with ties broken by a hash of the block.</para>
     /// <para>When to use: With the standing blocks of the battle (<see cref="BattleGround.UrbanSpots"/>), which hold no rubble.</para>
     /// <para>Expected outcome: No light without a high block.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
@@ -101,14 +101,16 @@ public static class BattleCityCluster
     public static ImmutableArray<CityLight> Lights(IReadOnlyDictionary<HexCell, ImmutableArray<HintSpot>> standing)
     {
         ArgumentNullException.ThrowIfNull(standing);
+        var tall = standing.SelectMany(pair => pair.Value.Select((spot, index) => (Cell: pair.Key, Spot: spot, Text: $"{pair.Key}:light:{index}")))
+            .Where(block => block.Spot.Variant == HintMeshData.SteppedVariant)
+            .ToList();
         return
         [
-            .. standing.SelectMany(pair => pair.Value.Select((spot, index) => (Cell: pair.Key, Spot: spot, Text: $"{pair.Key}:light:{index}")))
-                .Where(block => block.Spot.Variant == HintMeshData.SteppedVariant)
+            .. tall
                 .OrderByDescending(block => block.Spot.Scale * block.Spot.Height)
                 .ThenBy(block => HintPlacement.Unit(block.Text, 0, 0))
                 .ThenBy(block => block.Text, StringComparer.Ordinal)
-                .Take(CityLightLook.MostPerHex)
+                .Take(Math.Min(CityLightLook.MostPerHex, (tall.Count + CityLightLook.BlocksPerBattleLight - 1) / CityLightLook.BlocksPerBattleLight))
                 .Select(block => CityLightLook.On(block.Cell, block.Text, block.Spot)),
         ];
     }

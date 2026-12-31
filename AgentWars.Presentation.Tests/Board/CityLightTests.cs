@@ -46,7 +46,7 @@ public sealed class CityLightTests
         Assert.NotEqual(gray, CityLightLook.ColorFor(Owner.Of(new SeatId(1))));
     }
 
-    /// <summary>A hex lights its three tallest high blocks, one at most in a cell, moves a lost light on, and lights no town without a high block.</summary>
+    /// <summary>A hex lights one high block in each of its high cells, up to the six tallest, moves a lost light on, and lights no town without a high block.</summary>
     [Fact]
     public void AHexLightsItsTallestHighBlocks()
     {
@@ -54,16 +54,24 @@ public sealed class CityLightTests
         UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
         HexCell[] hexes = [.. map.Hexes.Keys.Where(spots.Has).Order()];
         static bool IsStepped(HintSpot spot) => spot.Variant == HintMeshData.SteppedVariant;
-        HexCell city = hexes.First(hex => spots.Standing(hex, 0).Count(IsStepped) >= 5);
+        int HighCells(HexCell hex)
+        {
+            ImmutableArray<HexCell> all = spots.FallenCells(hex, int.MaxValue);
+            return spots.Standing(hex, 0).Select((spot, index) => (Spot: spot, Cell: all[index])).Where(block => IsStepped(block.Spot)).Select(block => block.Cell).Distinct().Count();
+        }
+
+        HexCell city = hexes.First(hex => HighCells(hex) > 6);
+        HexCell town = hexes.First(hex => HighCells(hex) == 2);
 
         ImmutableArray<CityLight> lights = spots.Lights(city, 0);
 
-        Assert.Equal(3, lights.Length);
+        Assert.Equal(6, lights.Length);
+        Assert.Equal(2, spots.Lights(town, 0).Length);
         ImmutableArray<HexCell> cells = spots.FallenCells(city, int.MaxValue);
         double[] tallest =
         [
             .. spots.Standing(city, 0).Select((spot, index) => (Spot: spot, Cell: cells[index])).Where(block => IsStepped(block.Spot))
-                .GroupBy(block => block.Cell).Select(cell => cell.Max(block => block.Spot.Scale * block.Spot.Height)).OrderDescending().Take(3),
+                .GroupBy(block => block.Cell).Select(cell => cell.Max(block => block.Spot.Scale * block.Spot.Height)).OrderDescending().Take(6),
         ];
         Assert.Equal(tallest, lights.Select(light => light.Top));
         Assert.All(lights, light => Assert.InRange(light.Period, 4.0, 6.0));
@@ -73,19 +81,23 @@ public sealed class CityLightTests
             Assert.Contains(spots.Standing(city, lost), block => block.Point.X == light.X && block.Point.Z == light.Z && IsStepped(block))));
     }
 
-    /// <summary>A battle map lights at most three blocks, all of them high ones.</summary>
+    /// <summary>A battle map lights one block for every three high ones, at most six, all of them high ones.</summary>
     [Fact]
-    public void ABattleLightsAtMostThreeHighBlocks()
+    public void ABattleLightsGrowWithItsHighBlocks()
     {
         MapSurface surface = BattleSamples.LocalSurface();
         StreetLattice grid = StreetLattice.ForBattle(surface.Frame, BattleSamples.View(1));
-        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> Blocks(HintLevel level) => BattleSamples.Cells.Take(3).ToImmutableDictionary(cell => cell, cell => BattleCityCluster.Blocks(grid, cell, level, BattleCityCluster.Squares(surface, grid, cell, level)));
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> Blocks(HintLevel level, int count = 3) => BattleSamples.Cells.Take(count).ToImmutableDictionary(cell => cell, cell => BattleCityCluster.Blocks(grid, cell, level, BattleCityCluster.Squares(surface, grid, cell, level)));
         ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> standing = Blocks(HintLevel.High);
 
         ImmutableArray<CityLight> lights = BattleCityCluster.Lights(standing);
 
-        Assert.Equal(3, lights.Length);
-        Assert.Equal(standing.Values.SelectMany(blocks => blocks).Where(block => block.Variant == HintMeshData.SteppedVariant).Select(block => block.Scale).OrderDescending().Take(3), lights.Select(light => light.Top));
+        static int High(ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> blocks) => blocks.Values.SelectMany(cell => cell).Count(block => block.Variant == HintMeshData.SteppedVariant);
+        Assert.Equal(6, lights.Length);
+        ImmutableDictionary<HexCell, ImmutableArray<HintSpot>> small = Blocks(HintLevel.High, 1);
+        Assert.InRange(High(small), 1, 12);
+        Assert.Equal((High(small) + 2) / 3, BattleCityCluster.Lights(small).Length);
+        Assert.Equal(standing.Values.SelectMany(blocks => blocks).Where(block => block.Variant == HintMeshData.SteppedVariant).Select(block => block.Scale).OrderDescending().Take(6), lights.Select(light => light.Top));
         Assert.Empty(BattleCityCluster.Lights(Blocks(HintLevel.Low)));
     }
 }

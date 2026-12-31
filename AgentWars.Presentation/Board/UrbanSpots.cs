@@ -225,7 +225,7 @@ public sealed class UrbanSpots
 
     /// <summary>Gives the clearance lights of a hex.</summary>
     /// <remarks>
-    /// <para>Purpose: Up to <see cref="CityLightLook.MostPerHex"/> of the tallest standing high blocks carry a light, the tallest of each high cell at most, with ties broken by a hash of the cell. A lost block leaves the pick and the next tallest takes its place.</para>
+    /// <para>Purpose: The tallest standing high block of each high cell carries a light, so the lights grow with the city, and only the <see cref="CityLightLook.MostPerHex"/> tallest of them in a hex, with ties broken by a hash of the cell. A lost block leaves the pick and the next tallest takes its place.</para>
     /// <para>When to use: For each explored hex of each view, with the same <paramref name="lost"/> as <see cref="Standing"/>.</para>
     /// <para>Expected outcome: No light for a hex without a high block.</para>
     /// <para>Exceptions: None.</para>
