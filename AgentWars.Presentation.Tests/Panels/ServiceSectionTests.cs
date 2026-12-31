@@ -101,7 +101,7 @@ public sealed class ServiceSectionTests(MapFixture maps)
 
         Assert.Equal($"Hired: {Held("Raised at " + place)}, {Held("served 2 sides")}", Lines(two)[2]);
         Assert.Equal($"Hired: {Held("Hired from Neutral")}", Lines(Facts(UnitType.Infantry, new ServiceRecord { Hire = HireOrigin.HiredFromNeutral, FormerSeats = [new SeatId(1)] }))[2]);
-        Assert.Equal("Hired: Hired", Lines(Facts(UnitType.Infantry, ServiceRecord.Empty, mercenary: true))[2]);
+        Assert.Equal("Hired: Mercenary", Lines(Facts(UnitType.Infantry, ServiceRecord.Empty, mercenary: true))[2]);
     }
 
     /// <summary>Rank gives its benefit rows only with step losses on, and no weather row to aircraft.</summary>

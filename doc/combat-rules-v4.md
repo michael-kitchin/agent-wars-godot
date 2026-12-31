@@ -85,7 +85,7 @@ The rules that change because a match may have several humans are in [multiplaye
 #### What a Player May Notice
 
 - **A service record.** The port keeps what each unit has done (section 15). The reference keeps no such record.
-- **Ranks with benefits.** With step losses on, veterans on foot shrug off the weather and the Old Guard is repaired at half price (section 15). The reference has no ranks.
+- **Ranks with benefits.** With step losses on, Veteran and Old Guard infantry and armor take no weather losses, and Old Guard units are repaired at half price (section 15). The reference has no ranks.
 - **Armor moves.** A human can make some armor moves that the reference refuses. The reference refuses a human's move when the straight line to the hex crosses a hex that armor cannot pass, even when its own screen offers that hex as a one-turn destination. Its AI commanders may go to any hex in that list. Here every seat gets the commanders' rule, so a listed hex is never refused (`MoveRules`), and no armor move that the reference accepts is refused.
 - **Who took a lost hex.** A seat's turn report lists only the hexes that the seat itself gained or lost, and it names the taker only when the seat knows who controls the hex after the turn. The reference always names the taker, and also tells the player how many hexes each other side lost.
 - **A taker that is knocked out on the same turn.** The report still names that seat, although the hex is already Neutral when the player sees the map. Control is settled before knockouts, and the report keeps the change as it happened. The reference's report names it too.

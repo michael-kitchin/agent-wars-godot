@@ -1,8 +1,10 @@
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Storage;
 using AgentWars.Core.Tests.Support;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
+using AgentWars.Host.Replay;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Sessions.Clocks;
 using AgentWars.Host.Tests.Support;
@@ -77,7 +79,8 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
     /// <summary>Makes a match of three humans in which seat 1 is out and the option says what it sees.</summary>
     /// <param name="see">What the knocked-out player sees.</param>
     /// <param name="topology">The gate and register, or null for the default.</param>
-    private SessionTestHarness Knocked(KnockedOutSee see, GateTopology? topology = null) => new(maps.Map, "HHHA", turnLimit: 3, topology: topology, prepare: state =>
+    /// <param name="store">The match file, or null for the default store.</param>
+    private SessionTestHarness Knocked(KnockedOutSee see, GateTopology? topology = null, IMatchStore? store = null) => new(maps.Map, "HHHA", turnLimit: 3, topology: topology, store: store, prepare: state =>
     {
         state = state with { Settings = state.Settings with { Humans = state.Settings.Humans with { KnockedOutSee = see } } };
         var seat = new SeatId(1);
@@ -103,6 +106,50 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
 
         Assert.Contains(watcher.Received, message => message is MessagesUpdate);
         Assert.DoesNotContain(watcher.Received.OfType<MessagesUpdate>().SelectMany(update => update.Messages), line => line.Text.Contains("private-marker", StringComparison.Ordinal));
+    }
+
+    /// <summary>A knocked-out player who watches while others play reads no service record, on the whole map or as one side.</summary>
+    [Fact]
+    public async Task AKnockedOutWatcherReadsNoServiceRecordWhileOthersPlay()
+    {
+        await using SessionTestHarness harness = Knocked(KnockedOutSee.EverySide);
+        TestClient watcher = await harness.ConnectSeatedClientAsync(1);
+        await harness.ConnectSeatedClientAsync(2);
+        await harness.ConnectSeatedClientAsync(3);
+
+        await watcher.SendAsync(new ObserveRequest(null));
+        ObserverViewUpdate whole = await watcher.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs is null);
+        await watcher.SendAsync(new ObserveRequest(new SeatId(2)));
+        ObserverViewUpdate side = await watcher.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs == new SeatId(2));
+
+        Assert.NotEmpty(whole.Births);
+        Assert.NotEmpty(side.View.Own.Units);
+        Assert.All(whole.Births.Concat(side.Births), birth => Assert.Null(birth.Service));
+        Assert.All(side.View.Own.Units, unit => Assert.Null(unit.Service));
+    }
+
+    /// <summary>A knocked-out player who watches while others play reads no service record in playback either.</summary>
+    [Fact]
+    public async Task AKnockedOutWatcherReadsNoServiceRecordInPlaybackWhileOthersPlay()
+    {
+        using var folder = new TemporaryFolder();
+        await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
+        await using SessionTestHarness harness = Knocked(KnockedOutSee.EverySide, store: database);
+        TestClient watcher = await harness.ConnectSeatedClientAsync(1);
+        await harness.ConnectSeatedClientAsync(2);
+        await harness.ConnectSeatedClientAsync(3);
+        await watcher.SendAsync(new ObserveRequest(null));
+        await watcher.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs is null);
+        await ReplayRequestTests.TurnsWithAsync(watcher, 1, 1);
+
+        await watcher.SendAsync(new ReplayStepRequest(70, 1));
+        ReplayStepUpdate step = await watcher.WaitForAsync<ReplayStepUpdate>(update => update.Request == 70);
+        ReplayStep stored = await database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, maps.Map, 1, ReplayViewer.EverySide), TestContext.Current.CancellationToken);
+
+        Assert.True(step.IsAllSides);
+        Assert.Contains(stored.Births, birth => birth.Service is not null);
+        Assert.NotEmpty(step.Births);
+        Assert.All(step.Births, birth => Assert.Null(birth.Service));
     }
 
     /// <summary>Under Own view the same request is refused and the player keeps its own seat's view.</summary>

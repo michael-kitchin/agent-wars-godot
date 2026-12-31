@@ -124,7 +124,9 @@ public static class ServiceSection
         {
             HireOrigin.Raised => place is null ? "Raised" : $"Raised at {place}",
             HireOrigin.HiredFromNeutral => "Hired from Neutral",
-            _ => "Hired",
+
+            // A mercenary from a match file written before records were kept: how it was hired is unknown, and "Hired: Hired" would say nothing.
+            _ => "Mercenary",
         };
         int sides = record.SidesServed(facts.Owner);
         return List([Part(how), sides > 1 ? Part(string.Create(CultureInfo.InvariantCulture, $"served {sides} sides")) : null]);

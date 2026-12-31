@@ -152,13 +152,14 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     {
         // Read on the session loop, before the first await.
         bool hasEnded = match.State.Result is not null;
+        bool hidesRecords = viewer.IsEverySide && ServiceRecordAccess.IsHiddenFrom(match, claims, client);
         HostMessage answer;
         try
         {
             answer = request switch
             {
                 ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, await store.ReadRecordsAsync(ReplaySteps.Turns, CancellationToken.None).ConfigureAwait(false)),
-                ReplayStepRequest step => StepUpdate(step, await store.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step.Turn, viewer, hasEnded), CancellationToken.None).ConfigureAwait(false), viewer),
+                ReplayStepRequest step => StepUpdate(step, await store.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step.Turn, viewer, hasEnded), CancellationToken.None).ConfigureAwait(false), viewer, hidesRecords),
                 ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, await store.ReadRecordsAsync(reader => ReplaySteps.Beats(reader, new BattleId(beats.Battle)), CancellationToken.None).ConfigureAwait(false)),
                 ReplayBeatRequest beat => BeatUpdate(beat, await store.ReadRecordsAsync(reader => ReplaySteps.BuildBeat(reader, _map, new BattleId(beat.Battle), beat.Beat, viewer), CancellationToken.None).ConfigureAwait(false)),
                 _ => throw new ArgumentException("Not a replay request.", nameof(request)),
@@ -198,13 +199,13 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             : new ReplayBeatUpdate(request.Request, beat.Beat, beat.View) { ViewBefore = beat.ViewBefore, Playback = beat.Playback };
 
     /// <summary>Makes the host message of a built step.</summary>
-    private static ReplayStepUpdate StepUpdate(ReplayStepRequest request, ReplayStep step, ReplayViewer viewer) =>
+    private static ReplayStepUpdate StepUpdate(ReplayStepRequest request, ReplayStep step, ReplayViewer viewer, bool hidesRecords) =>
         new(request.Request, step.Turn, step.View)
         {
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
             Sights = step.Sights,
-            Births = step.Births,
+            Births = hidesRecords ? ServiceRecordAccess.Without(step.Births) : step.Births,
             IsAllSides = viewer.IsEverySide,
         };
 }

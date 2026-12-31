@@ -27,9 +27,9 @@ It stays closed for a click on a hex that holds one unit only, a stationary sele
 
 The origin flag of an enemy unit comes from the code that the host sent with the sighting. The host also sends the birth records of the units a human sees ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views), so the Bonuses tip below is the same for every unit, as in Electron.
 
-The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". With step losses on, a "Strength:" line stands above "Bonuses:": the hits left out of the hits of the type, then the same damage mark as the callout's rows, and for the viewer's own damaged unit what a repair costs on this map, such as "1/2", the red cross, then "(repair 15 points)". A unit that the host sent no record for has no tip. The tip on a piece takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
+The Bonuses tip shows after the usual dwell when the pointer rests on a unit's origin flag, here and in the selection panel, and on the piece of a hex that holds one unit. It names the unit ("Unit:" with its flag), its date of birth ("DOB:") and, for a hired unit "Mercenary:" with its upkeep when it is the viewer's own and the owner's name when it is another side's, and for a free Neutral unit "Mercenary: For Hire", then "Bonuses:" with an Origin, Terrain, Weather and Tech row for each bonus option that is on and that the birth has a fact for, or "None". With step losses on, a "Strength:" line stands above "Bonuses:": the hits left out of the hits of the type, then the same damage mark as the callout's rows, and for the viewer's own damaged unit what a repair costs on this map, such as "1/2", the red cross, then "(repair 15 points)", half that, rounded up, for an Old Guard unit. A unit that the host sent no birth record for has no tip. The tip on a piece takes the place of the hex tip, and is off during playback. A marker of a unit that was last seen earlier has no Bonuses tip, and the hex tip shows there.
 
-The tip ends with a **Service:** section when the viewer may read the unit's record: the viewer's own units, every unit for an observer, and every unit once the match has ended ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views). A missile has none, and a battle piece shows its unit's section. A row that would say zero or nothing is left out.
+The tip ends with a **Service:** section when the viewer may read the unit's record: the viewer's own units, every unit for an observer, and every unit once the match has ended. A knocked-out player who watches every side while another human still plays reads none ([multiplayer-v1.md](../multiplayer-v1.md), Fog of War and Views). A missile has none, and a battle piece shows its unit's section. A row that would say zero or nothing is left out.
 
 | Row | Text | Units |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ The tip ends with a **Service:** section when the viewer may read the unit's rec
 | Drops | The number | Infantry |
 | Sealift | "N units landed" | Naval |
 | Sorties | The number, then ", N city cells destroyed" | Air |
-| Hired | "Raised at" the city, "Raised", "Hired from Neutral" or "Hired", then ", served N sides" when more than one. Shown for a mercenary or a unit that was hired | All |
+| Hired | "Raised at" the city, "Raised", "Hired from Neutral", or "Mercenary" for a mercenary from a match file written before records were kept, then ", served N sides" when more than one. Shown for a mercenary or a unit that was hired | All |
 | Honors | The newest three city names, then " +N" for the rest | Infantry, armor, air |
 
 The tip wraps a long row only after a comma or between parts: the words inside a part, such as "34 city cells destroyed" or a city's name, stay together.
@@ -99,4 +99,4 @@ None.
 
 ## Code Entry Points
 
-`StackCalloutModel` in `AgentWars.Presentation/Panels`, `BonusesTip` and `UnitBonusTips` in `AgentWars.Presentation/Tooltips`, `StackCallout`, `UnitFlags` and `OriginFlag` in `AgentWars.Godot/Chrome`.
+`StackCalloutModel` in `AgentWars.Presentation/Panels`, `DamageMarks` in `AgentWars.Presentation/Board`, `BonusesTip`, `UnitBonusTips`, `ServiceSection` and `ServiceFacts` in `AgentWars.Presentation/Tooltips`, `StackCallout`, `UnitFlags` and `OriginFlag` in `AgentWars.Godot/Chrome`.

@@ -114,6 +114,8 @@ In a match between computers only the host seat can change these options, and ev
 | 8 | Console | Right | Tabs on its rail: **Orders** (what you've queued), **Reports** (every report and message this match), **Command** (the commanders), **Build** (every build queue you own), **Players** (the people of a match between computers, greyed out in solo play) and **Forces** (every unit you own). Click the selected tab to fold the console away. |
 | 9 | Ready | Bottom of the console | Ends your planning. The line above it says whether the commanders are still planning. |
 
+The map lays a street grid under every city and stands its blocks in nearly every square between the streets, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
+
 ### The Camera
 
 The map is a 3D view that you can move and turn.
@@ -426,15 +428,11 @@ After Ready, the map toast and the Reports tab give each side a section when it 
 
 ### A Unit's Service
 
-The unit tip ends with a **Service** section: the unit's rank and time served, what the rank gives, its fights, kills and hits, how it was hired and, by its type, how far it has been from home, its drops, landings and sorties, and its honors (named cities it helped capture, or bombed). You read your own units' records while a match runs, and every unit's once it ends or when you only watch.
+The unit tip ends with a **Service** section: the unit's rank and time served, what the rank gives, its fights, kills and hits, how it was hired and, by its type, how far it has been from home, its drops, landings and sorties, and its honors (named cities it helped capture, or bombed). You read your own units' records while a match runs, and every unit's once it ends or when you only watch. A knocked-out player who watches every side in a network game reads none while another person still plays.
 
 - **Kills are shared:** every unit on the side that hit a destroyed unit gets the kill.
 - **Rank comes from fights under fire:** Seasoned at 2, Veteran at 5, Old Guard at 10.
 - **Rank has two benefits,** with step losses on: Veteran and Old Guard infantry and armor never lose a step to the weather, and Old Guard units are repaired at half price. Rank changes no roll.
-
-With step losses on, the stack list marks each unit's damage: a green check for none, one red cross for one step and two for two or more.
-
-The map lays a street grid under every city and stands its blocks in nearly every square between the streets, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex.
 
 ### Charts
 
@@ -571,7 +569,7 @@ Each piece, on the global map and across the 23 regional maps. In a regional gam
 - **Prices with step losses:** the prices above are the ones with Step losses off. With it on, as a new match has it, infantry, naval and air cost half as much again, armor costs twice as much and a missile costs the same, and the same goes for the unit price of a raised mercenary. A city can raise mercenaries worth three times its production each turn instead of twice.
 - **Caps:** the caps above are per side in a Small game. Default doubles them, and Large triples them. Mercenaries, fortifications, and Credits don't count.
 - **Hit numbers:** attack and defense are d20 hit numbers. 3 hits 15% of the time, 7 hits 35%, and 10 hits 50%.
-- **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The unit tip and the Forces tab show a damaged unit's hits left, such as 2/3, and the stack list marks the damage.
+- **Steps:** with step losses on, armor and naval have three hits, infantry and air two, and a missile one. The unit tip and the Forces tab show a damaged unit's hits left, such as 2/3, and the stack list marks the damage: a green check for none, one red cross for one step lost and two for two or more.
 - **Regional maps:** those ranges run from the cheapest map to the dearest. The new-game screen shows the chosen map's own prices and Advanced size, and [region-vs-region.md](region-vs-region.md) lists every map's.
 - **Advanced mercenaries:** with the tech bonus on, a mercenary born in an Advanced city costs about twice the upkeep: infantry ¤10, armor ¤20, air ¤30, naval ¤50.
 
