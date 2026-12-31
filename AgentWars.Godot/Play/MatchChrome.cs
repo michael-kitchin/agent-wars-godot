@@ -234,10 +234,8 @@ internal sealed partial class MatchChrome : Control
     {
         ReadyDriver.Advance(delta);
         _builds.Tick(delta);
-        if (ReportToast.Visible)
-        {
-            ReportToast.Place(ConsoleLeft(), Size);
-        }
+        // Also while it is hidden, so that the toast knows its place when it is next shown.
+        ReportToast.Place(ConsoleLeft(), Size);
 
         if (_panels.RowsDirty && _view is not null)
         {

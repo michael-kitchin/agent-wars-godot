@@ -36,6 +36,7 @@ An AI commander's words show in a window at the top of the map, left of the cons
 - It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
 - A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
+- The window opens at the size of its text. Its text is laid out at the final width before the first frame, so it never opens taller and then shrinks.
 
 ### The Map Toast
 
@@ -103,6 +104,7 @@ None.
 ### Other
 
 - A new toast replaces the previous one.
+- A toast opens at the size of its text. Its text is laid out at the final width before the first frame, so it never opens taller and then shrinks.
 - A `RequestRefused` update from the host shows its text as an error toast.
 - When the connection to the host ends by an error, one sentence says so.
 

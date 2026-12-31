@@ -70,6 +70,12 @@ internal sealed partial class MessageWindow : PanelContainer
     /// </remarks>
     private float _wanted;
 
+    /// <summary>Whether the content changed since the window was last measured.</summary>
+    private bool _changed;
+
+    /// <summary>The width the window was last measured at.</summary>
+    private float _measured;
+
     /// <summary>Told when the player clicks an enabled tab.</summary>
     /// <remarks>
     /// <para>Purpose: The model restarts the 24 seconds and chooses the tab.</para>
@@ -139,6 +145,7 @@ internal sealed partial class MessageWindow : PanelContainer
             return;
         }
 
+        _changed = true;
         float width = 0f;
         foreach (MessageTab tab in model.Tabs.Tabs)
         {
@@ -181,6 +188,13 @@ internal sealed partial class MessageWindow : PanelContainer
         float width = ChatPanelSize.MessageBandWidth(rightEdge, minimapRight, _wanted);
         float beside = GetThemeStylebox("panel").GetMinimumSize().X;
         _body.CustomMinimumSize = new Vector2(Math.Max(width - beside - _scroll.GetVScrollBar().GetCombinedMinimumSize().X, 0f), 0f);
+        if (_changed || width != _measured)
+        {
+            PanelMeasure.Settle(this, width);
+            _changed = false;
+            _measured = width;
+        }
+
         float room = (area.Y * 0.4f) - 60f;
         _scroll.CustomMinimumSize = new Vector2(0f, Math.Min(Math.Max(_body.GetCombinedMinimumSize().Y, 0f), Math.Max(room, 46f)));
         Size = new Vector2(width, 0f);
