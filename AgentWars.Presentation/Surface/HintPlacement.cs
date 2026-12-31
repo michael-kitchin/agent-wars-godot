@@ -188,11 +188,11 @@ public static class HintPlacement
         return x >= 0 && x < frame.Columns && y >= 0 && y < frame.Rows && surface.WaterAt(x, y) < limit;
     }
 
-    /// <summary>Gives a heap its shape, its squash and its height, from the hash of its cell.</summary>
+    /// <summary>Gives a heap its shape, its squash, its widening and its height, from the hash of its cell.</summary>
     /// <remarks>
     /// <para>Purpose: Heaps do not all look the same, and a heap looks the same every time.</para>
     /// <para>When to use: For each heap of rubble, on the world map and in a battle.</para>
-    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, and its height times a factor in <see cref="HintKinds.RubbleRise"/>.</para>
+    /// <para>Expected outcome: The spot with its <see cref="HintSpot.Variant"/> and stretches, its width times a factor in <see cref="HintKinds.RubbleSpread"/>, and its height times a factor in <see cref="HintKinds.RubbleRise"/> and by 1 plus half of the widening over 1.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
     /// </remarks>
     /// <param name="heap">The heap.</param>
@@ -203,12 +203,14 @@ public static class HintPlacement
         ArgumentNullException.ThrowIfNull(heap);
         string text = $"{cell}:{HintKind.Rubble}";
         double Within((double Low, double High) range, int axis) => range.Low + (Unit(text, index, axis) * (range.High - range.Low));
+        double spread = Within(HintKinds.RubbleSpread, 9);
         return heap with
         {
+            Width = heap.Width * spread,
             Variant = Math.Min((int)(Unit(text, index, 5) * HintMeshData.RubbleVariants), HintMeshData.RubbleVariants - 1),
             StretchX = Within(HintKinds.RubbleStretch, 6),
             StretchZ = Within(HintKinds.RubbleStretch, 7),
-            Height = heap.Height * Within(HintKinds.RubbleRise, 8),
+            Height = heap.Height * Within(HintKinds.RubbleRise, 8) * (1.0 + ((spread - 1.0) / 2.0)),
         };
     }
 

@@ -136,7 +136,7 @@ public sealed class UrbanSpots
     /// <param name="square">The square's middle.</param>
     /// <param name="side">The block's side.</param>
     /// <param name="index">The block's number in its cell.</param>
-    /// <returns>True when the square is on land and clear of the coin, the heap is dry at its own turn and the block stays inside its hex.</returns>
+    /// <returns>True when the square is on land and clear of the coin, the heap is dry at its own turn and the block's width, and the block stays inside its hex. A heap is widened afterward, so only its middle is sure to be on land.</returns>
     private static bool Stands(HexGround ground, HexCell cell, WorldPoint square, double side, int index)
     {
         StreetLattice lattice = ground.Lattice!;
@@ -204,7 +204,7 @@ public sealed class UrbanSpots
 
     /// <summary>Makes the heap that lies where a block stood.</summary>
     /// <remarks>
-    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, lies where and as wide as the block did, at a turn of its own, and takes a shape and squash of its cell (<see cref="HintPlacement.ShapeHeap"/>).</para>
+    /// <para>Purpose: A heap keeps its own size from the hash, not the block's banded height, with the mild step of its cell's level, lies where the block did, at a turn of its own, and takes a shape, a squash and a widening of its cell (<see cref="HintPlacement.ShapeHeap"/>).</para>
     /// <para>When to use: For each block of a lost cell.</para>
     /// <para>Expected outcome: The heap's spot.</para>
     /// <para>Exceptions: None.</para>
@@ -277,7 +277,7 @@ public sealed class UrbanSpots
     /// <remarks>
     /// <para>Purpose: Takes exactly the first <paramref name="lost"/> entries of the hex's list, cells without blocks included, so it and <see cref="Standing"/> split the one list at the same place.</para>
     /// <para>When to use: For each explored hex of each view, beside <see cref="Standing"/>.</para>
-    /// <para>Expected outcome: The heaps of the lost cells, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies where one of its cell's blocks stood, as wide as it, with a heap's own height and the step of the cell's level.</para>
+    /// <para>Expected outcome: The heaps of the lost cells, none for no loss, and never a spot that <see cref="Standing"/> gives. Each lies where one of its cell's blocks stood, as wide as it or up to three times as wide, with a heap's own height and the step of the cell's level.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hex">The strategic hex.</param>

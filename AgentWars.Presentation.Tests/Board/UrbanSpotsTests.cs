@@ -157,20 +157,23 @@ public sealed class UrbanSpotsTests
         MapSurface surface = _maps.MillerSurface(mapId);
         UrbanSpots spots = UrbanSpots.Prepare(map, surface);
         ImmutableArray<HintPoint> block = HintMeshData.Of(HintKind.Block);
-        ImmutableArray<HintPoint>[] heaps = [.. Enumerable.Range(0, HintMeshData.RubbleVariants).Select(variant => HintMeshData.Rubble(variant))];
         int lakeHexes = 0;
         List<string> wet = [];
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
             lakeHexes += map.Profile.Resolutions.TacticalChildrenOf(hex.Cell).Any(cell => map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && tactical.Terrain == TerrainKind.Water) ? 1 : 0;
-            IEnumerable<(HintSpot, ImmutableArray<HintPoint>)> drawn = spots.Standing(hex.Cell, 0).Select(spot => (spot, block))
-                .Concat(spots.Fallen(hex.Cell, int.MaxValue).Select(spot => (spot, heaps[spot.Variant])));
-            foreach ((HintSpot spot, ImmutableArray<HintPoint> mesh) in drawn)
+            foreach (HintSpot spot in spots.Standing(hex.Cell, 0))
             {
-                if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, mesh).Any(share => share >= 64))
+                if (ModelCorners.WaterUnder(surface, spot, HintKinds.BlockWidth * spot.Width, block).Any(share => share >= 64))
                 {
                     wet.Add($"{hex.Cell}");
                 }
+            }
+
+            // A wide heap may reach over water, but no heap stands on it.
+            if (spots.Fallen(hex.Cell, int.MaxValue).Any(heap => HintPlacement.IsWaterAt(surface, heap.Point)))
+            {
+                wet.Add($"{hex.Cell}");
             }
         }
 
@@ -352,14 +355,16 @@ public sealed class UrbanSpotsTests
                 HintLevel tall = UrbanDensity.HeightOf(cells[index], level, inCell);
                 double height = standing[index].Scale * standing[index].Height;
                 Assert.InRange(height, UrbanHeights.Block(tall, 0.0, UrbanHeights.WorldTop), UrbanHeights.Block(tall, 1.0, UrbanHeights.WorldTop));
-                // A block is shrunk to fit its street square, and its heap is as wide as it.
+                // A block is shrunk to fit its street square, and its heap is as wide as it or up to three times as wide.
                 double share = HintKinds.StepOf(HintKind.Block, level).WidthShare;
                 Assert.InRange(standing[index].Width, 0.4 * share, share + 1e-9);
                 double rise = HintKinds.StepOf(HintKind.Rubble, level).HeightShare;
-                Assert.InRange(heaps[index].Height, rise * HintKinds.RubbleRise.Low, rise * HintKinds.RubbleRise.High);
+                double spread = heaps[index].Width / standing[index].Width;
+                Assert.InRange(spread, HintKinds.RubbleSpread.Low - 1e-9, HintKinds.RubbleSpread.High + 1e-9);
+                double taller = 1.0 + ((spread - 1.0) / 2.0);
+                Assert.InRange(heaps[index].Height / (rise * taller), HintKinds.RubbleRise.Low - 1e-9, HintKinds.RubbleRise.High + 1e-9);
                 Assert.InRange(heaps[index].StretchX, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
                 Assert.InRange(heaps[index].StretchZ, HintKinds.RubbleStretch.Low, HintKinds.RubbleStretch.High);
-                Assert.Equal(standing[index].Width, heaps[index].Width);
                 Assert.Equal(tall == HintLevel.High ? HintMeshData.SteppedVariant : 0, standing[index].Variant);
                 seen.Add(level);
             }

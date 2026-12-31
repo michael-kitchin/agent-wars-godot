@@ -133,8 +133,8 @@ public sealed class UrbanSquaresMapTests
         Assert.Equal(blocks.Count, blocks.Select(block => (block.Hex, block.Grid.GridOf(block.Spot.Point) is var at ? ((int)Math.Floor(at.U), (int)Math.Floor(at.V)) : default)).Distinct().Count());
         foreach (IGrouping<HexCell, Placed> hex in blocks.GroupBy(block => block.Hex))
         {
-            HashSet<(WorldPoint, double)> standing = [.. hex.Select(block => (block.Spot.Point, block.Spot.Width))];
-            Assert.All(spots.Fallen(hex.Key, int.MaxValue), heap => Assert.Contains((heap.Point, heap.Width), standing));
+            Dictionary<WorldPoint, double> standing = hex.ToDictionary(block => block.Spot.Point, block => block.Spot.Width);
+            Assert.All(spots.Fallen(hex.Key, int.MaxValue), heap => Assert.InRange(heap.Width / standing[heap.Point], HintKinds.RubbleSpread.Low - 1e-9, HintKinds.RubbleSpread.High + 1e-9));
         }
     }
 }
