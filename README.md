@@ -107,8 +107,9 @@ Formatted examples of one consultation are in the repo: [doc/ai-commander-prompt
 
 - **A hybrid AI opponent.** The engine pre-computes a briefing (an ASCII hex map, Markdown tables of units and threats, and attention flags) before it consults the model. Standing orders carry the plan forward on turns the model isn't consulted, and events decide when it is. Any OpenRouter model can play; one without tool calls plays without the [planning tools](#the-opponents-tools). See [doc/hybrid-ai.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/hybrid-ai.md).
 - **A real-Earth hex grid at two scales.** Strategic play uses H3 resolution 1 on the global map, or 2 or 3 on a regional map. Tactical battles sit three resolutions finer. Terrain, roads, place names and climate come from public datasets through offline Python pipelines in `tools/`, and ship as zipped packs with checksums.
-- **A 3D map.** The map is drawn as raised terrain from the seat's view, with coastlines, borders, roads, railways, place names, unit pieces, build panels, a minimap and a camera that glides. Cities stand on a street grid, with lights on their tall blocks, and each unit keeps a service record and earns a rank.
+- **A 3D map.** The map is drawn as raised terrain from the seat's view, with coastlines, borders, roads, railways, place names, unit pieces, build panels, a minimap and a camera that glides. Cities stand on a street grid, with lights on their tall blocks.
 - **Simultaneous turns.** Everyone plans, then the engine resolves air strikes, air drops, ranged fire, movement, ferry and melee in a fixed phase order, with optional zoomed-in tactical battles. The rules are in [doc/combat-rules-v4.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/combat-rules-v4.md).
+- **Units that wear down and earn ranks.** Most units take two or three hits to destroy, and a city can repair them. Rain, snow and heat wear down infantry and armor caught outside a large city that their side controls. Each unit keeps a service record, and a unit that survives enough fights earns a rank, which can protect it from the weather and halve its repair price. The guide covers [damage](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md#damage-and-repair) and [ranks](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/how-to-play.md#service-and-ranks).
 - **Every seat is a peer.** One host owns the match and every client sees only what its seat may see. The host is the same program whether it runs in the client, in a console or on a dedicated machine ([doc/multiplayer-v1.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/multiplayer-v1.md)).
 - **Save, load and replay.** Every match is written to a file as it plays. You can load one, replay a finished one, step back through turns, and open recordings of the Electron game.
 - **Guardrails.** `dotnet test` runs unit tests, tests ported from the reference, parity tests against its golden data, and checks over the repository itself (naming, project references, notices, line endings). Pull requests run them on Windows and Linux.
@@ -150,14 +151,14 @@ Production is based on real-world urban land cover. Each strategic hex earns one
 
 | Unit | Cost | The hex also needs |
 |---|---|---|
-| Infantry | 20 | 1 urban cell |
-| Armor | 40 | 2 urban cells |
-| Air | 60 | 5 urban cells and an airport |
-| Naval | 100 | 10 urban cells and a seaport |
+| Infantry | 30 | 1 urban cell |
+| Armor | 80 | 2 urban cells |
+| Air | 90 | 5 urban cells and an airport |
+| Naval | 150 | 10 urban cells and a seaport |
 | Fortification | 20 | One intact city cell. Not a unit, and not capped |
-| Credits | The map's infantry price | Adds 20 credits on every map. Not a unit, and not capped |
+| Credits | 20 | Adds 20 credits on every map. Not a unit, and not capped |
 
-These are the global map's numbers. Each regional map rescales costs, minimums and strike size from its own urban counts, keeping the price ratio between the unit types ([doc/region-vs-region.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/region-vs-region.md), Costs and Limits). Mercenary upkeep uses the global figures on every map: infantry 5 (Advanced 10), armor 10 (20), naval 25 (50), air 15 (30). A queue spends in the side's home, or on a hex that holds one of its units or fortifications. Elsewhere it pauses and loses its points at the end of the turn.
+These are the global map's numbers with the Step losses option on, as a new match has it. With it off, infantry costs 20, armor 40, air 60 and naval 100. Each regional map rescales costs, minimums and strike size from its own urban counts, keeping the price ratio between the unit types ([doc/region-vs-region.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/region-vs-region.md), Costs and Limits). Mercenary upkeep uses the global figures on every map: infantry 8 (Advanced 15), armor 20 (40), naval 38 (75), air 23 (45). A queue spends in the side's home, or on a hex that holds one of its units or fortifications. Elsewhere it pauses and loses its points at the end of the turn. Repairing a damaged unit in a city comes out of that hex's points before its queue.
 
 ### The Opponent's Tools
 
@@ -261,7 +262,7 @@ flowchart LR
 
 ## Install
 
-The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform, and `SHA256SUMS.txt`, which lists all of them. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch.
+The downloads are on the [releases page](https://github.com/michael-kitchin/agent-wars-godot/releases). Each release has one archive for each platform it covers, and `SHA256SUMS.txt`, which lists all of them. The builds are unsigned side-load builds, so Windows and macOS warn before the first launch.
 
 I build and play on Windows. The Linux and macOS builds are less tested ([Known Limits](#known-limits)), so please [tell me](https://github.com/michael-kitchin/agent-wars-godot/issues) what you find.
 
@@ -342,7 +343,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 ## Status
 
 - **Version:** 0.1.0-preview.1, the first preview. The downloads are side-load builds (no store, signing, or notarization).
-- **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
+- **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, unit damage, repair and ranks, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
 - **Rules:** the C# engine passed its parity check against the Electron game (3.10.3) ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and has since fixed the bugs it had copied from that game.
 - **Checks:** the tests run on every pull request, on Windows and Linux. The three-platform release build runs on a version tag, or on demand.
 - **Plan:** [doc/devleopment-plan-godot-v2.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/devleopment-plan-godot-v2.md). The Electron build (3.10.3) remains the live game.
