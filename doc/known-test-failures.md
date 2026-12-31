@@ -1,6 +1,6 @@
 # Known Test Failures
 
-Tests that fail on `main` as well, so a failure here is not caused by the branch under test.
+Tests that fail on `main` as well, so a failure here is not caused by the branch under test. A full run that meets one of them treats it as already known; a run that meets a failure not listed confirms it on `main` first, then adds it here with the symptom and the date. Remove a row when the test passes on `main` again, and fix the tests here when you can: most fail only under heavy load because they wait a fixed time.
 
 | Test | How It Fails | Confirmed on Main |
 |---|---|---|

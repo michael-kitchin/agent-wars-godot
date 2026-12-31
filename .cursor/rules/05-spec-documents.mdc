@@ -15,7 +15,7 @@ Start each new spec filename with the local calendar date on which you create th
 
 Never change that prefix later. Keep it when the file is edited, committed, or moved on a later day. A filename that already starts with `YYYY-MM-DD-` keeps its existing prefix.
 
-Files that are not dated specs have no prefix: `README.md` files, the images in `.spec/mockups/`, and `.spec/known-test-failures.md`, the standing list that the `build-feature` skill keeps.
+Files that are not dated specs have no prefix: `README.md` files and the images in `.spec/mockups/`. The standing list of tests that also fail on `main` is not a spec: it lives in `doc/known-test-failures.md`.
 
 ## Completed Specs
 

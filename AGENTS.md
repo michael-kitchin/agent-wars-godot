@@ -137,6 +137,8 @@ Tests in the `TwoProcess` category start the host program as separate operating 
 
 Build before every import, load check or scene edit, because Godot runs the last built assembly. Godot exits with code 0 even when a script fails, so both `check_scene.py` scripts read its output instead.
 
+Tests that also fail on `main` are listed in [doc/known-test-failures.md](doc/known-test-failures.md), the known test failures list for this repository. Compare a failure with it before you look for its cause, and add a failure that `main` also has, with its symptom and date.
+
 When a check cannot run, such as when Godot is not installed, say so in your summary. Do not report it as passed.
 
 When you add a project, script, or check, add its command to this section.
