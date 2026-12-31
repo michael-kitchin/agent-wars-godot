@@ -1,7 +1,6 @@
 using System.Globalization;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
-using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles;
@@ -104,15 +103,13 @@ public static class BattleRanges
     /// <para>Expected outcome: The sum for the units that the owner holds, and nothing for the others.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="settings">The options of the match, which make a damaged unit bring fewer.</param>
     /// <param name="units">The units on the hex.</param>
     /// <param name="owner">The owner to add up.</param>
-    public static int SubUnitCountForOwner(MatchSettings settings, IEnumerable<MatchUnit> units, Owner owner)
+    public static int SubUnitCountForOwner(IEnumerable<MatchUnit> units, Owner owner)
     {
-        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(units);
         GameLog.Trace("Adding up the sub-units of {0}", owner);
-        return units.Where(unit => unit.Owner == owner).Sum(unit => BattleStrength.SubUnits(settings, unit));
+        return units.Where(unit => unit.Owner == owner).Sum(unit => SubUnitCount(unit.Type));
     }
 
     /// <summary>Words the refusal of a target that is too far.</summary>

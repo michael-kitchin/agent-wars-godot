@@ -203,7 +203,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 The rules of §12 are the reference's. These are the places where the port differs on purpose, and none of them changes a result that the recorded battles compare:
 
-- **Damaged units (step losses).** With step losses on, a damaged parent brings fewer sub-units (§12.2), its sub-units take more than one hit (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
+- **Damaged units (step losses).** With step losses on, a damaged parent brings all its sub-units, each with the hits it has left (§12.2), its sub-units take more than one hit (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
 - **No clock in the battle id.** The id is `tb-{hex}-{turn}-{n}`. The reference adds a time stamp.
 - **One battle from planning per human per turn.** A human who has fought a battle cannot start another from planning in the same turn, and a battle from the list counts for the turn that it opens in. The reference lets a human start one again after an exit. The list is not limited by this: a human picks at most one hex each time, and a hex that the human left during planning can be offered again when that turn resolves, as in the reference.
 - **A beat refused as it resolves.** The host refuses a beat as it plays it only for a reason that no dice decide, such as a boarding that is wrong before the beat or a bad row of a human party of a two-party battle. A refused beat changes nothing and draws no die. The host takes the refused party's orders back and sends that human the refusal text, which the client shows as a toast. A refusal at commit is answered with its reason.
@@ -990,14 +990,7 @@ Strategic units entering the tactical battle are decomposed into sub-units on th
 | Naval | 4 | 3 | 10 |
 | Missile | 1 | 0 (does not march or fire) | — |
 
-**With step losses on (a rule of the port),** a damaged parent brings fewer sub-units (`BattleStrength` in `AgentWars.Core/Strength/`). The count goes by the hits it has left, and the counts of an AI-only offer use the same table:
-
-| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
-| --- | --- | --- | --- |
-| Infantry | — | 8 | 4 |
-| Armor and naval | 4 | 3 | 2 |
-| Air | — | 3 | 2 |
-| Missile | — | — | 1 |
+**With step losses on (a rule of the port),** a damaged parent brings the full number of sub-units of the table above, each with the hits the parent has left: a parent with one hit left brings sub-units with one hit left. The counts of an AI-only offer use the same table.
 
 **Hits on sub-units (step losses).** With step losses on, a sub-unit takes as many hits as a unit of its type (infantry 2, armor 3, naval 3, air 2, missile 1), by the world map's rule of §4.9: the casualty order picks the type, within a type the hit goes to the sub-unit with the most hits left, ties keep the battle's order, and a fortification absorbs a hit before any sub-unit does. A sub-unit with more than one hit left loses a step and stays. A damaged sub-unit fights, moves and reaches as a whole one, nothing is repaired during a battle, and weather wears nothing down. A loss that is not a hit destroys outright: cargo that goes down with its carrier, a failed ferry, and air units on a destroyed airport. In a melee every hit is applied before the next is assigned, and a damaged victim stays in the three-side draw. Each anti-air success costs an aircraft one step and the next defender still fires, until it is destroyed, in a strike and in a drop, where a carrier that survives lands its infantry. A successful counter-fire roll costs the striker one step, unless the strike already destroyed it. The beat records each step that left its sub-unit standing, a watcher gets only those on hexes it sees, and a commander whose sub-unit was only damaged counts it as the enemy having acted when the game decides whether to consult it again.
 
@@ -1111,10 +1104,16 @@ With step losses off, strategic units remain binary, alive or dead, as in the re
 **With step losses on (a rule of the port),** the less-than-half pass does not run. Every way a battle ends, including elimination and mutual loss, instead sets the steps of each parent that has a sub-unit left:
 
 - A parent with no sub-unit left was destroyed during the beats, as before.
-- A parent that lost none keeps its hits left.
-- Otherwise let the sub-units not lost be the count for the hits it entered with, less the placed sub-units it lost. A sub-unit that found no room was never lost. The parent's hits left are the most, no more than it entered with, for which the table's count one level lower is smaller than the sub-units not lost.
+- Otherwise add up the hits left of its living sub-units, plus the hits it entered with for each sub-unit that found no room, and read its hits left from this table (`BattleStrength` in `AgentWars.Core/Strength/`). The result is never more than it entered with.
 
-So an armor unit that entered at full strength keeps 3 hits with all 4 sub-units, has 2 with 3, and has 1 with 2 or 1. A battle wears a unit down and never removes it while a sub-unit survives.
+| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
+| --- | --- | --- | --- |
+| Armor and naval | 10 to 12 | 7 to 9 | 1 to 6 |
+| Infantry | — | 9 to 16 | 1 to 8 |
+| Air | — | 5 or 6 | 1 to 4 |
+| Missile | — | — | 1 |
+
+So a unit whose sub-units took no damage leaves as it entered, and damage that destroys no sub-unit can still cost a step. A battle wears a unit down and never removes it while a sub-unit survives.
 
 On annihilation, the empty side's parents are already gone with their last sub-units; the surviving side's parents remain.
 

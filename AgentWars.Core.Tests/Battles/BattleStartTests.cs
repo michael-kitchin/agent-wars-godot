@@ -49,6 +49,26 @@ public sealed class BattleStartTests
         return state with { Units = [.. state.Units.Select(unit => owners.Contains(unit.Owner) ? unit with { Cell = hex } : unit)] };
     }
 
+    /// <summary>A damaged unit brings all its sub-units, each with the steps the unit has lost.</summary>
+    [Fact]
+    public void ADamagedUnitBringsAllItsSubUnitsWithItsLostSteps()
+    {
+        BattleWorld world = BattleWorld.Start();
+        MatchState contested = Contested(world);
+        MatchState state = contested with
+        {
+            Settings = contested.Settings with { StepLosses = true },
+            Units = [.. contested.Units.Select(unit => unit.Type == UnitType.Armor ? unit with { StepsLost = 2 } : unit)],
+        };
+
+        BattlePlacement placed = BattleStart.Place(world.Map, state, world.Hex, new BattleId("tb-x"), new SeededRandomSources());
+
+        SubUnit[] armor = [.. placed.Battle!.SubUnits.Where(unit => unit.Type == UnitType.Armor)];
+        Assert.NotEmpty(armor);
+        Assert.All(armor.GroupBy(unit => unit.Parent), group => Assert.Equal(BattleRanges.SubUnitCount(UnitType.Armor), group.Count()));
+        Assert.All(armor, unit => Assert.Equal(2, unit.StepsLost));
+    }
+
     /// <summary>An hex that is not a strategic cell is refused.</summary>
     /// <remarks>
     /// <para>Purpose: Ports the reference test of the same meaning: a cell of the tactical resolution is refused with the reference's text.</para>

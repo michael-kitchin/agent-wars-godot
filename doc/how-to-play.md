@@ -405,7 +405,7 @@ You can also start a battle while you plan. Zoom in about five wheel steps, and 
 
 A battle you fight takes place inside one strategic turn. Every side sets the strategic game aside for that turn, and units elsewhere keep following their existing orders. So you have to choose where to focus your attention.
 
-You win a battle by destroying the other side's units, or you can leave at any time with **Exit Battle**. A unit with any sub-units left returns to the strategic map, [damaged](#units-in-battles) to match the ones it lost. With Step losses off, it needs half or more of them left, and returns whole. When a side is wiped out, a window says who won and shows a summary of the beats fought and the sub-units each side lost and destroyed. Press **Exit Battle** to go back to the world map, and the game presses Ready for you once the AI sides have finished planning. After the header's **Exit Battle** you get a toast and an entry in Reports instead.
+You win a battle by destroying the other side's units, or you can leave at any time with **Exit Battle**. A unit with any sub-units left returns to the strategic map, [damaged](#units-in-battles) to match the hits its sub-units lost. With Step losses off, it needs half or more of them left, and returns whole. When a side is wiped out, a window says who won and shows a summary of the beats fought and the sub-units each side lost and destroyed. Press **Exit Battle** to go back to the world map, and the game presses Ready for you once the AI sides have finished planning. After the header's **Exit Battle** you get a toast and an entry in Reports instead.
 
 An ignored or abandoned battle can go on for more turns. Its hex keeps its magnifier marker, and you can click it to join or rejoin.
 
@@ -665,13 +665,13 @@ Each unit splits into sub-units that keep its attack and defense, and reach and 
 
 A missile becomes one sub-unit that doesn't move or fire.
 
-A damaged unit brings fewer sub-units. A sub-unit takes as many hits as its unit (infantry 2, armor 3, naval 3, air 2, missile 1), fights at full strength while it stands, and isn't repaired during the battle. When the battle ends, the same table works in reverse: a unit that lost sub-units returns with the hits that match what's left, rounded up.
+A damaged unit brings all its sub-units, each with the hits the unit has left. A sub-unit takes as many hits as its unit (infantry 2, armor 3, naval 3, air 2, missile 1), fights at full strength while it stands, and isn't repaired during the battle. When the battle ends, the hits left on all of a unit's surviving sub-units are added up, and they set the unit's own hits left, never more than it came in with:
 
-| Hits left | Infantry | Armor and naval | Air |
+| Hits left after | Infantry | Armor and naval | Air |
 | --- | --- | --- | --- |
-| 3 | | 4 sub-units | |
-| 2 | 8 sub-units | 3 sub-units | 3 sub-units |
-| 1 | 4 sub-units | 2 sub-units | 2 sub-units |
+| 3 | | 10 to 12 | |
+| 2 | 9 to 16 | 7 to 9 | 5 or 6 |
+| 1 | 1 to 8 | 1 to 6 | 1 to 4 |
 
 ## How a Turn Resolves
 

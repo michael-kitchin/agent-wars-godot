@@ -54,11 +54,11 @@ public sealed class BattleRangesTests
         MatchUnit[] units =
         [
             new(Id(UnitType.Infantry, 1), alpha, cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 0),
-            new(Id(UnitType.Armor, 1), beta, cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 1),
+            new(Id(UnitType.Armor, 1), beta, cell, new UnitOrigin(cell, null, TerrainKind.Plains, false), 1) { StepsLost = 2 },
         ];
 
-        Assert.Equal(8, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, alpha));
-        Assert.Equal(4, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, beta));
-        Assert.Equal(0, BattleRanges.SubUnitCountForOwner(PlainSettings.Off, units, Owner.Neutral));
+        Assert.Equal(8, BattleRanges.SubUnitCountForOwner(units, alpha));
+        Assert.Equal(4, BattleRanges.SubUnitCountForOwner(units, beta));
+        Assert.Equal(0, BattleRanges.SubUnitCountForOwner(units, Owner.Neutral));
     }
 }
