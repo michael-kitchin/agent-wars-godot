@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The render priorities of everything the map draws over its terrain.</summary>
 /// <remarks>
-/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The street grid comes next, under every line. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The smoke over rubble rises through them. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
+/// <para>Purpose: One list that says what lies over what, from the ground lines up to the playback marks. Terrain and water come first, and the coastline and the hex marks have no number because the terrain's shader draws them in order. Lines come under the hex marks by a cover test in their shader, not by a priority, except that national borders lie over the territory border (<see cref="LiesOverTerritoryBorders"/>). The heat shimmer comes first, so it moves only the ground. The blur of a tilted view comes next, and then the street grid, under every line and over the blur, whose picture holds no see-through overlay and would paint the streets away. The cloud sheets lie over the ground lines and under everything that a player reads or acts on. The smoke over rubble rises through them. The fortification walls come right after the cloud sheets, so the cloud does not cover them. The gold selection ring lies on the ground with the hex marks, over the lines and under the airport, seaport and city marks, the names and the coins. Falling rain and snow lie over the pieces and under the order lines. Place names lie over lines and marks, and coins over names.</para>
 /// <para>When to use: Whenever a material or a label needs a render priority.</para>
 /// <para>Expected outcome: Constants that rise strictly in the order that <see cref="All"/> lists.</para>
 /// <para>Exceptions: None.</para>
@@ -12,11 +12,11 @@ public static class MapDrawOrder
     /// <summary>The heat shimmer, first of all, so that it moves only the opaque ground and everything drawn after it stays crisp.</summary>
     public const int HeatShimmer = -30;
 
-    /// <summary>The street grid and paved tint of the cities, under every line, so that each border draws over the streets.</summary>
-    public const int StreetGrid = -28;
+    /// <summary>The blur of a tilted view, under the street grid and every line, so that only the ground blurs. It draws the ground again from a picture without see-through overlays, so whatever it came after would vanish where it is full.</summary>
+    public const int MiniatureBlur = -29;
 
-    /// <summary>The blur of a tilted view, over the street grid and under every line, so that only the ground blurs.</summary>
-    public const int MiniatureBlur = -27;
+    /// <summary>The street grid and paved tint of the cities, over the blur, which would paint them away, and under every line, so that each border draws over the streets.</summary>
+    public const int StreetGrid = -28;
 
     /// <summary>State borders.</summary>
     public const int StateBorders = -26;
@@ -171,8 +171,8 @@ public static class MapDrawOrder
     public static IReadOnlyList<int> All { get; } =
     [
         HeatShimmer,
-        StreetGrid,
         MiniatureBlur,
+        StreetGrid,
         StateBorders,
         DisputedStateBorders,
         NationalBorders,

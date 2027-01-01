@@ -1,8 +1,9 @@
 // Blurs the top and the bottom of a tilted view, as a photo of a model is out of focus there.
 // Why this exists: the engine's depth of field follows the depth and not the screen, and it would blur pieces and names.
 // What to expect: a quad over the whole screen that redraws the opaque picture, blurred in two bands. What is drawn
-// after it (lines, pieces, panels, marks and names) stays sharp. Streets are drawn before it and are not part of the
-// opaque picture, so they fade out where the blur is full. strength is 0 to 1 by the camera's tilt.
+// after it (streets and their paving, lines, pieces, panels, marks and names) stays sharp. The opaque picture holds no
+// see-through overlay, so one drawn before this quad would be painted away where the blur is full: the draw order puts
+// the quad first (MapDrawOrder). strength is 0 to 1 by the camera's tilt.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled;
 
