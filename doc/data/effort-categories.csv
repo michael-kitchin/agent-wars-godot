@@ -66,3 +66,13 @@ feature/battle-chat-and-production-sign,,Battle chat,Battle chat and production 
 feature/observer-unit-frame,,Observer frame,Observer unit frame,Fixes and cleanup,Map and visuals
 feature/far-pieces-console-width-handle-fix,,Far pieces,Far pieces and console width,Fixes and cleanup,Fixes
 feature/top-view-far-zoom,,Top view,Top view at far zooms,Fixes and cleanup,Map and visuals
+docs/effort-weather-network-pictures,,Guide rewrite,Guide and README revision,Release,Packaging
+prompt/production-answer,,Production prompt,Production answer prompt,Fixes and cleanup,AI and messages
+ux/ready-clock-minutes,,Ready clock,Ready clock minutes,Fixes and cleanup,Interface
+docs/release-prep,,Release prep,Release preparation,Release,Packaging
+ux/battle-weather-icon,,Weather icon,Battle weather icon,Fixes and cleanup,Interface
+feature/schema-and-fortification-updates,,Fortifications,Schema and fortifications,Fixes and cleanup,Core rules
+feature/step-losses-and-attrition-1,,Step losses,Step losses and attrition,Fixes and cleanup,Core rules
+feature/unit-upgrades-1,,Unit upgrades,Unit upgrades,Fixes and cleanup,Core rules
+feature/agent-run-releases-1,,Agent releases,Agent-run releases,Release,Packaging
+feature/ux-fixes-and-battle-damage,,Godot 4.8,Godot 4.8 upgrade,Godot 4.8 upgrade,Foundation

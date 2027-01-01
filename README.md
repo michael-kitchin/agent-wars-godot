@@ -175,7 +175,7 @@ Memory writes and standing-order changes travel in the model's JSON reply. The f
 
 Every line of production code was written by coding agents, in [Claude Code](https://claude.com/claude-code). I wrote the prompts that drove the agents and the rules they follow (the rules are in `.cursor/rules/` and imported by `CLAUDE.md`); the agents also wrote the plans and most of the documentation. All of it is in the repository: the plans and decisions of each milestone are in `.spec/`, and the product documentation is in [doc/](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/README.md).
 
-The port ran from December 11 to December 28, 2026 (local time, UTC−7), as 66 pull requests, plus the golden-data exports in the reference clone, which had none. Most pull requests were one milestone each, and a few were fixes between milestones. I numbered them with a G prefix by stage: G0 and G1 for groundwork, G2 and G3 for the core, G4 and G5 for the client and battles, G6 for network play, G7 for the visual passes and G8 for packaging and fixes. The pull requests after the release candidate have names in place of numbers, such as UX gaps, Splash and Weather effects. The core passed its parity gate against the Electron game on December 19 ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)).
+The port ran from December 11 to December 31, 2026 (local time, UTC−7), as 76 pull requests, plus the golden-data exports in the reference clone, which had none. Most pull requests were one milestone each, and a few were fixes between milestones. I numbered them with a G prefix by stage: G0 and G1 for groundwork, G2 and G3 for the core, G4 and G5 for the client and battles, G6 for network play, G7 for the visual passes and G8 for packaging and fixes. The pull requests after the release candidate have names in place of numbers, such as UX gaps, Weather effects and Godot 4.8. The core passed its parity gate against the Electron game on December 19 ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)).
 
 I wasn't sure at the start how well agents would do Godot .NET work, so an early milestone (G0.2) was a throwaway toy project to find out, and [doc/agent-effectiveness.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/agent-effectiveness.md) records how each milestone went. Network play (G6.1) and the tactical battle rules (G3.7) took the most time and tokens, which matches how much of the Electron game's behavior each had to carry over or newly design. The parity gate comes third in time, and that was mostly the agents checking their own work against the reference.
 
@@ -183,44 +183,48 @@ I wasn't sure at the start how well agents would do Godot .NET work, so an early
 
 The numbers below come from the Claude Code transcripts of this repository, and of the golden-data exports that the port needed from the reference clone. `python -m tools.effort_stats` counts them, and `python -m tools.doc_charts` draws the charts. The CSVs are in [doc/data/](https://github.com/michael-kitchin/agent-wars-godot/tree/main/doc/data), and the counting rules are in [tools/effort_stats/README.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/tools/effort_stats/README.md).
 
-The port took 61,064 model calls and 11.69 billion tokens. About 97% were cache reads (a long session re-reads its whole context on every call), 274 million were cache writes, and 52 million were output. Sonnet 5.5 made 7.39 billion of those tokens, Opus 5.5 3.98 billion, Sonnet 5.6 0.32 billion, and Haiku 5.5 almost none.
+The port took 66,351 model calls and 12.77 billion tokens. About 97% were cache reads (a long session re-reads its whole context on every call), 302 million were cache writes, and 56 million were output. Sonnet 5.5 made 7.39 billion of those tokens, Opus 5.5 4.47 billion, Sonnet 5.6 0.82 billion, Opus 5.6 0.09 billion, and Haiku 5.5 almost none.
 
-Agents were at work for 253 of the 399 calendar hours from the first commit to the last merge. Sessions that ran at once count once, and gaps of more than two hours are left out.
+Agents were at work for 303 of the 484 calendar hours from the first commit to the moment where the count stops, 9:55 PM on December 31, 2026 (local time). Sessions that ran at once count once, and gaps of more than two hours are left out.
 
-The tables and charts below count each milestone on its own. Up to three ran at once, so their hours add up to 409. These are hours the agents ran, not hours I spent at the keyboard.
+The tables and charts below count each milestone on its own. Up to three ran at once, so their hours add up to 460. These are hours the agents ran, not hours I spent at the keyboard.
 
 ![Hours and tokens by stage.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-stage.png)
 
 | Stage | Milestones | Hours | Share | Tokens | Share |
 |---|---:|---:|---:|---:|---:|
 | Groundwork | 6 | 14 | 3% | 0.14 B | 1% |
-| Core port | 11 | 114 | 28% | 3.81 B | 33% |
-| Client and map | 15 | 110 | 27% | 3.53 B | 30% |
-| Network play | 2 | 58 | 14% | 1.44 B | 12% |
-| Release | 8 | 45 | 11% | 0.93 B | 8% |
-| Fixes and cleanup | 25 | 69 | 17% | 1.71 B | 15% |
+| Core port | 11 | 114 | 25% | 3.81 B | 30% |
+| Client and map | 15 | 110 | 24% | 3.53 B | 28% |
+| Network play | 2 | 58 | 13% | 1.44 B | 11% |
+| Release | 11 | 50 | 11% | 1.01 B | 8% |
+| Fixes and cleanup | 31 | 105 | 23% | 2.42 B | 19% |
+| Godot 4.8 upgrade | 1 | 10 | 2% | 0.25 B | 2% |
+
+The Godot 4.8 upgrade row covers everything built on that branch: the upgrade itself, the popup fixes, the damage to battle sub-units and five new map effects. Its count stops just before its pull request was opened. Another 0.16 billion tokens (1%) were used outside any milestone's branch. They count in the totals and shares but have no row.
 
 ![Hours and tokens by domain.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/hours-and-tokens-by-domain.png)
 
 | Domain | Milestones | Hours | Share | Tokens | Share |
 |---|---:|---:|---:|---:|---:|
-| Foundation | 6 | 15 | 4% | 0.21 B | 2% |
-| Core rules | 7 | 75 | 18% | 1.91 B | 16% |
-| AI and messages | 3 | 27 | 7% | 1.18 B | 10% |
-| Battles | 3 | 45 | 11% | 1.51 B | 13% |
-| Interface | 14 | 81 | 20% | 2.77 B | 24% |
-| Map and visuals | 8 | 37 | 9% | 0.78 B | 7% |
-| Multiplayer | 2 | 58 | 14% | 1.44 B | 12% |
-| Packaging | 7 | 25 | 6% | 0.59 B | 5% |
-| Fixes | 17 | 46 | 11% | 1.19 B | 10% |
+| Foundation | 7 | 25 | 6% | 0.46 B | 4% |
+| Core rules | 10 | 105 | 23% | 2.60 B | 20% |
+| AI and messages | 4 | 30 | 7% | 1.19 B | 9% |
+| Battles | 3 | 45 | 10% | 1.51 B | 12% |
+| Interface | 16 | 84 | 18% | 2.78 B | 22% |
+| Map and visuals | 8 | 37 | 8% | 0.78 B | 6% |
+| Multiplayer | 2 | 58 | 13% | 1.44 B | 11% |
+| Packaging | 10 | 30 | 7% | 0.66 B | 5% |
+| Fixes | 17 | 46 | 10% | 1.19 B | 9% |
 
-The domain grouping puts the network play and the tactical battles in their own rows. The largest milestones were:
+The domain grouping puts the network play and the tactical battles in their own rows, and the Godot 4.8 upgrade counts under Foundation. The largest milestones were:
 
 | Milestone | What | Hours | Tokens |
 |---|---|---:|---:|
 | G6.1 | Network play | 49.2 | 1.33 B |
 | G3.7 | Tactical battle rules | 30.1 | 1.01 B |
 | G3 gate | Core parity gate | 27.2 | 0.66 B |
+| Unit upgrades | Unit upgrades | 19.7 | 0.37 B |
 | G8.2 | Reference bug fixes | 19.6 | 0.35 B |
 | G4.1 | Playable map | 15.8 | 0.62 B |
 | G4.2 | Console panels and dialogs | 15.3 | 0.83 B |
