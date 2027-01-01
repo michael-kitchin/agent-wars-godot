@@ -239,6 +239,24 @@ public sealed class SecureChannelTests
 
         clock.Advance(SecureChannelSettings.HandshakeTimeout + TimeSpan.FromSeconds(1));
 
-        await Assert.ThrowsAsync<SecureChannelException>(() => handshake);
+        SecureChannelException failure = await Assert.ThrowsAsync<SecureChannelException>(() => handshake);
+        Assert.True(failure.TimedOut);
+    }
+
+    /// <summary>A peer that hangs up before the limit is a failed handshake and not one that ran out of time.</summary>
+    [Fact]
+    public async Task APeerThatHangsUpDidNotTimeOut()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var listener = new SocketListener(0);
+        using var certificate = HostCertificate.Create(TimeProvider.System);
+        using var leaving = new TcpClient();
+        await leaving.ConnectAsync(IPAddress.Loopback, listener.Port, token);
+        TcpClient accepted = await listener.AcceptAsync(token);
+        leaving.Dispose();
+
+        SecureChannelException failure = await Assert.ThrowsAsync<SecureChannelException>(() => SecureChannel.AcceptAsync(accepted, certificate, new ManualTimeProvider(), token));
+
+        Assert.False(failure.TimedOut);
     }
 }

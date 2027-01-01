@@ -1,6 +1,6 @@
-// Blurs the top and the bottom of a tilted view, as a photo of a model is out of focus there.
+// Blurs the top of a tilted view, as the far side of a model is out of focus in a photo. The near ground stays sharp.
 // Why this exists: the engine's depth of field follows the depth and not the screen, and it would blur pieces and names.
-// What to expect: a quad over the whole screen that redraws the opaque picture, blurred in two bands. What is drawn
+// What to expect: a quad over the whole screen that redraws the opaque picture, blurred in a band at the top. What is drawn
 // after it (streets and their paving, lines, pieces, panels, marks and names) stays sharp. The opaque picture holds no
 // see-through overlay, so one drawn before this quad would be painted away where the blur is full: the draw order puts
 // the quad first (MapDrawOrder). strength is 0 to 1 by the camera's tilt.
@@ -10,9 +10,8 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shad
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 uniform float strength = 0.0;
-// The shares of the view's height that the bands take, and the largest radius as a share of that height.
+// The share of the view's height that the band takes, and the largest radius as a share of that height.
 uniform float top_band = 0.34;
-uniform float bottom_band = 0.3;
 uniform float radius_share = 0.00275;
 
 const int SAMPLES = 16;
@@ -25,9 +24,8 @@ void vertex() {
 
 void fragment() {
 	float top = smoothstep(0.0, 1.0, (top_band - SCREEN_UV.y) / top_band);
-	float bottom = smoothstep(0.0, 1.0, (SCREEN_UV.y - (1.0 - bottom_band)) / bottom_band);
-	float blur = max(top, bottom) * strength;
-	// The middle of the view costs nothing.
+	float blur = top * strength;
+	// The rest of the view costs nothing.
 	if (blur < 0.02) {
 		discard;
 	}

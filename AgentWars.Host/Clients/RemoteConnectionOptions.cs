@@ -29,7 +29,7 @@ public sealed record RemoteConnectionOptions
     /// <summary>Opens a connection. The default is <see cref="SocketConnector.ConnectOnceAsync"/>.</summary>
     public HostConnector Connect { get; init; } = SocketConnector.ConnectOnceAsync;
 
-    /// <summary>How long the first connection keeps trying while nothing answers, so that either side may start first.</summary>
+    /// <summary>How long the first connection keeps trying while nothing answers, so that either side may start first and a busy host gets more than one try.</summary>
     public TimeSpan FirstConnectTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>The list that remembers the host and the token, or null to remember nothing.</summary>

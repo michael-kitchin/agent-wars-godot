@@ -118,6 +118,8 @@ public sealed class BattlePauseTests(MapFixture maps) : IClassFixture<MapFixture
         TestClient bystander = await harness.ConnectSeatedClientAsync(3);
         BattleView start = await StartAsync(first, 3);
 
+        // The host sends the seat's token before the first view. A client that closes sooner could lose the token, and could not come back.
+        await second.WaitUntilReceivedAsync(message => message is SeatViewUpdate);
         await first.DisposeAsync();
         await second.DisposeAsync();
         await bystander.WaitForViewAsync(view => view.BattlePaused);

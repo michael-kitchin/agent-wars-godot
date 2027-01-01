@@ -86,6 +86,7 @@ public static class SecureChannel
     private static async Task<SecureConnection> RunAsync(TcpClient client, TimeProvider time, Func<SslStream, CancellationToken, Task<byte[]>> authenticate, CancellationToken cancellationToken)
     {
         SslStream? stream = null;
+        long started = time.GetTimestamp();
         try
         {
             client.NoDelay = true;
@@ -107,7 +108,8 @@ public static class SecureChannel
 
             // Only the kind is logged, because the text of these exceptions can quote the peer's address or bytes.
             GameLog.Info("A secure connection was not set up ({0})", exception.GetType().Name);
-            throw new SecureChannelException();
+            // The clock decides, because a computer that stood still can report the other side's hang-up before its own limit.
+            throw new SecureChannelException(time.GetElapsedTime(started) >= SecureChannelSettings.HandshakeTimeout);
         }
     }
 }

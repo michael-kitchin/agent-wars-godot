@@ -42,7 +42,6 @@ internal static class HostMatch
         GameMap map = await PackFolders.LoadAsync(options, options.MapId).ConfigureAwait(false);
         using SocketListener listener = Listen(options);
         using var certificate = HostCertificate.Create(TimeProvider.System);
-        GameLog.Info("Listening on port {0}", listener.Port);
         // The listener comes first, so a busy port leaves no empty match file.
         await using MatchDatabase database = await MatchRunner.CreateDatabaseAsync(options, map, cancellationToken).ConfigureAwait(false);
         using ModelWiring wiring = await ModelWiring.CreateAsync(options, seats, cancellationToken).ConfigureAwait(false);
@@ -51,6 +50,9 @@ internal static class HostMatch
         gate.SeatOpen = () => session.AnySeatOpen;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
+
+        // Said only now, because a joiner that reads it connects at once and needs somebody to answer.
+        GameLog.Info("Listening on port {0}", listener.Port);
         try
         {
             return await MatchRunner.PlayAsync(session, seats.Seats.Where(seat => seat.Kind == SeatKind.Human).Take(1), map, stop).ConfigureAwait(false);
@@ -96,7 +98,6 @@ internal static class HostMatch
     {
         using SocketListener listener = Listen(options);
         using var certificate = HostCertificate.Create(TimeProvider.System);
-        GameLog.Info("Listening on port {0}", listener.Port);
         await using LoadedParts parts = await LoadedRun.OpenAsync(options, cancellationToken).ConfigureAwait(false);
         if (parts.Session is not { } session)
         {
@@ -107,6 +108,9 @@ internal static class HostMatch
         ConnectionGate gate = HostGates.Create(options, parts.Opened.Map.Profile.Id, session.Players);
         gate.SeatOpen = () => session.AnySeatOpen;
         Task accepting = SocketAccepting.AcceptAllAsync(listener, certificate, gate, session, stop);
+
+        // Said only now, because a joiner that reads it connects at once and needs somebody to answer.
+        GameLog.Info("Listening on port {0}", listener.Port);
         try
         {
             int turns = await MatchRunner.PlayAsync(session, parts.ActiveHumans.Take(1), parts.Opened.Map, stop).ConfigureAwait(false);

@@ -35,9 +35,8 @@ public sealed class TwoProcessJoinTests
             ChildProcess first = StartJoiner(1, port, processes);
             ChildProcess second = StartJoiner(2, port, processes);
 
-            int[] exitCodes = await Task.WhenAll(processes.Select(process => process.WaitForExitAsync(limit.Token)));
+            await ChildProcess.AllSucceedAsync(processes, limit.Token);
 
-            Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("The match ended", host.Output);
             Assert.Contains(first.Output, line => line.Contains("seat1 finished", StringComparison.Ordinal));
             Assert.Contains(second.Output, line => line.Contains("seat2 finished", StringComparison.Ordinal));

@@ -287,7 +287,7 @@ public sealed class RemoteConnectionTests : IDisposable
         Assert.Null(connection.Token);
     }
 
-    /// <summary>A first connection that is cut before the greeting, or after it, ends as a host that did not answer, which the player may try again.</summary>
+    /// <summary>A first connection that is cut before the greeting, or after it, when no time is left for another try, ends as a host that did not answer.</summary>
     /// <param name="sendGreeting">Whether the host sends its greeting before it cuts.</param>
     [Theory]
     [InlineData(false)]
@@ -295,7 +295,9 @@ public sealed class RemoteConnectionTests : IDisposable
     public async Task AFirstConnectionCutDuringTheSignInEndsAsNoAnswer(bool sendGreeting)
     {
         await using var host = new RemoteHostRig();
-        await using RemoteConnection connection = Make(host, new ManualTimeProvider());
+        var clock = new ManualTimeProvider();
+        // The time for the first connection is used up before the sign-in starts, so the cut is the last word.
+        await using RemoteConnection connection = Make(host, clock, connects: () => clock.Advance(new RemoteConnectionOptions().FirstConnectTimeout));
         Task<SocketTransport<SignInHostMessage, SignInClientMessage>> accepting = host.AcceptRawAsync();
         Task<RemoteState> connecting = connection.ConnectAsync(TestContext.Current.CancellationToken);
         SocketTransport<SignInHostMessage, SignInClientMessage> raw = await accepting;
