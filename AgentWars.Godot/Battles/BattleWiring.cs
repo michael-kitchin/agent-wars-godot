@@ -44,6 +44,9 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <summary>The hex tips of a battle that the client only watches, made with the first such view.</summary>
     private BattleWatchTips? _watch;
 
+    /// <summary>What the match knew around the live view that was shown last, for the past beats that are shown over it.</summary>
+    private (BattleWorld World, MatchView Strategic)? _match;
+
     /// <summary>The past beat that the replay of the beats shows, and whether it plays back, or null for the live beat.</summary>
     private (BattleView View, bool Playing)? _past;
 
@@ -169,6 +172,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         map.SetSeason(SeasonLight.ShareFor(parts.Map, strategic));
         map.TintLights(strategic.Controllers.FirstOrDefault(control => control.Cell == view.Hex));
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
+        _match = (world, strategic);
         ShowWatchTips(map, view, (world, strategic));
     }
 
@@ -192,9 +196,28 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         _watch ??= new BattleWatchTips(map, parts.Map, () => parts.Chrome.PopupOpen);
         UnitBonusTips bonuses = new(parts.Map, match.Strategic, match.World.Births);
         _watch.IdentityOf = bonuses.FactsForSubUnit;
-        _watch.Show(BattlePlanning.From(parts.Map, match.Strategic, view, match.World.Births, match.World.Viewer ?? view.Lead.Seat ?? view.Opposing.Seat ?? new SeatId(1)));
+        _watch.Show(PlanningOf(view, match));
         parts.Theater.WatchBattle(_watch);
+
+        // A player who watches opens the unit popup as on the world map, read-only. An observer opens none there either.
+        if (!match.World.Observing)
+        {
+            MapInput input = map.EnableInput();
+            parts.Theater.WatchInput(input, () => map.Board is { } board ? new BattleFace(PlanningOf(map.View ?? view, match), BattleDrafts.Empty, board, true) : null);
+        }
     }
+
+    /// <summary>Reads a battle view as the tips and the popup of a battle need it.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watcher has no order input, and a past beat is not the order input's view, so both build their own.</para>
+    /// <para>When to use: For a watched battle and for a beat of the replay.</para>
+    /// <para>Expected outcome: The view's sub-units as the viewer sees them, or from a party's side for an observer.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="view">The battle view.</param>
+    /// <param name="match">What the match knows around the battle.</param>
+    private BattlePlanning PlanningOf(BattleView view, (BattleWorld World, MatchView Strategic) match) =>
+        BattlePlanning.From(parts.Map, match.Strategic, view, match.World.Births, match.World.Viewer ?? view.Lead.Seat ?? view.Opposing.Seat ?? new SeatId(1));
 
     /// <summary>Shows a past beat in the header and hides the drafts of the live beat.</summary>
     /// <remarks>
@@ -208,6 +231,18 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void ShowPast(BattleView view, bool playing)
     {
         _past = (view, playing);
+        if (_match is { } match)
+        {
+            BattlePlanning past = PlanningOf(view, match);
+            if (_tips is not null)
+            {
+                _tips.Past = past;
+            }
+
+            // A watched battle's tips read what they were shown last, and leaving the replay shows the live view again.
+            _watch?.Show(past);
+        }
+
         if (_orders is not null)
         {
             _orders.Hidden = true;
@@ -224,6 +259,11 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void ShowLive()
     {
         _past = null;
+        if (_tips is not null)
+        {
+            _tips.Past = null;
+        }
+
         if (_orders is not null)
         {
             _orders.Hidden = false;
@@ -250,6 +290,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         // The tip sources hold the battle's scene, which is freed when the battle closes. The next battle makes its own.
         _tips = null;
         _watch = null;
+        _match = null;
     }
 
     /// <summary>Shows the facts of the battle in the header, and locks the orders when the battle takes none.</summary>
@@ -273,7 +314,20 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         bool party = BattleParty.Of(view, world.Viewer, world.Observing);
         bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
         BattleView shown = _past?.View ?? view;
-        var moment = new BattleMoment(_past?.Playing ?? stage == BattleStage.Playing, shown.Beat, watching);
+        bool playing = _past?.Playing ?? stage == BattleStage.Playing;
+        var moment = new BattleMoment(playing, shown.Beat, watching);
+        if (_tips is not null)
+        {
+            _tips.Playing = playing;
+        }
+
+        if (_watch is not null)
+        {
+            _watch.Playing = playing;
+        }
+
+        // The world map takes no click while a turn plays back or waits on others, so a battle opens no popup then.
+        parts.Theater.PopupsHeld = playing || _past is not null || (party && pressed);
         BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, shown, moment, party ? world.Viewer : null);
         BattleHeaderModel model = BattleHeaderModel.Create(input);
         if (model != _shown)

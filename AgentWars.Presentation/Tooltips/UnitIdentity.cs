@@ -9,20 +9,11 @@ namespace AgentWars.Presentation.Tooltips;
 /// <para>Expected outcome: An immutable value. An empty or null part leaves its line out.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Name">The unit's display name.</param>
+/// <param name="Name">The unit's display name, which in a battle is the sub-unit's.</param>
 /// <param name="Formed">The date the unit was formed, as the game's calendar writes it, or null.</param>
 /// <param name="Mercenary">What follows "Mercenary:", or null.</param>
 public sealed record UnitIdentity(string Name, string? Formed, string? Mercenary)
 {
-    /// <summary>Gets the name of the battle sub-unit that the tip is about.</summary>
-    /// <remarks>
-    /// <para>Purpose: A battle's tip heads with the parent unit, so one line says which of its sub-units the pointer is on, and whose strength the next line is.</para>
-    /// <para>When to use: In a battle, with the name that the battle's rows and reports write.</para>
-    /// <para>Expected outcome: Null on the world map.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public string? SubUnit { get; init; }
-
     /// <summary>Gets the unit's strength line.</summary>
     /// <remarks>
     /// <para>Purpose: Hits left and hits, the damage mark, and the repair price of the viewer's own damaged unit.</para>

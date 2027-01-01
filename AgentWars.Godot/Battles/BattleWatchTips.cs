@@ -46,6 +46,9 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="planning">The battle built from the view.</param>
+    /// <summary>Gets or sets whether a beat plays back, which the unit's tip on a piece waits out, as on the world map.</summary>
+    public bool Playing { get; set; }
+
     public void Show(BattlePlanning planning)
     {
         _planning = planning;
@@ -89,6 +92,12 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     public HexTipTarget? Candidate()
     {
         _hover.Update(map.GetViewport(), _planning is not null && !popupOpen() && !Input.IsMouseButtonPressed(MouseButton.Left));
+        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map.
+        if (!Playing && _planning is { } planning && _hover.Piece is { } cell && map.Board?.PileAt(cell) is { Units.Length: 1 } pile && BattleHexTooltip.HasUnitTip(planning, cell, IdentityOf))
+        {
+            return new HexTipTarget(cell, false, pile.Units[0].Id);
+        }
+
         return _hover.Hex is { } hex ? new HexTipTarget(hex, false) : null;
     }
 
@@ -100,5 +109,13 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="target">The target.</param>
-    public TipText? Describe(HexTipTarget target) => _planning is { } planning ? BattleHexTooltip.Build(planning, target.Cell, IdentityOf) : null;
+    public TipText? Describe(HexTipTarget target)
+    {
+        if (_planning is not { } planning)
+        {
+            return null;
+        }
+
+        return target.Unit is { } standIn ? BattleHexTooltip.SubUnitTip(planning, standIn, IdentityOf) : BattleHexTooltip.Build(planning, target.Cell, IdentityOf);
+    }
 }

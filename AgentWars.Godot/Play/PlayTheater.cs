@@ -36,6 +36,10 @@ internal sealed class PlayTheater : IDisposable
 
     private MapInput? _battleInput;
 
+    private MapInput? _watchedInput;
+
+    private Func<BattleFace?>? _watchedFace;
+
     private Func<BattleFace?>? _face;
 
     /// <summary>The layer whose hex tips follow the active map, or null.</summary>
@@ -136,6 +140,12 @@ internal sealed class PlayTheater : IDisposable
     /// </remarks>
     public BattleFace? Battle => _battleInput is null ? null : _face?.Invoke();
 
+    /// <summary>Gets the battle that a popup belongs to: the one the player fights or the one they watch, or null on the world map.</summary>
+    public BattleFace? PopupBattle => Battle ?? _watchedFace?.Invoke();
+
+    /// <summary>Gets or sets whether a battle opens no popup now, as while a beat plays back.</summary>
+    public bool PopupsHeld { get; set; }
+
     /// <summary>Whether a battle that the player fights is the active map.</summary>
     /// <remarks>
     /// <para>Purpose: The same answer without making a face.</para>
@@ -227,7 +237,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: True when one was scheduled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool CancelScheduledCallout() => Input.CancelScheduledCallout();
+    public bool CancelScheduledCallout() => (_battleInput ?? _watchedInput ?? _world).CancelScheduledCallout();
 
     /// <summary>Tells the theater which tooltip layer and which world tips to switch.</summary>
     /// <remarks>
@@ -286,6 +296,46 @@ internal sealed class PlayTheater : IDisposable
         }
     }
 
+    /// <summary>Forwards the popup requests of a battle that the player watches.</summary>
+    /// <remarks>
+    /// <para>Purpose: A player who watches a battle opens its unit popup, as they open one on the world map. The panels, the Orders tab and the selection stay the world's.</para>
+    /// <para>When to use: Each time a watched view is shown to a player who does not observe.</para>
+    /// <para>Expected outcome: <see cref="CalloutRequested"/> and <see cref="CalloutCancelled"/> carry the watched battle's clicks until <see cref="LeaveBattle"/>. An open popup is shown again.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="input">The watched battle's input, where no unit can be selected.</param>
+    /// <param name="face">Reads the watched battle as the popup needs it.</param>
+    public void WatchInput(MapInput input, Func<BattleFace?> face)
+    {
+        if (!ReferenceEquals(_watchedInput, input))
+        {
+            _watchedInput = input;
+            input.CalloutRequested += OnBattleCallout;
+            input.CalloutCancelled += OnBattleCancelled;
+        }
+
+        _watchedFace = face;
+        Changed?.Invoke();
+    }
+
+    private void StopWatchingInput()
+    {
+        if (_watchedInput is null)
+        {
+            return;
+        }
+
+        if (GodotObject.IsInstanceValid(_watchedInput))
+        {
+            _watchedInput.CalloutRequested -= OnBattleCallout;
+            _watchedInput.CalloutCancelled -= OnBattleCancelled;
+        }
+
+        _watchedInput = null;
+        _watchedFace = null;
+        CalloutCancelled?.Invoke();
+    }
+
     /// <summary>Makes the world the active map again.</summary>
     /// <remarks>
     /// <para>Purpose: Releases every event of the battle's input.</para>
@@ -295,6 +345,8 @@ internal sealed class PlayTheater : IDisposable
     /// </remarks>
     public void LeaveBattle()
     {
+        StopWatchingInput();
+        PopupsHeld = false;
         if (_battleInput is null)
         {
             if (_tipLayer is not null && GodotObject.IsInstanceValid(_tipLayer) && !ReferenceEquals(_tipLayer.Hex, _worldTips))
@@ -360,7 +412,7 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnWorldCallout(UnitPile pile, Vector2 at, bool shift)
     {
-        if (_battleInput is null)
+        if (_battleInput is null && _watchedInput is null)
         {
             CalloutRequested?.Invoke(pile, at, shift);
         }
@@ -376,7 +428,13 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnBattleChanged() => Changed?.Invoke();
 
-    private void OnBattleCallout(UnitPile pile, Vector2 at, bool shift) => CalloutRequested?.Invoke(pile, at, shift);
+    private void OnBattleCallout(UnitPile pile, Vector2 at, bool shift)
+    {
+        if (!PopupsHeld)
+        {
+            CalloutRequested?.Invoke(pile, at, shift);
+        }
+    }
 
     private void OnBattleCancelled() => CalloutCancelled?.Invoke();
 }

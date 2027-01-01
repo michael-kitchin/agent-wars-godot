@@ -78,6 +78,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 **Watching.** A seat that sees the hex of a battle between others gets the banner of [match-banners.md](match-banners.md) with a Watch button. A seat that does not see the hex gets the banner without it.
 
 - The battle's updates are held until Watch is pressed, so it never opens by itself over the watcher's own planning.
+- A click on a piece opens the unit popup as on the world map, read-only ([stack-callout.md](stack-callout.md)). An observer opens none, there or here.
 - The watcher's header carries a "Watching" tag whose tip says that nothing here can be changed. The beats left show, Ready is disabled and reads "Watching", and the exit reads "World map (view only)".
 - That exit and Escape only close the view on this client and send nothing, so the battle goes on for its parties.
 - The view closes by itself when the battle ends or the seat loses sight of the hex.

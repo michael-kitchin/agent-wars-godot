@@ -1,3 +1,4 @@
+using AgentWars.Core.Losses;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Style;
@@ -98,7 +99,9 @@ internal sealed class UnitFlags
     /// <param name="unit">The unit.</param>
     public IEnumerable<Control> Icons(UnitId unit)
     {
-        foreach (TipIcon icon in _tips.IconsFor(unit))
+        // A battle's row names a sub-unit, whose bonuses are its parent's.
+        UnitId bearer = _battle is not null && TacticalLossIds.Decode(unit) is { } part ? part.Parent : unit;
+        foreach (TipIcon icon in _tips.IconsFor(bearer))
         {
             bool swatch = TipIcons.IsSwatch(icon);
             var picture = new TextureRect

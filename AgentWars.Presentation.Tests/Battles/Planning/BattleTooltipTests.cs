@@ -53,12 +53,12 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.DoesNotContain("Control", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Production", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Tech", plain, StringComparison.Ordinal);
-        Assert.Contains("Unit: Test Unit", token, StringComparison.Ordinal);
+        Assert.Contains($"Unit: {BattleLabels.Of(lone.Id)}", token, StringComparison.Ordinal);
         Assert.Contains("Bonuses:", token, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
 
         string own = TextOf(BattleHexTooltip.UnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null)))!);
-        Assert.StartsWith("Unit: Test Unit", own, StringComparison.Ordinal);
+        Assert.StartsWith($"Unit: {BattleLabels.Of(lone.Id)}", own, StringComparison.Ordinal);
         Assert.DoesNotContain("Terrain:", own, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.UnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
         Assert.True(BattleHexTooltip.HasUnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
@@ -157,7 +157,7 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.Contains("Range", TextOf(far.Text), StringComparison.Ordinal);
     }
 
-    /// <summary>Each row of a cell that holds several sub-units shows its parent, then its own sub-unit's name and hits left.</summary>
+    /// <summary>Each row of a cell that holds several sub-units shows its parent's facts under its own sub-unit's name and hits left.</summary>
     /// <param name="stepLosses">Whether step losses are on.</param>
     [Theory]
     [InlineData(true)]
@@ -178,20 +178,19 @@ public sealed class BattleTooltipTests(MapFixture maps)
         string[] tips = [.. armor.Select(unit => TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), Identify)!))];
 
         Assert.Null(BattleHexTooltip.UnitTip(planning, armor[0].Cell, Identify));
-        Assert.All(tips, tip => Assert.Contains("Unit: Test Unit", tip, StringComparison.Ordinal));
+        Assert.All(tips, tip => Assert.DoesNotContain("Test Unit", tip, StringComparison.Ordinal));
         string[] numbers = ["3/3", "2/3", "1/3"];
         for (int index = 0; index < tips.Length; index++)
         {
-            string named = $"Sub-unit: {BattleNames.Of(TacticalLossIds.Encode(armor[index].Id))}";
-            Assert.Contains(named, tips[index], StringComparison.Ordinal);
-            Assert.Equal(stepLosses, tips[index].Contains($"{named}\nStrength: {numbers[index]}", StringComparison.Ordinal));
+            Assert.StartsWith($"Unit: {BattleNames.Of(TacticalLossIds.Encode(armor[index].Id))}\nDOB: Year 1", tips[index], StringComparison.Ordinal);
+            Assert.Equal(stepLosses, tips[index].Contains($"DOB: Year 1\nStrength: {numbers[index]}", StringComparison.Ordinal));
             Assert.Equal(stepLosses, tips[index].Contains("Strength:", StringComparison.Ordinal));
         }
     }
 
-    /// <summary>A missile's tip names its sub-unit and has no Strength line, and the world map's facts have neither line.</summary>
+    /// <summary>A missile's tip names its sub-unit in place of its parent and has no Strength line.</summary>
     [Fact]
-    public void AMissilesTipNamesItAndHasNoStrengthLine()
+    public void AMissilesTipNamesItsSubUnitAndHasNoStrengthLine()
     {
         GameMap map = maps.Map("western_europe");
         MatchState state = PlanningBattles.Start(map, false, false);
@@ -204,21 +203,9 @@ public sealed class BattleTooltipTests(MapFixture maps)
         string tip = TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(chosen.Id), _ => (identity, birth))!);
         string world = TextOf(BonusesTip.Describe(birth, state.Settings.Bonuses, identity)!);
 
-        Assert.Contains($"Sub-unit: {BattleLabels.Of(chosen.Id)}", tip, StringComparison.Ordinal);
+        Assert.Contains($"Unit: {BattleLabels.Of(chosen.Id)}", tip, StringComparison.Ordinal);
         Assert.DoesNotContain("Strength:", tip, StringComparison.Ordinal);
-        Assert.DoesNotContain("Sub-unit:", world, StringComparison.Ordinal);
-    }
-
-    /// <summary>Two tips joined keep every line of both, with a gap between them.</summary>
-    [Fact]
-    public void AJoinedTipKeepsBothParts()
-    {
-        var hint = TipText.Plain("Blocked: Range");
-        var unit = TipText.Plain("Unit: Test Unit");
-
-        TipText joined = BattleHexTooltip.Followed(hint, unit);
-
-        Assert.Equal("Blocked: Range\n\nUnit: Test Unit", TextOf(joined));
+        Assert.Equal(world.Replace("Test Unit", BattleLabels.Of(chosen.Id), StringComparison.Ordinal), tip);
     }
 
     /// <summary>An ID that names no sub-unit of the battle, and a unit with no known birth, have no tip.</summary>

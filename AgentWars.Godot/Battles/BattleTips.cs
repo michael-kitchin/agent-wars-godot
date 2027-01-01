@@ -57,7 +57,7 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
         get
         {
             BattleFace? face = theater.Battle;
-            (object?, object?, AimMode, StrikeTarget, int) now = (face?.Planning, face?.Drafts, theater.Aim, strikeTarget(), theater.Selection.Units.IsDefault ? 0 : theater.Selection.Units.Length);
+            (object?, object?, AimMode, StrikeTarget, int) now = (Past ?? face?.Planning, face?.Drafts, theater.Aim, strikeTarget(), theater.Selection.Units.IsDefault ? 0 : theater.Selection.Units.Length);
             if (now != _last)
             {
                 _last = now;
@@ -76,6 +76,12 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool Transient => _transient;
+
+    /// <summary>Gets or sets whether a beat plays back, which the unit's tip on a piece waits out, as on the world map.</summary>
+    public bool Playing { get; set; }
+
+    /// <summary>Gets or sets the past beat that the replay of the beats shows, whose units the tips then describe, or null for the live beat.</summary>
+    public BattlePlanning? Past { get; set; }
 
     /// <summary>The flags that the tip's text draws.</summary>
     /// <remarks>
@@ -100,12 +106,12 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
             return null;
         }
 
-        bool ordering = !face.Playing && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift);
+        bool ordering = !face.Playing && Past is null && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift);
 
-        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map. While an order is being aimed, its hint stands above the unit's tip.
-        if (input.LonePiece is { } lone && BattleHexTooltip.HasUnitTip(face.Planning, lone.Cell, IdentityOf))
+        // The pointer on a lone unit's coin shows that unit's own tip and no order tip, except while a beat plays back, as on the world map.
+        if (!Playing && input.LonePiece is { } lone && BattleHexTooltip.HasUnitTip(Past ?? face.Planning, lone.Cell, IdentityOf))
         {
-            return new HexTipTarget(ordering ? hex : lone.Cell, ordering, lone.Unit);
+            return new HexTipTarget(lone.Cell, false, lone.Unit);
         }
 
         return new HexTipTarget(hex, ordering);
@@ -127,19 +133,18 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
             return null;
         }
 
-        TipText? unit = target.Unit is { } standIn ? BattleHexTooltip.SubUnitTip(face.Planning, standIn, IdentityOf) : null;
+        BattlePlanning planning = Past ?? face.Planning;
+        if (target.Unit is { } standIn)
+        {
+            return BattleHexTooltip.SubUnitTip(planning, standIn, IdentityOf);
+        }
+
         if (!target.Ordering)
         {
-            return unit ?? BattleHexTooltip.Build(face.Planning, target.Cell, IdentityOf);
+            return BattleHexTooltip.Build(planning, target.Cell, IdentityOf);
         }
 
         OrderTip? tip = BattleOrderTips.Build(face.Planning, face.Drafts, new PlanRequest { Selection = theater.Selection.Units, Target = target.Cell, Mode = theater.Aim, StrikeTarget = strikeTarget() }, sideName);
-        if (unit is not null)
-        {
-            // A refusal's hint would fade and take the unit's facts with it, so the joined tip stays.
-            return tip?.Text is { } hint ? BattleHexTooltip.Followed(hint, unit) : unit;
-        }
-
         _transient = tip?.Transient ?? false;
         return tip?.Text;
     }

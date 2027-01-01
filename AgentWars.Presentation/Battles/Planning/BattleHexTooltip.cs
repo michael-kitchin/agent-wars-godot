@@ -76,17 +76,15 @@ public static class BattleHexTooltip
 
     /// <summary>Joins two tips into one, with a gap between them.</summary>
     /// <remarks>
-    /// <para>Purpose: A hex's facts or an order's hint, followed by the tip of the one unit under the pointer, so that neither is dropped.</para>
+    /// <para>Purpose: A hex's facts, followed by the tip of the one unit under the pointer, so that neither is dropped.</para>
     /// <para>When to use: Where one panel has to hold both.</para>
     /// <para>Expected outcome: The first tip's lines, a section gap, then the second's.</para>
-    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null tip.</para>
+    /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="first">The tip on top.</param>
     /// <param name="second">The tip under it.</param>
-    public static TipText Followed(TipText first, TipText second)
+    private static TipText Followed(TipText first, TipText second)
     {
-        ArgumentNullException.ThrowIfNull(first);
-        ArgumentNullException.ThrowIfNull(second);
         return new TipText([.. first.Lines, [new TipRun(string.Empty, TipRunStyle.SectionGap)], .. second.Lines]);
     }
 
@@ -128,7 +126,7 @@ public static class BattleHexTooltip
     /// <remarks>
     /// <para>Purpose: A piece and a row that name the same sub-unit read the same.</para>
     /// <para>When to use: By <see cref="UnitTip"/> and <see cref="SubUnitTip"/>.</para>
-    /// <para>Expected outcome: The parent's tip with lines for the sub-unit's name, as the battle's rows and reports write it, and its own strength, or null for a unit with no known identity.</para>
+    /// <para>Expected outcome: The parent's tip with the sub-unit's name, as the battle's rows and reports write it, and its own strength in place of the parent's, or null for a unit with no known identity.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="planning">The battle's planning state.</param>
@@ -142,7 +140,7 @@ public static class BattleHexTooltip
         }
 
         MatchSettings settings = planning.Context.State.Settings;
-        return BonusesTip.Describe(token.Birth, settings.Bonuses, token.Identity is { } identity ? identity with { SubUnit = BattleLabels.Of(unit.Id), Strength = StrengthOf(settings, unit) } : null);
+        return BonusesTip.Describe(token.Birth, settings.Bonuses, token.Identity is { } identity ? identity with { Name = BattleLabels.Of(unit.Id), Strength = StrengthOf(settings, unit) } : null);
     }
 
     /// <summary>The hits a sub-unit has left, for its tip.</summary>
