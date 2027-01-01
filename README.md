@@ -1,6 +1,7 @@
 # Agent Wars (Godot Port)
 
-<!-- No release badge until a release exists. Add the shields.io release badge here when the first download is published. -->
+[![Checks](https://github.com/michael-kitchin/agent-wars-godot/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/michael-kitchin/agent-wars-godot/actions/workflows/checks.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/michael-kitchin/agent-wars-godot?include_prereleases)](https://github.com/michael-kitchin/agent-wars-godot/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Pre-release.** This is an early preview of the port, and a lot of it hasn't been tested thoroughly yet (multiplayer in particular). Expect rough edges, and please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues).
@@ -45,7 +46,7 @@ I currently plan to:
 
 ## Play It
 
-The Windows (x64) build will be on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases) with the first preview. The Linux (x64) and macOS (universal) builds follow once each has been tested on a real machine. [Install](#install) has the steps for each system.
+The Windows (x64) and Linux (x64) builds of the first preview are on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases). The Linux build has been tested only in a container, so please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues). The macOS (universal) build follows once it has been tested on a Mac. [Install](#install) has the steps for each system.
 
 ### Getting Started
 

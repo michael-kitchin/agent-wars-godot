@@ -2,7 +2,7 @@
 
 These are the steps that only the owner can take: they involve a GitHub setting, an account, a payment, a person's test on a clean machine or the approval to publish. The code, the checks and the workflow are built, and they stop short of each of these on purpose. Nothing in this repository changes a setting or signs in anywhere. The release workflow can create a draft release, which only people with write access see, and a release becomes public only when the owner approves publishing it. [releasing.md](releasing.md) is the procedure that an agent runs, from setting the version to publishing.
 
-The first release is the preview, version `0.1.0-preview.1`, unsigned. The workflow builds the Windows, Linux and macOS downloads. Windows is published first, and Linux and macOS wait for a test on a real machine.
+The first release is the preview, version `0.1.0-preview.1`, unsigned. The workflow builds the Windows, Linux and macOS downloads. It was published on January 1, 2027 for Windows and Linux, and macOS waits for a test on a Mac.
 
 ## Before the Repository Goes Public
 
@@ -37,7 +37,7 @@ All of these are on GitHub and are yours to do. Some of the settings below exist
 
 1. Check the items under Before It Is Published in [The Preview Release](devleopment-plan-godot-v2.md#the-preview-release) of the development plan.
 2. Let the release workflow run only after the repository is public. A private repository on the free plan has too little Actions storage for the downloads: the run keeps three, about 1.9 GiB together. On December 22, 2026 the Windows zip was 621 MiB, the Linux `.tar.gz` 611 MiB and the macOS zip 678 MiB.
-3. Decide which downloads the draft attaches. The README's Play It promises Windows first, and Linux and macOS once each has been tested on a real machine (Linux and macOS, below). The preview's notes describe the Linux download, so either attach it after its test on a desktop or have its row and paragraph dropped from the notes before the draft is built.
+3. Decide which downloads the draft attaches. The README's Play It says that Windows and Linux are on Releases, and macOS once it has been tested on a Mac (Linux and macOS, below). The preview's notes describe the Linux download, so either attach it after its test on a desktop or have its row and paragraph dropped from the notes before the draft is built.
 4. Have the draft's Windows download tested on a clean Windows machine, by a person who has not built the project. They unzip the download, start `AgentWars.exe`, type a key and finish a match. The workflow skips the picture check because its runner has no GPU, so this test is the only one that draws the map from the download. Make the checks by hand below on the same download.
 5. Approve publishing the draft, each time, once the tests have passed. Nothing is public before that.
 
@@ -81,7 +81,7 @@ The preview ships unsigned, and the release workflow has no signing step. Add si
 
 ## Linux and macOS
 
-`release.yml` builds both downloads, and neither is published until the owner has tested it on a real machine. The workflow's `release_platforms` input leaves both out of a draft by default ([releasing.md](releasing.md)).
+`release.yml` builds both downloads. The owner chose to publish the Linux one with the preview before a test on a real desktop, and the macOS one waits for a test on a Mac. The workflow's `release_platforms` input leaves both out of a draft by default ([releasing.md](releasing.md)).
 
 - **Linux** is a `.tar.gz` whose modes are set by the packaging, so the program and the host start without `chmod`. The `linux-clean-check` job proves that a plain Ubuntu 24.04 container with only the README's packages starts the client headless and plays a two-turn match against the dedicated host. It runs headless, so it does not prove that the client draws: that needs a test on a real Linux desktop with a Vulkan driver. SHA-256 sums go with the download. No system-wide signing exists.
 - **macOS** is a universal app in a zip, with the ad-hoc signature that Godot makes itself. It has been exported and never run, because no Mac was available. It needs a test on a Mac, the Apple Developer Program at $99 a year, a Developer ID certificate and notarization with `rcodesign` before it is published.
