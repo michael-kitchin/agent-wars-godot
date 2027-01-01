@@ -5,6 +5,7 @@ using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Storage.Records;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Timelines;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Tests.Storage;
@@ -294,6 +295,33 @@ public sealed class MatchRecordsTests
         using MatchRecordReader reader = MatchRecordReader.Open(copy);
         Assert.Equal([new StepKey(4, null, 0)], reader.Steps);
         Assert.Equal(4, MatchStateReader.Read(copy, map).TurnNumber);
+    }
+
+    /// <summary>The marks list every frame with its place, and a limited read takes the frame before a place.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves the two reads that the playback timeline uses.</para>
+    /// <para>When to use: Run it after a change to the record reader.</para>
+    /// <para>Expected outcome: Two marks of one step, in order, and the older frame when the newer one's place is the limit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task TheMarksListEveryFrameAndALimitedReadTakesTheOlderOne()
+    {
+        GameMap map = StoredStates.Map("caribbean");
+        using var folder = new TemporaryFolder();
+        MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, map, TestContext.Current.CancellationToken);
+        database.Append(new MatchStep(Turn(1) with { BattlesThisTurn = 5 }, [], true));
+        database.Append(new MatchStep(Turn(1) with { BattlesThisTurn = 9 }, [], true));
+        await database.DisposeAsync();
+
+        using MatchRecordReader reader = MatchRecordReader.Open(database.FilePath);
+        var step = new StepKey(1, null, 0);
+        ImmutableArray<TimelineMark> marks = reader.FrameMarks();
+
+        Assert.Equal([new TimelineStep(1, null, 0), new TimelineStep(1, null, 0)], marks.Select(mark => mark.Step));
+        Assert.True(marks[0].Sequence < marks[1].Sequence);
+        Assert.Equal(9, reader.FrameAt(step, map).BattlesThisTurn);
+        Assert.Equal(5, reader.FrameAt(step, map, marks[1].Sequence).BattlesThisTurn);
     }
 
     /// <summary>Writes a state, empties the history tables and reads it back, which is what a frame should give.</summary>
