@@ -15,8 +15,19 @@ public sealed class SecureChannelException : IOException
     /// <para>When to use: By <see cref="SecureChannel"/> only.</para>
     /// <para>Expected outcome: A message that says the connection could not be made secure.</para>
     /// </remarks>
-    public SecureChannelException()
+    /// <param name="timedOut">Whether the handshake used up its time.</param>
+    public SecureChannelException(bool timedOut = false)
         : base("The secure connection could not be set up.")
     {
+        TimedOut = timedOut;
     }
+
+    /// <summary>Whether the handshake used up its time, rather than failing on what the other side sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a host that is busy or still starting, which is worth another try, from a program that is no host.</para>
+    /// <para>When to use: By <see cref="Clients.FirstConnection"/>.</para>
+    /// <para>Expected outcome: True only after <see cref="SecureChannelSettings.HandshakeTimeout"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool TimedOut { get; }
 }

@@ -136,9 +136,9 @@ public sealed class RemoteConnection : IAsyncDisposable
         }
     }
 
-    /// <summary>Connects and signs in once.</summary>
+    /// <summary>Connects and signs in for the first time.</summary>
     /// <remarks>
-    /// <para>Purpose: Opens the first connection. A host that has not started yet is tried again until the first connection timeout.</para>
+    /// <para>Purpose: Opens the first connection. A host that has not started yet, or is too busy to answer, is tried again until the first connection timeout.</para>
     /// <para>When to use: Once, before anything is read.</para>
     /// <para>Expected outcome: The state after the attempt: signed in, or ended with the reason. A signed-in connection is watched from then on.</para>
     /// <para>Exceptions: <see cref="OperationCanceledException"/> when the token is cancelled.</para>
@@ -147,26 +147,17 @@ public sealed class RemoteConnection : IAsyncDisposable
     public async Task<RemoteState> ConnectAsync(CancellationToken cancellationToken)
     {
         _states.Set(new RemoteState(RemoteStage.Connecting, 0, RemoteEnd.None, null, string.Empty));
-        SocketTransport<SignInClientMessage, SignInHostMessage> transport;
-        try
+        FirstConnectionResult first = await FirstConnection.RunAsync(_address, _attempt, _options, cancellationToken).ConfigureAwait(false);
+        if (first.SignIn is not { } result)
         {
-            transport = await ConnectionRetry.RunAsync(token => _options.Connect(_address, token), _options.FirstConnectTimeout, cancellationToken).ConfigureAwait(false);
-        }
-        catch (SecureChannelException)
-        {
-            return _states.End(RemoteEnd.Unreachable, RemoteTexts.NotSecure);
-        }
-        catch (Exception exception) when (exception is TimeoutException or IOException or SocketException)
-        {
-            return _states.End(RemoteEnd.Unreachable, RemoteTexts.Unreachable);
+            return _states.End(RemoteEnd.Unreachable, first.Problem ?? RemoteTexts.Unreachable);
         }
 
         lock (_gate)
         {
-            _fingerprint = transport.Fingerprint;
+            _fingerprint = first.Fingerprint;
         }
 
-        SignInResult result = await SignInClient.RunAsync(transport, _attempt, _options.Time, cancellationToken).ConfigureAwait(false);
         if (result.Outcome != SignInOutcome.SignedIn)
         {
             return _states.EndFor(result);
