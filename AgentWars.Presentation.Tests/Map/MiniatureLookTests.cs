@@ -28,6 +28,11 @@ public sealed class MiniatureLookTests
         Assert.Equal([LookEffect.Miniature], MapLaunchOptions.Parse(["effects-off=miniature"]).EffectsOff);
     }
 
+    /// <summary>The blur is drawn over the streets and under every line.</summary>
+    [Fact]
+    public void TheBlurLiesBetweenTheStreetsAndTheBorders() =>
+        Assert.True(MapDrawOrder.StreetGrid < MapDrawOrder.MiniatureBlur && MapDrawOrder.MiniatureBlur < MapDrawOrder.StateBorders);
+
     /// <summary>No blur from 70 degrees up, the full blur from 60 down.</summary>
     [Theory]
     [InlineData(90.0, 0.0)]

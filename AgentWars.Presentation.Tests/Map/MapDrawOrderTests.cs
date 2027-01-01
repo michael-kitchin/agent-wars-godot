@@ -42,8 +42,6 @@ public sealed class MapDrawOrderTests
         Assert.True(MapDrawOrder.Railways < MapDrawOrder.InfraMarks);
         Assert.True(MapDrawOrder.InfraMarks < MapDrawOrder.NameHalos);
         Assert.True(MapDrawOrder.Names < MapDrawOrder.PieceBodies);
-        // The blur takes the ground and the streets, and every line is drawn after it.
-        Assert.True(MapDrawOrder.StreetGrid < MapDrawOrder.MiniatureBlur && MapDrawOrder.MiniatureBlur < MapDrawOrder.StateBorders);
         // Front lines lie over the ground's lines and under the lights, the marks and the pieces.
         Assert.True(MapDrawOrder.Railways < MapDrawOrder.FrontLines && MapDrawOrder.FrontLines < MapDrawOrder.CityLights);
         Assert.True(MapDrawOrder.StateBorders < MapDrawOrder.NationalBorders && MapDrawOrder.NationalBorders < MapDrawOrder.Roads);
