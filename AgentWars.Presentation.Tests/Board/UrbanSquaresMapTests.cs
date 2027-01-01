@@ -134,7 +134,9 @@ public sealed class UrbanSquaresMapTests
         foreach (IGrouping<HexCell, Placed> hex in blocks.GroupBy(block => block.Hex))
         {
             Dictionary<WorldPoint, double> standing = hex.ToDictionary(block => block.Spot.Point, block => block.Spot.Width);
-            Assert.All(spots.Fallen(hex.Key, int.MaxValue), heap => Assert.InRange(heap.Width / standing[heap.Point], HintKinds.RubbleSpread.Low - 1e-9, HintKinds.RubbleSpread.High + 1e-9));
+            ImmutableArray<HintSpot> heaps = [.. spots.Fallen(hex.Key, int.MaxValue).Where(heap => standing.ContainsKey(heap.Point))];
+            Assert.Equal(standing.Count, heaps.Length);
+            Assert.All(heaps, heap => Assert.InRange(heap.Width / standing[heap.Point], HintKinds.RubbleSpread.Low - 1e-9, HintKinds.RubbleSpread.High + 1e-9));
         }
     }
 }

@@ -51,12 +51,13 @@ public sealed class CityLightTests
     public void AHexLightsItsTallestHighBlocks()
     {
         GameMap map = _maps.Map("western_europe");
-        UrbanSpots spots = UrbanSpots.Prepare(map, _maps.MillerSurface("western_europe"));
+        MapSurface surface = _maps.MillerSurface("western_europe");
+        UrbanSpots spots = UrbanSpots.Prepare(map, surface);
         HexCell[] hexes = [.. map.Hexes.Keys.Where(spots.Has).Order()];
         static bool IsStepped(HintSpot spot) => spot.Variant == HintMeshData.SteppedVariant;
         int HighCells(HexCell hex)
         {
-            ImmutableArray<HexCell> all = spots.FallenCells(hex, int.MaxValue);
+            ImmutableArray<HexCell> all = BlockCells.Of(spots, surface, hex);
             return spots.Standing(hex, 0).Select((spot, index) => (Spot: spot, Cell: all[index])).Where(block => IsStepped(block.Spot)).Select(block => block.Cell).Distinct().Count();
         }
 
@@ -67,7 +68,7 @@ public sealed class CityLightTests
 
         Assert.Equal(6, lights.Length);
         Assert.Equal(2, spots.Lights(town, 0).Length);
-        ImmutableArray<HexCell> cells = spots.FallenCells(city, int.MaxValue);
+        ImmutableArray<HexCell> cells = BlockCells.Of(spots, surface, city);
         double[] tallest =
         [
             .. spots.Standing(city, 0).Select((spot, index) => (Spot: spot, Cell: cells[index])).Where(block => IsStepped(block.Spot))

@@ -27,7 +27,7 @@ public static class SmokeSources
         foreach (HexMarks marks in board.Marks.Where(marks => marks.HasRubble && board.IsExplored(marks.Cell)))
         {
             string hex = marks.Cell.ToString();
-            ImmutableArray<HintSpot> heaps = spots?.Fallen(marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells) ?? [];
+            ImmutableArray<HintSpot> heaps = spots?.Smoking(marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells) ?? [];
             IEnumerable<(double X, double Z, double Top)> places = heaps.IsEmpty
                 ? InfraMarks.LostCells(board, marks).Where(cell => !InfraMarks.IsWet(surface, cell.Cell, cell.Terrain)).Select(cell => At(surface, cell.Cell))
                 : heaps.Select(heap => (heap.Point.X, heap.Point.Z, heap.Scale * heap.Height));
