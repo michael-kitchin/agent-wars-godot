@@ -120,22 +120,74 @@ public static class LossLines
     {
         ArgumentNullException.ThrowIfNull(label);
         ArgumentNullException.ThrowIfNull(units);
-        LossEntrySplit split = LossEntries.Split(units.Select(unit => new LossUnit(unit.Unit is { } id ? id.ToString() : string.Empty, unit.Type, unit.DisplayName)));
+        return Line(label, Entries(units), _ => ", ", string.Empty);
+    }
+
+    /// <summary>Writes one sentence that lists units after a label.</summary>
+    /// <remarks>
+    /// <para>Purpose: "6 units repaired: 1st Armor and 5x Infantry." The units are named and grouped as in <see cref="UnitLine"/>, and joined as prose, because the sentences of Updates end with a full stop.</para>
+    /// <para>When to use: For the repaired line.</para>
+    /// <para>Expected outcome: The sentence, with a serial comma for three or more entries.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="label">The words before the colon.</param>
+    /// <param name="units">The units, each once.</param>
+    public static ReportLine UnitSentence(string label, IReadOnlyList<LostUnit> units)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        ArgumentNullException.ThrowIfNull(units);
+        ImmutableArray<ReportRun> entries = Entries(units);
+        return Line(label, entries, index => index < entries.Length - 1 ? ", " : entries.Length == 2 ? " and " : ", and ", ".");
+    }
+
+    /// <summary>Gives the names and groups of a list of units.</summary>
+    /// <remarks>
+    /// <para>Purpose: One place decides which units are named and which types collapse.</para>
+    /// <para>When to use: By <see cref="UnitLine"/> and <see cref="UnitSentence"/>.</para>
+    /// <para>Expected outcome: The named units in the order given, then the groups. Two units of one name, such as those of two sides, each keep their own ID and so their own flag.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="units">The units, each once.</param>
+    private static ImmutableArray<ReportRun> Entries(IReadOnlyList<LostUnit> units)
+    {
+        LossEntrySplit split = LossEntries.Split(units.Select(unit => new LossUnit(IdOf(unit), unit.Type, unit.DisplayName)));
+        return
+        [
+            .. split.Named.Select(named => new ReportRun(ReportRunKind.Unit, named.Name, units.First(unit => IdOf(unit) == named.Id && unit.DisplayName == named.Name && unit.Type == named.Type).Unit, named.Type)),
+            .. split.Groups.Select(group => new ReportRun(ReportRunKind.Group, group.Text, null, group.Type)),
+        ];
+
+        static string IdOf(LostUnit unit) => unit.Unit is { } id ? id.ToString() : string.Empty;
+    }
+
+    /// <summary>Joins a label and entries into one line.</summary>
+    /// <remarks>
+    /// <para>Purpose: The line and the sentence differ only in their separators and their end.</para>
+    /// <para>When to use: By <see cref="UnitLine"/> and <see cref="UnitSentence"/>.</para>
+    /// <para>Expected outcome: The label, a colon and the entries.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="label">The words before the colon.</param>
+    /// <param name="entries">The names and groups.</param>
+    /// <param name="before">The separator before the entry of an index, from the second one on.</param>
+    /// <param name="end">The end of the line.</param>
+    private static ReportLine Line(string label, ImmutableArray<ReportRun> entries, Func<int, string> before, string end)
+    {
         ImmutableArray<ReportRun>.Builder runs = ImmutableArray.CreateBuilder<ReportRun>();
         runs.Add(ReportRun.Plain(label + ": "));
-        bool first = true;
-        foreach (LossUnit named in split.Named)
+        for (int index = 0; index < entries.Length; index++)
         {
-            runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
-            runs.Add(new ReportRun(ReportRunKind.Unit, named.Name, units.First(unit => unit.DisplayName == named.Name && unit.Type == named.Type).Unit, named.Type));
-            first = false;
+            if (index > 0)
+            {
+                runs.Add(ReportRun.Plain(before(index)));
+            }
+
+            runs.Add(entries[index]);
         }
 
-        foreach (LossGroup group in split.Groups)
+        if (end.Length > 0)
         {
-            runs.Add(ReportRun.Plain(first ? string.Empty : ", "));
-            runs.Add(new ReportRun(ReportRunKind.Group, group.Text, null, group.Type));
-            first = false;
+            runs.Add(ReportRun.Plain(end));
         }
 
         return new ReportLine(runs.ToImmutable());

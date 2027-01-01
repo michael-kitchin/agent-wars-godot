@@ -281,7 +281,7 @@ This is the **Step losses** option, which is on by default. With it off, one hit
 - **In the stack list:** a green check marks a whole unit. A damaged unit has one cross for one step lost and two for two. The cross is yellow while the unit can take another hit, and red when the next hit destroys it.
 - **In the unit tip:** the Strength line shows the hits left, such as 2/3, and the repair price if the unit is yours. In a battle the tip names the unit in the battle that you point at, such as 1st Infantry (02), the Strength line is that one's, and there's no repair price.
 - **On the Forces tab:** your damaged units show their hits left after their names.
-- **In reports:** each side's section lists its units that were damaged or worn by weather, and Updates lists your repaired units.
+- **In reports:** each side's section lists its units that were damaged or worn by weather, and Updates lists your repaired units. Each line counts a type with more than three units, such as "5x Infantry".
 
 | *Damage marks in the stack list.* | *The Strength line of a damaged unit's tip.* |
 | --- | --- |

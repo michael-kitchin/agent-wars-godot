@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Losses;
 using AgentWars.Core.Production;
 using AgentWars.Core.Text;
 using AgentWars.Core.Turns;
@@ -61,7 +62,7 @@ public static class UpdateLines
     /// <remarks>
     /// <para>Purpose: A repair is not a loss, so it stays in Updates while damage is listed with each side's losses. Each unit counts once.</para>
     /// <para>When to use: After the primary lines.</para>
-    /// <para>Expected outcome: Such as "2 units repaired: 1st Armor and 3rd Infantry.", and nothing with step losses off, because the report's list is then empty.</para>
+    /// <para>Expected outcome: Such as "6 units repaired: 1st Armor and 5x Infantry.", with a type of more than three units as a count, as on the damage and loss lines, and nothing with step losses off, because the report's list is then empty.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
     /// <param name="report">The report.</param>
@@ -70,10 +71,10 @@ public static class UpdateLines
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(name);
-        string[] names = [.. report.Repaired.Select(row => row.Unit).Distinct().Select(name)];
-        return names.Length == 0
+        LostUnit[] units = [.. report.Repaired.Select(row => row.Unit).Distinct().Select(unit => new LostUnit(unit.Type, name(unit), unit))];
+        return units.Length == 0
             ? []
-            : [ReportLine.Of(string.Create(CultureInfo.InvariantCulture, $"{names.Length:N0} {Counted.Word(names.Length, "unit", "units")} repaired: {ProseList.WithSerialComma(names)}."))];
+            : [LossLines.UnitSentence(string.Create(CultureInfo.InvariantCulture, $"{units.Length:N0} {Counted.Word(units.Length, "unit", "units")} repaired"), units)];
     }
 
     /// <summary>Writes the lines about queues that paused.</summary>
