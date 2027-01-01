@@ -186,7 +186,7 @@ def run_linux_check(download: Path, name_prefix: str = DEFAULT_NAME_PREFIX, keep
         and the check did not run. The container is removed in every case, and the image only when this run pulled it.
     """
     scratch = new_scratch_folder()
-    environment = scrubbed_environment(scratch)
+    environment = scrubbed_environment(scratch, hide_dotnet=False)
     name = container_name(name_prefix)
     pulled = False
     try:

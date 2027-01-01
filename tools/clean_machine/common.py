@@ -89,22 +89,24 @@ def without_dotnet(path_value: str) -> str:
     return os.pathsep.join(kept)
 
 
-def scrubbed_environment(root: Path) -> dict[str, str]:
+def scrubbed_environment(root: Path, hide_dotnet: bool = True) -> dict[str, str]:
     """
     Why this exists:
         Run a program as it runs on a clean machine: its own profile folders, no secret and no installed .NET.
     When to use:
-        For every process that a clean-machine check starts.
+        For every process that a clean-machine check starts. Pass ``hide_dotnet=False`` when the process is only
+        ``docker``: the container has no .NET of its own, and ``docker`` can share a folder with ``dotnet``, as both
+        are in ``/usr/bin`` on GitHub's Ubuntu machines.
     What to expect:
         The current environment with the user folders under ``root``, the three secret variables and every
-        ``DOTNET_ROOT*`` variable removed, and ``dotnet`` folders left out of ``PATH``.
+        ``DOTNET_ROOT*`` variable removed, and ``dotnet`` folders left out of ``PATH`` unless ``hide_dotnet`` is false.
     """
     environment = scratch_environment(root)
     for name in list(environment):
         if name in SECRET_VARIABLES or name.upper().startswith("DOTNET_ROOT"):
             del environment[name]
     for name in list(environment):
-        if name.upper() == "PATH":
+        if hide_dotnet and name.upper() == "PATH":
             environment[name] = without_dotnet(environment[name])
     return environment
 

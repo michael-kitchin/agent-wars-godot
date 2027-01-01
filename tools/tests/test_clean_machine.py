@@ -112,6 +112,32 @@ class DockerCommandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             linux.prepare_archive(base / "AgentWars.zip", base)
 
+    def test_docker_stays_on_the_path_when_its_folder_also_holds_dotnet(self) -> None:
+        """GitHub's Ubuntu machines keep both programs in ``/usr/bin``, and the secrets still go."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        shared = Path(holder.name) / "bin"
+        shared.mkdir()
+        for name in ("docker", "dotnet"):
+            (shared / name).write_bytes(b"x")
+        fake = {name: "secret" for name in common.SECRET_VARIABLES} | {"PATH": str(shared)}
+        seen: list[dict[str, str]] = []
+
+        def answers(environment: dict[str, str]) -> bool:
+            seen.append(environment)
+            return False
+
+        with (
+            mock.patch.dict(os.environ, fake, clear=True),
+            mock.patch.object(linux, "new_scratch_folder", return_value=Path(holder.name) / "scratch"),
+            mock.patch.object(linux, "docker_answers", side_effect=answers),
+            mock.patch.object(linux.subprocess, "run"),
+        ):
+            linux.run_linux_check(Path(holder.name))
+        self.assertEqual(str(shared), seen[0]["PATH"])
+        for name in common.SECRET_VARIABLES:
+            self.assertNotIn(name, seen[0])
+
     def test_docker_that_does_not_answer_means_the_check_did_not_run(self) -> None:
         """One sentence, exit code 1, and nothing started."""
         with mock.patch.object(linux, "docker_answers", return_value=False), mock.patch.object(
