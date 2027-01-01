@@ -61,6 +61,17 @@ internal sealed class UnitFlags
         return flag;
     }
 
+    /// <summary>The Bonuses tip of a unit, as its flag shows it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a whole row that names a unit show the same tip as the unit's flag.</para>
+    /// <para>When to use: By a row of the stack callout.</para>
+    /// <para>Expected outcome: The tip, or null for a unit that the host sent no birth record for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The tip or null.</returns>
+    public TipText? TipFor(UnitId unit) => _tips.For(unit);
+
     /// <summary>The icons of a unit's bonuses, each showing the unit's Bonuses tip as its flag does.</summary>
     /// <remarks>
     /// <para>Purpose: Lets a row show a unit's bonuses beside its name.</para>

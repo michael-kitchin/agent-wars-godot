@@ -123,6 +123,25 @@ public sealed class UnitBonusTipsTests
         Assert.DoesNotContain(one, line => line.StartsWith("Origin: ", StringComparison.Ordinal) || line == "None");
     }
 
+    /// <summary>A unit that the view says nothing about has no tip, whatever part of its row the pointer rests on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The whole row of the stack callout shows this tip, so it must not hold more than the viewer was sent.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A tip for the viewer's own unit with no bonus and no damage, and none for a unit of another side that has no birth record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAUnitThatTheViewerKnowsAboutHasATip()
+    {
+        (GameMap map, MatchView view) = Open(MatchBonuses.Off);
+        var tips = new UnitBonusTips(map, view);
+        OwnUnit own = view.Own.Units.First(candidate => candidate.BirthCell is not null);
+        Assert.Equal(0, own.StepsLost);
+
+        Assert.NotNull(tips.For(own.Id));
+        Assert.Null(tips.For(view.OtherUnits.First().Id));
+    }
+
     /// <summary>A unit whose birth area is unknown has no Origin row.</summary>
     /// <remarks>
     /// <para>Purpose: The reference leaves the row out when the place label is empty.</para>

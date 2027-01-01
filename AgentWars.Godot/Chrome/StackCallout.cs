@@ -89,7 +89,7 @@ internal sealed partial class StackCallout : PanelContainer
         string closeTip = ControlTips.Text(ControlTipKind.StackClose);
         if (transport is not null)
         {
-            AddTabs(content, listPart, transport, tab, closeTip);
+            AddTabs(content, listPart, (transport, atlas), tab, closeTip);
         }
         else
         {
@@ -170,7 +170,7 @@ internal sealed partial class StackCallout : PanelContainer
     /// <param name="transport">The Transport tab's model.</param>
     /// <param name="closeTip">The close control's tip.</param>
     /// <param name="tab">The tab to open on.</param>
-    private void AddTabs(VBoxContainer content, VBoxContainer listPart, TransportTabModel transport, StackCalloutTab tab, string closeTip)
+    private void AddTabs(VBoxContainer content, VBoxContainer listPart, (TransportTabModel Model, UnitFlags Units) transport, StackCalloutTab tab, string closeTip)
     {
         CustomMinimumSize = new Vector2(240f, 0f);
         var bar = new PopupTabBar();
@@ -178,7 +178,7 @@ internal sealed partial class StackCallout : PanelContainer
         bar.Add("Transport", ControlTips.Text(ControlTipKind.StackTransportTab));
         bar.Choose((int)tab);
         bar.Chosen += index => TabChosen?.Invoke((StackCalloutTab)index);
-        var cargo = new TransportTab(transport);
+        var cargo = new TransportTab(transport.Model, transport.Units);
         cargo.SlotChosen += (row, slot, unit) => SlotChosen?.Invoke(row, slot, unit);
         listPart.Visible = tab == StackCalloutTab.Select;
         cargo.Visible = tab == StackCalloutTab.Transport;
@@ -294,7 +294,7 @@ internal sealed partial class StackCallout : PanelContainer
 
     /// <summary>Builds one row.</summary>
     /// <remarks>
-    /// <para>Purpose: The toggle or a spacer of its size, the seat flag for another seat's unit, the origin flag and the name.</para>
+    /// <para>Purpose: The origin flag, the seat flag for another seat's unit, the name, the marks, the bonus icons and the toggle. Resting anywhere on the row shows the unit's Bonuses tip, except on the weather mark and the toggle, which have tips of their own.</para>
     /// <para>When to use: Once for each row of the model.</para>
     /// <para>Expected outcome: A row of the callout.</para>
     /// <para>Exceptions: None.</para>
@@ -305,7 +305,9 @@ internal sealed partial class StackCallout : PanelContainer
     {
         var box = new HBoxContainer();
         box.AddThemeConstantOverride("separation", 6);
-        box.AddChild(atlas.Make(row.Unit.Id, row.Unit.OriginCode));
+        OriginFlag flag = atlas.Make(row.Unit.Id, row.Unit.OriginCode);
+        flag.ClearTip();
+        box.AddChild(flag);
         if (row.SeatFlag is { } seat)
         {
             var badge = new SeatBadge();
@@ -328,10 +330,14 @@ internal sealed partial class StackCallout : PanelContainer
         icons.AddThemeConstantOverride("separation", 2);
         foreach (Control icon in atlas.Icons(row.Unit.Id))
         {
+            icon.ClearTip();
             icons.AddChild(icon);
         }
 
         box.AddChild(icons);
+
+        // One tip for the whole row, gaps included. A flag or icon with its own copy would be a second target, which closes the tip and starts its delay again.
+        box.SetTip(() => atlas.TipFor(row.Unit.Id));
         if (row.HasToggle)
         {
             Button toggle = SquareButton(row.IsSelected ? "-" : "+", "Toggle");
