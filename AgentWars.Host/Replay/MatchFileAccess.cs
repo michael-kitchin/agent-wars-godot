@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Timelines;
 
 namespace AgentWars.Host.Replay;
 
@@ -46,6 +47,29 @@ public sealed class MatchFileAccess
     /// <param name="path">Where the copy goes.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     public Task SaveCopyAsync(string path, CancellationToken cancellationToken) => _database.SaveCopyAsync(path, cancellationToken);
+
+    /// <summary>Lists the steps of the match, turns and beats, for a viewer of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens the playback of a finished match from its file, which every side sees.</para>
+    /// <para>When to use: When that playback turns on.</para>
+    /// <para>Expected outcome: The whole timeline.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when the read fails or the database is closed.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    public Task<ImmutableArray<TimelineStep>> TimelineAsync(CancellationToken cancellationToken) =>
+        _database.ReadRecordsAsync(reader => ReplayTimeline.For(reader.FrameMarks(), ReplayViewer.EverySide, null), cancellationToken);
+
+    /// <summary>Reads one step of a finished match for a viewer of every side.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the playback of a finished match one picture.</para>
+    /// <para>When to use: For each step it shows.</para>
+    /// <para>Expected outcome: The step, with every side's facts and every service record.</para>
+    /// <para>Exceptions: <see cref="TimelineStepMissingException"/> for a step that is not recorded, and <see cref="MatchStorageException"/> for a failed read or a closed database.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    public Task<ReplayStep> StepAsync(TimelineStep step, CancellationToken cancellationToken) =>
+        _database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step, ReplayViewer.EverySide, null, true), cancellationToken);
 
     /// <summary>Lists the turns that a replay can show.</summary>
     /// <remarks>

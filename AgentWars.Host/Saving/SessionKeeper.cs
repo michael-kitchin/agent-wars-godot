@@ -4,6 +4,8 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Storage.Records;
+using AgentWars.Host.Replay;
 using AgentWars.Host.Recording;
 using AgentWars.Host.Commanders;
 using AgentWars.Host.Sessions;
@@ -32,6 +34,15 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public MatchRecorder Recorder { get; } = new(match.State);
+
+    /// <summary>Gets which seats saw each recorded beat, for the playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: The keeper writes every frame, so it notes what each person's seat sees of a battle as it writes it.</para>
+    /// <para>When to use: By the replay requests, and filled by <see cref="CompleteSightsAsync"/> for a loaded match.</para>
+    /// <para>Expected outcome: Empty until a battle is written or filled.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleSightIndex Sights { get; } = new(match.Map);
 
     /// <summary>Gets or sets whether the turn is held for its battle offers.</summary>
     /// <remarks>
@@ -68,6 +79,16 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
     /// <para>Exceptions: None.</para>
     /// </remarks>
     private bool _dirty;
+
+    /// <summary>Completes the record of who saw which beat of a loaded match.</summary>
+    /// <remarks>
+    /// <para>Purpose: The beats of earlier sessions are known only to the file.</para>
+    /// <para>When to use: Before the first write and before any client is served.</para>
+    /// <para>Expected outcome: The index is complete. A store with no records leaves it empty.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when cancelled.</para>
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the fill.</param>
+    public Task<int> CompleteSightsAsync(CancellationToken cancellationToken) => Sights.FillAsync(store, match.State, cancellationToken);
 
     /// <summary>Takes the planning base from the live state.</summary>
     /// <remarks>
@@ -194,7 +215,13 @@ internal sealed class SessionKeeper(HostedMatch match, CommanderRoster roster, B
         MatchState built = Build(_base ?? match.State) with { TurnPlans = plans, ConsultBasis = ConsultBasisToWrite() };
         if (step || Recorder.Pending)
         {
-            store.Append(Recorder.Take(built, step));
+            MatchStep recorded = Recorder.Take(built, step);
+            if (recorded.WithFrame)
+            {
+                Sights.Note(built);
+            }
+
+            store.Append(recorded);
         }
         else
         {

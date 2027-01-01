@@ -19,16 +19,23 @@ internal static class StartRecording
     /// <remarks>
     /// <para>Purpose: Records how the match began.</para>
     /// <para>When to use: By the session's run, before the loop.</para>
-    /// <para>Expected outcome: The first step is kept.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: The first step is kept, after the sight record of a loaded match is complete.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when cancelled.</para>
     /// </remarks>
     /// <param name="keeper">Keeps the state and the records.</param>
     /// <param name="match">The match.</param>
     /// <param name="isLoaded">Whether the match came from a file.</param>
     /// <param name="fullDetail">Whether this run keeps full detail.</param>
     /// <param name="handed">The seats that the load handed over.</param>
-    public static void Write(SessionKeeper keeper, HostedMatch match, bool isLoaded, bool fullDetail, ImmutableArray<SeatId> handed)
+    /// <param name="cancellationToken">Cancels the wait for a loaded match's sight record.</param>
+    public static async Task WriteAsync(SessionKeeper keeper, HostedMatch match, bool isLoaded, bool fullDetail, ImmutableArray<SeatId> handed, CancellationToken cancellationToken)
     {
+        if (isLoaded)
+        {
+            // Before the first record and the first client, so that no playback request ever waits for it.
+            await keeper.CompleteSightsAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         var facts = new MatchStartedFacts(typeof(HostSession).Assembly.GetName().Version?.ToString() ?? "unknown", match.Map.Profile.Id, fullDetail, [.. handed.Select(seat => seat.Number)]);
         var step = StepKey.Of(match.State);
         keeper.Recorder.Add(step, isLoaded ? RecordTypes.MatchLoaded : RecordTypes.MatchStarted, null, facts);

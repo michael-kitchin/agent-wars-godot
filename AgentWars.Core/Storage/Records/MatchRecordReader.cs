@@ -268,6 +268,16 @@ public sealed class MatchRecordReader : IDisposable
         return Frame(step, map, before);
     }
 
+    /// <summary>Reads the last frame of a step as it is stored.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a caller restore frames away from the file's writer.</para>
+    /// <para>When to use: When many frames are read.</para>
+    /// <para>Expected outcome: The frame's bytes, or null when the step has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    public PackedFrame? PackedFrameAt(StepKey step) => Packed(step, long.MaxValue);
+
     /// <summary>Closes the file.</summary>
     /// <remarks>
     /// <para>Purpose: Releases the file.</para>
@@ -290,20 +300,24 @@ public sealed class MatchRecordReader : IDisposable
     /// <para>Expected outcome: The state.</para>
     /// <para>Exceptions: <see cref="MatchStorageException"/> when there is no such frame or it does not read.</para>
     /// </remarks>
-    private MatchState Frame(StepKey step, GameMap map, long before)
+    private MatchState Frame(StepKey step, GameMap map, long before) =>
+        Packed(step, before)?.Restore(map) ?? throw new MatchStorageException("The match file holds no frame for that step.");
+
+    /// <summary>Reads the stored bytes of the last frame of a step before a place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The query of every read of a frame.</para>
+    /// <para>When to use: By <see cref="Frame"/> and <see cref="PackedFrameAt"/>.</para>
+    /// <para>Expected outcome: The bytes, or null when the step has no such frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PackedFrame? Packed(StepKey step, long before)
     {
         using SqliteCommand command = _connection.CreateCommand();
         command.CommandText = "SELECT payload, record_version FROM match_records WHERE kind = 'frame' AND step_key = $1 AND sequence < $2 ORDER BY sequence DESC LIMIT 1";
         command.Parameters.AddWithValue("$1", step.ToString());
         command.Parameters.AddWithValue("$2", before);
         using SqliteDataReader reader = command.ExecuteReader();
-        if (!reader.Read())
-        {
-            throw new MatchStorageException("The match file holds no frame for that step.");
-        }
-
-        using System.Text.Json.JsonDocument document = RecordPayload.Document((byte[])reader.GetValue(0), reader.GetInt32(1));
-        return StateFrames.Restore(document, map);
+        return reader.Read() ? new PackedFrame((byte[])reader.GetValue(0), reader.GetInt32(1)) : null;
     }
 
     /// <summary>Reads a step key of a row.</summary>

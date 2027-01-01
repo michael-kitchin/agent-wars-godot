@@ -8,6 +8,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Storage.Records;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -70,13 +71,67 @@ public static class ReplaySteps
         StrategicResolutionFacts? resolution = viewer.IsEverySide ? ResolutionOf(reader, events) : null;
         return new ReplayStep
         {
-            Turn = turn,
+            Step = new TimelineStep(turn, null, 0),
+            PlaysTurn = before is not null,
             View = view,
             ViewBefore = before,
             Playback = viewer.Seat is { } seat ? PlaybackOf(reader, events, seat) : resolution?.Playback,
             Reports = resolution is null || resolution.Reports.IsDefault ? [] : resolution.Reports,
             Sights = viewer.IsEverySide ? SightsOf(reader, events) : [],
             Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat, hasEnded),
+        };
+    }
+
+    /// <summary>Builds one step of the timeline for one viewer.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn's step shows the world map, and a beat's step the world map of the beat's own frame with the battle's board. The turn before is carried on the viewer's first step of a turn, and a battle's last beat on the step after it.</para>
+    /// <para>When to use: For each step that a viewer opens.</para>
+    /// <para>Expected outcome: The frame marks are read, the viewer's list is built, and only a step in it reads a frame. Reports are for a turn of every side, and births for the units shown.</para>
+    /// <para>Exceptions: <see cref="TimelineStepMissingException"/> for a hidden or unknown step, and <see cref="MatchStorageException"/> for a record that does not read.</para>
+    /// </remarks>
+    /// <param name="reader">The reader.</param>
+    /// <param name="map">The match's map.</param>
+    /// <param name="step">The step to show.</param>
+    /// <param name="viewer">Through whose eyes.</param>
+    /// <param name="sights">Which seats saw each beat, or null for every side.</param>
+    /// <param name="hasEnded">Whether the match has ended, after which every viewer reads every service record.</param>
+    public static ReplayStep Build(MatchRecordReader reader, GameMap map, TimelineStep step, ReplayViewer viewer, BattleSightIndex? sights, bool hasEnded = false)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(viewer);
+        ImmutableArray<TimelineMark> marks = reader.FrameMarks();
+        ImmutableArray<TimelineStep> timeline = ReplayTimeline.For(marks, viewer, sights);
+        int at = timeline.IndexOf(step);
+        if (at < 0)
+        {
+            throw new TimelineStepMissingException();
+        }
+
+        GameLog.Debug("Building a step of turn {0}", step.Turn);
+        bool playsTurn = !timeline.Take(at).Any(earlier => earlier.Turn == step.Turn) && marks.Any(mark => !mark.Step.IsBeat && mark.Step.Turn == step.Turn - 1);
+        bool carriesTurn = !step.IsBeat || playsTurn;
+        MatchState state = step.Battle is { } battle
+            ? reader.FrameAt(new StepKey(step.Turn, new BattleId(battle), step.Beat), map)
+            : reader.FrameAt(new StepKey(step.Turn, null, 0), map, TimelineOrder.TurnFrameLimit(marks, step.Turn) ?? long.MaxValue);
+        MatchView view = ViewOf(map, state, viewer);
+        var previous = new StepKey(step.Turn - 1, null, 0);
+        bool hasPrevious = marks.Any(mark => !mark.Step.IsBeat && mark.Step.Turn == step.Turn - 1);
+        MatchView? before = carriesTurn && hasPrevious ? ViewOf(map, reader.FrameAt(previous, map), viewer) : null;
+        ImmutableArray<RecordRow> events = carriesTurn ? reader.EventsOf(previous) : [];
+        StrategicResolutionFacts? resolution = viewer.IsEverySide ? ResolutionOf(reader, events) : null;
+        return new ReplayStep
+        {
+            Step = step,
+            View = view,
+            ViewBefore = before,
+            Playback = !carriesTurn ? null : viewer.Seat is { } seat ? PlaybackOf(reader, events, seat) : resolution?.Playback,
+            Reports = step.IsBeat || resolution is null || resolution.Reports.IsDefault ? [] : resolution.Reports,
+            Sights = viewer.IsEverySide && playsTurn ? SightsOf(reader, events) : [],
+            Births = UnitBirths.Of(map, state, view, new Dictionary<UnitId, MatchUnit>(), viewer.Seat, hasEnded),
+            PlaysTurn = playsTurn,
+            Battle = step.IsBeat ? ReplayBattleParts.Beat(reader, map, state, step, viewer) : null,
+            BattleEnd = ReplayBattleParts.End(reader, map, marks, at > 0 ? timeline[at - 1] : null, viewer),
         };
     }
 

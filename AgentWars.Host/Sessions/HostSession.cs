@@ -375,7 +375,7 @@ public sealed class HostSession : IClientSink
                 return shown;
             }
 
-            StartRecording.Write(_keeper, _match, _isLoaded, _fullDetail, _handed);
+            await StartRecording.WriteAsync(_keeper, _match, _isLoaded, _fullDetail, _handed, stop.Token).ConfigureAwait(false);
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);

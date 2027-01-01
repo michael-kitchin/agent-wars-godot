@@ -43,3 +43,5 @@
 | Review the plan | Agent (sonnet) | A history past those limits is refused with a sentence of its own and is never cut short. | The panel calls the list the whole history, so a shorter one would mislead. |
 | Review the plan | Agent (sonnet) | The record of who saw which beat covers only people's seats and reads a stored frame only for a battle that one of them did not fight. | No other seat can ask for playback, and a solo match should not load slower for nothing. |
 | Review the plan | Agent (sonnet) | The old beat replay leaves the client in the same change that makes playback inside a battle use the new history. | The battle screen's parts that it uses change there, and keeping it would keep dead code building in between. |
+| Implement the plan | Agent (sonnet) | A battle that ended on beat N adds N steps, and one still open adds one more for the beat that its board shows. | The user's example counts a battle of 10 beats as 10 steps, and the opening position is beat 1. |
+| Implement the plan | Agent (sonnet) | The end of a battle that a player left carries no reason, so the reason on a step is optional. | The host records no reason when a party leaves. |
