@@ -38,10 +38,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private readonly Dictionary<(HintKind Kind, int Variant), ArrayMesh> _meshes = [];
 
     /// <summary>The material of blocks and rubble, which draws their lines and marks them for the streets, roads and railways to leave out.</summary>
-    private readonly Lazy<ShaderMaterial> _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city.gdshader") });
+    private Lazy<ShaderMaterial> _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city.gdshader") });
 
     /// <summary>The material of the heaps, which lights some of their sides as cinders.</summary>
-    private readonly RubbleCinderMaterial _rubble = new();
+    private RubbleCinderMaterial _rubble = new();
 
     /// <summary>The material of the other kinds with sides, which draws their lines.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_lined.gdshader") });
@@ -52,8 +52,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
 
-    /// <summary>The merge step whose blocks and rubble show.</summary>
-    private int _step = 1;
+    /// <summary>Which merge steps show, at rest step 1 until the city view says otherwise.</summary>
+    private CityMergeBlend _merge = new();
+
+    /// <summary>Whether blocks and rubble are drawn with the shaders that can blend merge steps.</summary>
+    private bool _merges;
 
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
@@ -306,6 +309,11 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
         var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}{(key.Step > 1 ? $"_{key.Step}" : string.Empty)}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key) };
         GC.KeepAlive(multi);
+        if (_merges && key.Kind is HintKind.Block or HintKind.Rubble)
+        {
+            Blend(node, key.Step);
+        }
+
         if (HintKinds.ShadesSides(key.Kind))
         {
             // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
@@ -389,19 +397,56 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
     }
 
-    /// <summary>Shows the blocks and rubble of one merge step and hides those of the others.</summary>
+    /// <summary>Draws the blocks and rubble with the shaders that can blend merge steps.</summary>
     /// <remarks>
-    /// <para>Purpose: Every step's groups are built with the board, so a zoom only shows and hides them.</para>
-    /// <para>When to use: When the camera's step changes.</para>
-    /// <para>Expected outcome: Only that step's blocks and rubble show, by the switches and the distance. Other models are not touched.</para>
+    /// <para>Purpose: Only the strategic map merges, so a battle keeps the shaders without the blend.</para>
+    /// <para>When to use: Before <see cref="Build"/>, which registers the materials.</para>
+    /// <para>Expected outcome: The block and rubble materials are the strategic map's.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="step">The step.</param>
-    public void ShowStep(int step)
+    public void UseMergingShaders()
     {
-        _step = step;
-        SetVisible(HintKind.Block);
-        SetVisible(HintKind.Rubble);
+        _merges = true;
+        _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city_world.gdshader") });
+        _rubble = new("res://Terrain/hint_rubble_world.gdshader");
+    }
+
+    /// <summary>Says how a change of merge step is drawn.</summary>
+    /// <param name="crossFade">True to fade the two steps in place, and false to sink one and raise the other.</param>
+    public void CrossFade(bool crossFade)
+    {
+        _cityMaterial.Value.SetShaderParameter("cross_fade", crossFade);
+        _rubble.Value.SetShaderParameter("cross_fade", crossFade);
+    }
+
+    /// <summary>Shows the blocks and rubble of the merge steps that a blend holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every step's groups are built with the board, so a zoom only shows and hides them.</para>
+    /// <para>When to use: On each frame of a change of step, and once on the frame that ends it.</para>
+    /// <para>Expected outcome: The blocks and rubble of the shown step, and of the leaving one during a change, by the switches and the distance. Other models are not touched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="merge">The blend, which is kept for the groups that are made later.</param>
+    public void ShowSteps(CityMergeBlend merge)
+    {
+        _merge = merge;
+        foreach ((HintGroupKey key, (MultiMeshInstance3D node, _)) in _groups)
+        {
+            if (key.Kind is HintKind.Block or HintKind.Rubble)
+            {
+                node.Visible = ShownAt(key);
+                Blend(node, key.Step);
+            }
+        }
+    }
+
+    /// <summary>Gives a group of blocks or rubble its step's part of the blend.</summary>
+    /// <param name="node">The group's node.</param>
+    /// <param name="step">The group's step.</param>
+    private void Blend(MultiMeshInstance3D node, int step)
+    {
+        node.SetInstanceShaderParameter("presence", (float)_merge.PresenceOf(step));
+        node.SetInstanceShaderParameter("leaving", step == _merge.Leaving ? 1f : 0f);
     }
 
     /// <summary>Holds the cinders of the heaps steady while motion is reduced.</summary>
@@ -446,5 +491,5 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
     /// <summary>Tells whether a group is shown: its kind is, and a group of blocks or rubble is of the step that shows.</summary>
     /// <param name="key">The group.</param>
-    private bool ShownAt(HintGroupKey key) => ShownAt(key.Kind) && (key.Kind is not (HintKind.Block or HintKind.Rubble) || key.Step == _step);
+    private bool ShownAt(HintGroupKey key) => ShownAt(key.Kind) && (key.Kind is not (HintKind.Block or HintKind.Rubble) || key.Step == _merge.Shown || key.Step == _merge.Leaving);
 }

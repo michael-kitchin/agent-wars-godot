@@ -180,6 +180,11 @@ internal sealed partial class MapScene : Node3D
         Weather = new MapWeather(_terrain) { Name = "Weather" };
         AddChild(Weather);
         AddLayer(Weather);
+        if (content.Merged is not null)
+        {
+            _hints.UseMergingShaders();
+        }
+
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
         _layers.AddSwitched(new DimmingLayer(_terrain, _hints.Materials));

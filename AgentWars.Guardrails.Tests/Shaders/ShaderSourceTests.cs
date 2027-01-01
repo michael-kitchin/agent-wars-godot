@@ -130,6 +130,29 @@ public sealed partial class ShaderSourceTests
     public void TheStreetLinesShowInFullUnlessTheMapLowersThem() =>
         Assert.Matches(@"uniform float line_strength = 1\.0;", Read("street_grid.gdshader"));
 
+    /// <summary>Only the strategic map's block and rubble shaders can blend merge steps, and they keep the stencil mark.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's blocks must be drawn as before, and a merged block must still hide the streets.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The two older shaders do not define the blend, the two world shaders do, and the blend's uniforms are only in the guarded part of the shared file.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyTheStrategicMapBlendsMergeSteps()
+    {
+        foreach (string name in (string[])["hint_city", "hint_rubble"])
+        {
+            Assert.DoesNotContain("CITY_MERGE", Read($"{name}.gdshader"), StringComparison.Ordinal);
+            Assert.Contains("#define CITY_MERGE", Read($"{name}_world.gdshader"), StringComparison.Ordinal);
+            Assert.Contains("stencil_mode write, 1;", Read($"{name}_world.gdshader"), StringComparison.Ordinal);
+        }
+
+        string shared = Read("hint_lined.gdshaderinc");
+        string outside = Regex.Replace(shared, @"#ifdef CITY_MERGE.*?#endif", string.Empty, RegexOptions.Singleline);
+        Assert.DoesNotMatch(@"\b(presence|leaving|cross_fade)\b", outside);
+        Assert.Matches(@"instance uniform float presence = 1\.0;", shared);
+    }
+
     /// <summary>A clearance light's bead keeps the side's color through its whole pulse.</summary>
     /// <remarks>
     /// <para>Purpose: The bead's color says who holds the city, so mixing it toward white as it brightens turns a side's light into a pale one that no side owns. No other test sees a shader's colors.</para>

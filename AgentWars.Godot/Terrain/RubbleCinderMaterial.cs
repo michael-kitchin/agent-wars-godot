@@ -6,14 +6,15 @@ namespace AgentWars.Godot.Terrain;
 
 /// <summary>The material of the heaps of rubble and its cinders.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps the numbers of <see cref="RubbleCinders"/>, the building gray of the palette, the Smoke row and Reduce motion on <c>hint_rubble.gdshader</c>.</para>
+/// <para>Purpose: Keeps the numbers of <see cref="RubbleCinders"/>, the building gray of the palette, the Smoke row and Reduce motion on <c>hint_rubble.gdshader</c> or its strategic map form.</para>
 /// <para>When to use: By <see cref="HintLayer"/>, which paints it before it makes a group of heaps.</para>
 /// <para>Expected outcome: Glowing sides while the Smoke effect is on, and every side gray while it is off.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-internal sealed class RubbleCinderMaterial
+/// <param name="shader">The resource path of the shader.</param>
+internal sealed class RubbleCinderMaterial(string shader = "res://Terrain/hint_rubble.gdshader")
 {
-    private readonly Lazy<ShaderMaterial> _material = new(Make);
+    private readonly Lazy<ShaderMaterial> _material = new(() => Make(shader));
 
     private bool _steady;
 
@@ -42,9 +43,9 @@ internal sealed class RubbleCinderMaterial
         }
     }
 
-    private static ShaderMaterial Make()
+    private static ShaderMaterial Make(string shader)
     {
-        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_rubble.gdshader") };
+        var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(shader) };
         material.SetShaderParameter("cinder_color", TerrainUniforms.SourceColorOf(RubbleCinders.Color));
         material.SetShaderParameter("floor_brightness", (float)RubbleCinders.Floor);
         material.SetShaderParameter("steady_brightness", (float)RubbleCinders.SteadyBrightness);
