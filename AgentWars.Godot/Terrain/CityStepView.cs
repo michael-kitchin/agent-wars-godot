@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Board;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
 
@@ -16,8 +17,8 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 /// <param name="merged">The merged blocks and heaps of the map.</param>
 /// <param name="hints">The layer that draws the blocks and rubble.</param>
-/// <param name="streets">The streets, or null for a map with none.</param>
-internal sealed class CityStepView(MergedCities merged, HintLayer hints, StreetLayer? streets)
+/// <param name="scene">The scene, whose streets, lights and smoke follow the step.</param>
+internal sealed class CityStepView(MergedCities merged, HintLayer hints, (StreetLayer? Streets, CityLightLayer? Lights, SmokeLayer? Smoke) scene)
 {
     /// <summary>The change from one step to the next.</summary>
     private readonly CityMergeBlend _blend = new();
@@ -51,6 +52,30 @@ internal sealed class CityStepView(MergedCities merged, HintLayer hints, StreetL
         _boardShown = true;
     }
 
+    /// <summary>Gives the light and smoke layers those of every merged step.</summary>
+    /// <remarks>
+    /// <para>Purpose: A merged block carries its own light, and smoke rises from merged heaps. The scene gives the layers those of single blocks itself.</para>
+    /// <para>When to use: With each board.</para>
+    /// <para>Expected outcome: Each layer holds a set for each step above 1, and makes again only the sets that changed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="board">The board.</param>
+    /// <param name="spots">The blocks of the map.</param>
+    /// <param name="surface">The surface.</param>
+    public void ShowLightsAndSmoke(MapBoard board, UrbanSpots spots, MapSurface surface)
+    {
+        HexMarks[] cities = [.. board.Marks.Where(marks => spots.Has(marks.Cell) && board.IsExplored(marks.Cell))];
+        foreach (int step in CityMergeScale.Steps.Skip(1))
+        {
+            scene.Lights?.Show(
+            [
+                .. cities.SelectMany(marks => merged.Lights(step, marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells)
+                    .Select(light => (light, CityLightLook.ColorFor(board.ControllerOf(marks.Cell))))),
+            ], step);
+            scene.Smoke?.Show(SmokeSources.ForBoard(board, spots, surface, step, merged), step);
+        }
+    }
+
     /// <summary>Shows the step that belongs to the view.</summary>
     /// <param name="pose">The camera's pose.</param>
     /// <param name="viewportHeight">The height of the view in pixels.</param>
@@ -81,6 +106,8 @@ internal sealed class CityStepView(MergedCities merged, HintLayer hints, StreetL
         if (changing || _blend.Leaving is not null || _blend.Shown != before)
         {
             hints.ShowSteps(_blend);
+            scene.Lights?.ShowSteps(_blend);
+            scene.Smoke?.ShowSteps(_blend);
         }
 
         // The lines show with the single blocks only, also while the hold keeps merged blocks a little past their boundary.
@@ -88,7 +115,7 @@ internal sealed class CityStepView(MergedCities merged, HintLayer hints, StreetL
         if (lines != _lines)
         {
             _lines = lines;
-            streets?.SetLineStrength(lines);
+            scene.Streets?.SetLineStrength(lines);
         }
     }
 }

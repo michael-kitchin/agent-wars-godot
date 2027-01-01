@@ -62,7 +62,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     private double _distance = double.NaN;
 
     /// <summary>The width and depth of a block in world units on the world map.</summary>
-    private const float BlockWidth = (float)HintKinds.BlockWidth;
+    internal const float BlockWidth = (float)HintKinds.BlockWidth;
 
     /// <summary>How much wider a block is than <see cref="BlockWidth"/>, which a battle sets for its larger cells.</summary>
     private float _blockWidthScale = 1f;

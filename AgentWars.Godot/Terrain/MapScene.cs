@@ -209,7 +209,7 @@ internal sealed partial class MapScene : Node3D
 
         if (content.Merged is { } merged)
         {
-            _cities = new CityStepView(merged, _hints, _streets);
+            _cities = new CityStepView(merged, _hints, (_streets, _lights, _smoke));
         }
 
         _fronts = new FrontLineLayer(_terrain);
@@ -448,6 +448,7 @@ internal sealed partial class MapScene : Node3D
                 .. board.Marks.Where(marks => spots.Has(marks.Cell) && board.IsExplored(marks.Cell))
                     .SelectMany(marks => spots.Lights(marks.Cell, marks.Start.UrbanCells - marks.Now.UrbanCells).Select(light => (light, CityLightLook.ColorFor(board.ControllerOf(marks.Cell))))),
             ]);
+            _cities?.ShowLightsAndSmoke(board, spots, _content.Ground.Surface);
         }
 
         _smoke?.Show(SmokeSources.ForBoard(board, _content?.Urban, _content!.Ground.Surface));

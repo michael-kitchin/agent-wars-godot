@@ -153,6 +153,27 @@ public sealed partial class ShaderSourceTests
         Assert.Matches(@"instance uniform float presence = 1\.0;", shared);
     }
 
+    /// <summary>A light or a plume shows in full at its own size unless the map says otherwise.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle never sets the blend's instance uniforms, and the shared includes of the lights and the weather must stay free of them, because other shaders read them.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: Presence and growth default to 1, and the two includes declare no instance uniform.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LightsAndSmokeShowInFullByDefault()
+    {
+        foreach (string name in (string[])["city_light_bead.gdshader", "city_light_halo.gdshader"])
+        {
+            Assert.Matches(@"instance uniform float presence = 1\.0;", Read(name));
+            Assert.Matches(@"instance uniform float growth = 1\.0;", Read(name));
+        }
+
+        Assert.Matches(@"instance uniform float presence = 1\.0;", Read("smoke.gdshader"));
+        Assert.DoesNotContain("instance uniform", Read("city_light.gdshaderinc"), StringComparison.Ordinal);
+        Assert.DoesNotContain("instance uniform", Read("weather_look.gdshaderinc"), StringComparison.Ordinal);
+    }
+
     /// <summary>A clearance light's bead keeps the side's color through its whole pulse.</summary>
     /// <remarks>
     /// <para>Purpose: The bead's color says who holds the city, so mixing it toward white as it brightens turns a side's light into a pale one that no side owns. No other test sees a shader's colors.</para>

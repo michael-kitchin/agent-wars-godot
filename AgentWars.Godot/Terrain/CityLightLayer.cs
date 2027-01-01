@@ -12,7 +12,7 @@ namespace AgentWars.Godot.Terrain;
 /// <remarks>
 /// <para>Purpose: A bead and a halo for each light, as two multimeshes for each terrain column, so they follow the columns across the date line. The lights pulse in the shaders (<c>city_light_bead.gdshader</c> and <c>city_light_halo.gdshader</c>), so the layer rebuilds only when the lights or their colors change.</para>
 /// <para>When to use: Make one for a match map or a battle, call <see cref="Show"/> or <see cref="ShowBattle"/> with the lights, <see cref="Follow"/> each frame, and add it to the scene's layers.</para>
-/// <para>Expected outcome: Lights on the roofs, fading out as the view widens past seven hexes, held steady under Reduce motion, and hidden while the Urban blocks and rubble effect is off.</para>
+/// <para>Expected outcome: Lights on the roofs, fading out as the view widens past seven hexes, held steady under Reduce motion, and hidden while the Urban blocks and rubble effect is off. A match map holds a set for each merge step and shows those of <see cref="ShowSteps"/>, larger on merged blocks.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
@@ -27,10 +27,13 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
     private readonly Lazy<ShaderMaterial[]> _materials;
 
     /// <summary>The meshes that stand now.</summary>
-    private readonly List<(MultiMeshInstance3D Node, ImmutableArray<CityLight> Lights)> _nodes = [];
+    private readonly List<(MultiMeshInstance3D Node, ImmutableArray<CityLight> Lights, int Step)> _nodes = [];
 
-    /// <summary>The lights and colors shown.</summary>
-    private ImmutableArray<(CityLight Light, RgbColor Color)> _shown = [];
+    /// <summary>The lights and colors given, by merge step.</summary>
+    private readonly Dictionary<int, ImmutableArray<(CityLight Light, RgbColor Color)>> _shown = [];
+
+    /// <summary>Which merge steps show, at rest step 1 until the city view says otherwise.</summary>
+    private CityMergeBlend _merge = new();
 
     /// <summary>The lights of a battle map.</summary>
     private ImmutableArray<CityLight> _battle = [];
@@ -59,15 +62,24 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
 
     /// <summary>Shows the lights of a match map, each in its own color.</summary>
     /// <param name="lights">The lights of the explored hexes.</param>
-    public void Show(ImmutableArray<(CityLight Light, RgbColor Color)> lights)
+    /// <param name="step">The merge step whose blocks carry them.</param>
+    public void Show(ImmutableArray<(CityLight Light, RgbColor Color)> lights, int step = 1)
     {
-        if (lights.SequenceEqual(_shown))
+        if (lights.SequenceEqual(_shown.GetValueOrDefault(step, [])))
         {
             return;
         }
 
-        _shown = lights;
-        Rebuild();
+        _shown[step] = lights;
+        Rebuild(step);
+    }
+
+    /// <summary>Shows the lights of the merge steps that a blend holds.</summary>
+    /// <param name="merge">The blend, which is kept for the lights that are made later.</param>
+    public void ShowSteps(CityMergeBlend merge)
+    {
+        _merge = merge;
+        ShowNodes();
     }
 
     /// <summary>Shows the lights of a battle map, in the battle hex's color.</summary>
@@ -111,9 +123,9 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
     /// <inheritdoc/>
     public void Refresh(DrawnGround ground)
     {
-        foreach ((MultiMeshInstance3D node, ImmutableArray<CityLight> lights) in _nodes)
+        foreach ((MultiMeshInstance3D node, ImmutableArray<CityLight> lights, int step) in _nodes)
         {
-            Place(node, lights, ground);
+            Place(node, lights, step, ground);
         }
     }
 
@@ -135,28 +147,30 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
         return material;
     }
 
-    /// <summary>Shows the meshes while the effect is on and the view is close enough.</summary>
+    /// <summary>Shows the meshes of the steps that show while the effect is on and the view is close enough.</summary>
     private void ShowNodes()
     {
         bool shown = _strength > 0.0 && LookSwitches.IsOn(LookEffect.Blocks);
-        foreach ((MultiMeshInstance3D node, _) in _nodes)
+        foreach ((MultiMeshInstance3D node, _, int step) in _nodes)
         {
-            node.Visible = shown;
+            node.Visible = shown && (step == _merge.Shown || step == _merge.Leaving);
+            node.SetInstanceShaderParameter("presence", (float)_merge.PresenceOf(step));
         }
     }
 
-    /// <summary>Makes the meshes again from the lights shown.</summary>
-    private void Rebuild()
+    /// <summary>Makes the meshes of one step again from its lights.</summary>
+    /// <param name="step">The merge step.</param>
+    private void Rebuild(int step)
     {
-        foreach ((MultiMeshInstance3D node, _) in _nodes)
+        foreach ((MultiMeshInstance3D node, _, _) in _nodes.Where(entry => entry.Step == step))
         {
             node.GetParent()?.RemoveChild(node);
             node.QueueFree();
         }
 
-        _nodes.Clear();
+        _nodes.RemoveAll(entry => entry.Step == step);
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
-        foreach (IGrouping<int, (CityLight Light, RgbColor Color)> column in _shown.GroupBy(entry => TerrainColumns.IndexOf(frame, entry.Light.X)))
+        foreach (IGrouping<int, (CityLight Light, RgbColor Color)> column in _shown[step].GroupBy(entry => TerrainColumns.IndexOf(frame, entry.Light.X)))
         {
             ImmutableArray<CityLight> lights = [.. column.Select(entry => entry.Light)];
             RgbColor[] colors = [.. column.Select(entry => entry.Color)];
@@ -169,14 +183,14 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
                 {
                     RgbColor color = colors[index];
                     multi.SetInstanceColor(index, new Color(color.R / 255f, color.G / 255f, color.B / 255f).SrgbToLinear());
-                    multi.SetInstanceCustomData(index, new Color((float)lights[index].Period, (float)lights[index].Phase, 0f, 0f));
                 }
 
-                var node = new MultiMeshInstance3D { Name = $"CityLights{column.Key}", Multimesh = multi, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                var node = new MultiMeshInstance3D { Name = $"CityLights{column.Key}{(step > 1 ? $"_{step}" : string.Empty)}", Multimesh = multi, MaterialOverride = material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
                 GC.KeepAlive(multi);
+                node.SetInstanceShaderParameter("growth", (float)CityMergeScale.Growth(step));
                 _terrain.ColumnAt(column.Key).AddChild(node);
-                Place(node, lights, _terrain.Ground!);
-                _nodes.Add((node, lights));
+                Place(node, lights, step, _terrain.Ground!);
+                _nodes.Add((node, lights, step));
             }
         }
 
@@ -186,18 +200,24 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
     /// <summary>Stands each light over its roof at the current relief.</summary>
     /// <param name="node">The mesh.</param>
     /// <param name="lights">Its lights.</param>
+    /// <param name="step">Their merge step.</param>
     /// <param name="ground">The drawn ground.</param>
-    private void Place(MultiMeshInstance3D node, ImmutableArray<CityLight> lights, DrawnGround ground)
+    private void Place(MultiMeshInstance3D node, ImmutableArray<CityLight> lights, int step, DrawnGround ground)
     {
+        double growth = CityMergeScale.Growth(step);
         var box = default(Aabb);
         for (int index = 0; index < lights.Length; index++)
         {
             CityLight light = lights[index];
-            var origin = new Vector3((float)light.X, (float)(ground.HeightAt(light.X, light.Z) + CityLightLook.HeightAboveGround(light, _scale)), (float)light.Z);
+            var origin = new Vector3((float)light.X, (float)(ground.HeightAt(light.X, light.Z) + CityLightLook.HeightAboveGround(light, _scale * growth)), (float)light.Z);
             node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity, origin));
+
+            // The height that the block is drawn with, by which the light sinks with it while the merge step changes.
+            double drawn = light.Block is { } block ? SlopedBase.Of(ground, block, HintKinds.BlockWidth * _scale).Height : light.Top;
+            node.Multimesh.SetInstanceCustomData(index, new Color((float)light.Period, (float)light.Phase, (float)drawn, 0f));
             box = index == 0 ? new Aabb(origin, Vector3.Zero) : box.Expand(origin);
         }
 
-        node.CustomAabb = box.Grow((float)(CityLightLook.HaloBright * _scale) + 0.1f);
+        node.CustomAabb = box.Grow((float)(CityLightLook.HaloBright * _scale * growth) + 0.1f);
     }
 }
