@@ -178,7 +178,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
             {
                 var step = new ReplayStep
                 {
-                    Turn = answer.Turn,
+                    Step = answer.Step,
                     View = answer.View,
                     ViewBefore = answer.ViewBefore,
                     Playback = answer.Playback,

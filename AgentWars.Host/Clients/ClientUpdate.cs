@@ -330,6 +330,16 @@ public sealed record PlayersChanged(PlayersUpdate Players) : ClientUpdate;
 /// <param name="Rows">The rows as the host sent them.</param>
 public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> Rows) : ClientUpdate;
 
+/// <summary>The host answered a request for the steps of the playback.</summary>
+/// <remarks>
+/// <para>Purpose: Carries the list, or why there is none.</para>
+/// <para>When to use: Read from the client's updates.</para>
+/// <para>Expected outcome: The answer, with its request number.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Answer">The answer.</param>
+public sealed record ReplayTimelineArrived(ReplayTimelineUpdate Answer) : ClientUpdate;
+
 /// <summary>The host answered a request for the turns of a replay.</summary>
 /// <remarks>
 /// <para>Purpose: Gives the replay the turns it can show, or the sentence that says why none.</para>

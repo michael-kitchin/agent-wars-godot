@@ -85,6 +85,7 @@ internal sealed class UpdatePairing
             PauseUpdate pause => new PauseChanged(pause),
             PlayersUpdate players => new PlayersChanged(players),
             CommanderStatusUpdate status => new CommanderStatusArrived(status.Rows),
+            ReplayTimelineUpdate timeline => new ReplayTimelineArrived(timeline),
             ReplayTurnsUpdate turns => new ReplayTurnsArrived(turns),
             ReplayStepUpdate step => new ReplayStepArrived(step),
             ReplayBeatsUpdate beats => new ReplayBeatsArrived(beats),

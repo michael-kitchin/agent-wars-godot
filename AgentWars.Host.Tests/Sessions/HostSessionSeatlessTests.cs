@@ -142,7 +142,7 @@ public sealed class HostSessionSeatlessTests(MapFixture maps) : IClassFixture<Ma
         await watcher.WaitForAsync<ObserverViewUpdate>(update => update.ViewAs is null);
         await ReplayRequestTests.TurnsWithAsync(watcher, 1, 1);
 
-        await watcher.SendAsync(new ReplayStepRequest(70, 1));
+        await watcher.SendAsync(new ReplayStepRequest(70, new AgentWars.Core.Timelines.TimelineStep(1, null, 0)));
         ReplayStepUpdate step = await watcher.WaitForAsync<ReplayStepUpdate>(update => update.Request == 70);
         ReplayStep stored = await database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, maps.Map, 1, ReplayViewer.EverySide), TestContext.Current.CancellationToken);
 

@@ -1,7 +1,10 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using AgentWars.Core.Recordings;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Views;
+using AgentWars.Host.Replay;
 
 namespace AgentWars.Host.Protocol;
 
@@ -15,8 +18,45 @@ namespace AgentWars.Host.Protocol;
 /// <param name="Request">The number of the request that this answers.</param>
 /// <param name="Turn">The turn that was asked for.</param>
 /// <param name="View">The view at the start of the turn, or null when the request failed or was refused.</param>
-public sealed record ReplayStepUpdate(int Request, int Turn, MatchView? View) : HostMessage
+public sealed record ReplayStepUpdate(int Request, TimelineStep Step, MatchView? View) : HostMessage
 {
+    /// <summary>Gets the turn that the step shows or belongs to.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client's charts and toasts go by turn.</para>
+    /// <para>When to use: By the client.</para>
+    /// <para>Expected outcome: The turn of <see cref="Step"/>. It is not sent.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [JsonIgnore]
+    public int Turn => Step.Turn;
+
+    /// <summary>Gets a value saying whether Play runs the turn before as it arrives here.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn that has a battle before it is played once.</para>
+    /// <para>When to use: By the client's playback.</para>
+    /// <para>Expected outcome: True on the viewer's first step of a turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlaysTurn { get; init; }
+
+    /// <summary>Gets the battle facts of a beat, or null for a turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat shows a battle's map.</para>
+    /// <para>When to use: By the client's playback.</para>
+    /// <para>Expected outcome: Null on a turn's step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattlePart? Battle { get; init; }
+
+    /// <summary>Gets the last beat of the battle that comes just before this step, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets Play show a battle's last beat.</para>
+    /// <para>When to use: By the client's playback.</para>
+    /// <para>Expected outcome: Set only after the last recorded beat of an ended battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndPart? BattleEnd { get; init; }
+
     /// <summary>Gets the view at the start of the turn before, or null.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the client play the turn that led here.</para>

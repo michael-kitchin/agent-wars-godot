@@ -18,6 +18,24 @@ internal static class HostMessageLimits
     /// <summary>The most chat lines a message holds, as many as the host keeps.</summary>
     public const int MaxChatLines = 100;
 
+    /// <summary>The most runs that a list of playback steps may hold.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the list on one line of the connection.</para>
+    /// <para>When to use: The host refuses a longer history, and a client refuses a longer answer.</para>
+    /// <para>Expected outcome: 10,000.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MaxTimelineRuns = 10_000;
+
+    /// <summary>The most steps that the runs of a list may add up to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A run names its count, so a short list could name any number of steps.</para>
+    /// <para>When to use: The host refuses a longer history, and a client refuses a longer answer.</para>
+    /// <para>Expected outcome: 100,000.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public const int MaxTimelineSteps = 100_000;
+
     /// <summary>The most turns a replay list holds.</summary>
     public const int MaxReplayTurns = 10_000;
 
@@ -49,8 +67,9 @@ internal static class HostMessageLimits
         OrdersDropped dropped => Within(dropped.Problems, MaxNotices) && dropped.Problems.All(Text),
         SeatViewUpdate seat => Within(seat.Seats, MaxSeats),
         ObserverViewUpdate observer => Within(observer.Seats, MaxSeats),
+        ReplayTimelineUpdate timeline => Accepts(timeline),
         ReplayTurnsUpdate turns => Within(turns.Turns, MaxReplayTurns) && (turns.Refusal is null || Text(turns.Refusal)),
-        ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && Within(step.Reports, MaxSeats) && (step.Refusal is null || Text(step.Refusal)),
+        ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && Within(step.Reports, MaxSeats) && Accepts(step) && (step.Refusal is null || Text(step.Refusal)),
         ReplayBeatsUpdate beats => Within(beats.Beats, MaxReplayTurns) && Text(beats.Battle) && (beats.Refusal is null || Text(beats.Refusal)),
         ReplayBeatUpdate beat => beat.Refusal is null || Text(beat.Refusal),
         RequestRejected rejected => rejected.Detail is null || Text(rejected.Detail),
@@ -78,6 +97,17 @@ internal static class HostMessageLimits
     /// <typeparam name="T">The kind of item.</typeparam>
     /// <param name="list">The list.</param>
     /// <param name="bound">The most items.</param>
+    /// <summary>Checks a list of steps: its runs, the sum of their counts and the text of each battle.</summary>
+    private static bool Accepts(ReplayTimelineUpdate timeline) =>
+        Within(timeline.Runs, MaxTimelineRuns)
+        && timeline.Runs.All(run => run is { Count: >= 1 } && (run.Battle is null || Text(run.Battle)))
+        && timeline.Runs.Sum(run => (long)run.Count) <= MaxTimelineSteps
+        && (timeline.Refusal is null || Text(timeline.Refusal));
+
+    /// <summary>Checks the battle names of a step.</summary>
+    private static bool Accepts(ReplayStepUpdate step) =>
+        (step.Step.Battle is null || Text(step.Step.Battle)) && (step.Battle is null || Text(step.Battle.View.Id)) && (step.BattleEnd is null || Text(step.BattleEnd.View.Id));
+
     private static bool Within<T>(ImmutableArray<T> list, int bound) => !list.IsDefault && list.Length <= bound;
 
     /// <summary>Tells whether a text exists and is not too long.</summary>

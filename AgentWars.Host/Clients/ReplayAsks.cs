@@ -1,3 +1,4 @@
+using AgentWars.Core.Timelines;
 using AgentWars.Host.Protocol;
 
 namespace AgentWars.Host.Clients;
@@ -12,6 +13,16 @@ namespace AgentWars.Host.Clients;
 /// <param name="send">Sends one message over the client's connection.</param>
 public sealed class ReplayAsks(Func<ClientMessage, Task> send)
 {
+    /// <summary>Asks for the steps of the playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Opens a playback.</para>
+    /// <para>When to use: When the playback turns on.</para>
+    /// <para>Expected outcome: A <see cref="ReplayTimelineArrived"/> with the number.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="request">The request's number.</param>
+    public Task TimelineAsync(int request) => send(new ReplayTimelineRequest(request));
+
     /// <summary>Asks the host for the turns that a replay can show.</summary>
     /// <remarks>
     /// <para>Purpose: Opens a replay of the match in progress.</para>
@@ -30,8 +41,8 @@ public sealed class ReplayAsks(Func<ClientMessage, Task> send)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="request">The request number, which the client counts up.</param>
-    /// <param name="turn">The turn to show.</param>
-    public Task StepAsync(int request, int turn) => send(new ReplayStepRequest(request, turn));
+    /// <param name="step">The turn to show.</param>
+    public Task StepAsync(int request, TimelineStep step) => send(new ReplayStepRequest(request, step));
 
     /// <summary>Asks the host for the beats of the open battle that a replay can show.</summary>
     /// <remarks>

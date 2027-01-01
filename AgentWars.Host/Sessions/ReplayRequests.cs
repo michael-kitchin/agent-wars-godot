@@ -1,8 +1,10 @@
+using System.Collections.Immutable;
 using AgentWars.Core.Battles;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Views;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
@@ -18,7 +20,7 @@ namespace AgentWars.Host.Sessions;
 /// <para>Expected outcome: Every request is answered with a replay message that carries its request number. It never changes the match and never broadcasts.</para>
 /// <para>Exceptions: None escape. A failed read answers with a failed message, logged by its turn and exception type only.</para>
 /// </remarks>
-internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatClaims claims, Observers observers, Func<SessionEvent, Task> post)
+internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatClaims claims, Observers observers, BattleSightIndex sights, Func<SessionEvent, Task> post)
 {
     /// <summary>The match's map.</summary>
     private readonly GameMap _map = match.Map;
@@ -38,6 +40,12 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
 
     /// <summary>The sentence for a beat that the asking seat did not see.</summary>
     internal const string NotInSight = "This beat was out of your side's sight.";
+
+    /// <summary>The sentence for a step that is not in the asking viewer's timeline, whether it is hidden or unknown.</summary>
+    internal const string NotInHistory = "This step is not in your side's history.";
+
+    /// <summary>The sentence for a history with more steps than one list can name.</summary>
+    internal const string TooLong = "This match's history is too long to replay.";
 
     /// <summary>How much room an answer leaves under the socket's line limit for the envelope.</summary>
     private const int LineMargin = 4096;
@@ -124,8 +132,9 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     /// <summary>Builds the refusal message for a request.</summary>
     private static HostMessage Refused(ClientMessage request, string sentence) => request switch
     {
+        ReplayTimelineRequest timeline => new ReplayTimelineUpdate(timeline.Request, []) { Refusal = sentence },
         ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, []) { Refusal = sentence },
-        ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Turn, null) { Refusal = sentence },
+        ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Step, null) { Refusal = sentence },
         ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, []) { Refusal = sentence },
         ReplayBeatRequest beat => new ReplayBeatUpdate(beat.Request, beat.Beat, null) { Refusal = sentence },
         _ => throw new ArgumentException("Not a replay request.", nameof(request)),
@@ -134,8 +143,9 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     /// <summary>Builds the failed message for a request.</summary>
     private static HostMessage Failed(ClientMessage request) => request switch
     {
+        ReplayTimelineRequest timeline => new ReplayTimelineUpdate(timeline.Request, []) { Failed = true },
         ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, []) { Failed = true },
-        ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Turn, null) { Failed = true },
+        ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Step, null) { Failed = true },
         ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, []) { Failed = true },
         ReplayBeatRequest beat => new ReplayBeatUpdate(beat.Request, beat.Beat, null) { Failed = true },
         _ => throw new ArgumentException("Not a replay request.", nameof(request)),
@@ -158,8 +168,9 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         {
             answer = request switch
             {
+                ReplayTimelineRequest timeline => TimelineUpdate(timeline, await store.ReadRecordsAsync(reader => ReplayTimeline.For(reader.FrameMarks(), viewer, sights), CancellationToken.None).ConfigureAwait(false)),
                 ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, await store.ReadRecordsAsync(ReplaySteps.Turns, CancellationToken.None).ConfigureAwait(false)),
-                ReplayStepRequest step => StepUpdate(step, await store.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step.Turn, viewer, hasEnded), CancellationToken.None).ConfigureAwait(false), viewer, hidesRecords),
+                ReplayStepRequest step => StepUpdate(step, await store.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step.Step, viewer, sights, hasEnded), CancellationToken.None).ConfigureAwait(false), viewer, hidesRecords),
                 ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, await store.ReadRecordsAsync(reader => ReplaySteps.Beats(reader, new BattleId(beats.Battle)), CancellationToken.None).ConfigureAwait(false)),
                 ReplayBeatRequest beat => BeatUpdate(beat, await store.ReadRecordsAsync(reader => ReplaySteps.BuildBeat(reader, _map, new BattleId(beat.Battle), beat.Beat, viewer), CancellationToken.None).ConfigureAwait(false)),
                 _ => throw new ArgumentException("Not a replay request.", nameof(request)),
@@ -174,6 +185,11 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
                 GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for step {0} is too large or holds too many items and was not sent", NumberOf(request));
                 answer = Failed(request);
             }
+        }
+        catch (TimelineStepMissingException)
+        {
+            // Nothing about the step is logged, because a client sends the battle's name and a hidden step must look as an unknown one does.
+            answer = Refused(request, NotInHistory);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -192,11 +208,11 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         }
     }
 
-    /// <summary>Gives an answer that a client accepts, leaving a step's reports out when only they make it too large.</summary>
+    /// <summary>Gives an answer that a client accepts, leaving parts of a step out when only they make it too large.</summary>
     /// <remarks>
-    /// <para>Purpose: A step and its map must still load, and only the step's update is lost.</para>
+    /// <para>Purpose: A step and its map must still load, so parts go one after another until it fits.</para>
     /// <para>When to use: By <see cref="ReadAsync"/>, on each answer.</para>
-    /// <para>Expected outcome: The answer, the step without its reports, or null when it is too large even so.</para>
+    /// <para>Expected outcome: The answer, or the step without its reports, then its battle's end, then for a beat its lead-in. Null when it is too large even so.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="answer">The built answer.</param>
@@ -208,20 +224,38 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             return answer;
         }
 
-        if (answer is not ReplayStepUpdate { Reports.IsDefaultOrEmpty: false } step)
+        if (answer is not ReplayStepUpdate step)
         {
             return null;
         }
 
-        GameLog.Debug("The reports of replay step {0} are too large to send", step.Turn);
-        ReplayStepUpdate bare = step with { Reports = [] };
-        return Fits(bare) ? bare : null;
+        ReplayStepUpdate[] smaller =
+        [
+            step with { Reports = [] },
+            step with { Reports = [], BattleEnd = null },
+        ];
+        if (step.Step.IsBeat)
+        {
+            smaller = [.. smaller, smaller[^1] with { ViewBefore = null, Playback = null, Sights = [], PlaysTurn = false }];
+        }
+
+        GameLog.Debug("Parts of a replay step of turn {0} are too large to send", step.Turn);
+        return smaller.FirstOrDefault(Fits);
 
         bool Fits(HostMessage message) => MessageCodec.Encode(message).Length <= maxBytes && HostMessageLimits.Accepts(message);
     }
 
+    /// <summary>Makes the host message of a list of steps, or refuses a history that one list cannot name.</summary>
+    internal static HostMessage TimelineUpdate(ReplayTimelineRequest request, ImmutableArray<TimelineStep> steps)
+    {
+        ImmutableArray<TimelineRun> runs = TimelineRuns.Pack(steps);
+        return steps.Length > HostMessageLimits.MaxTimelineSteps || runs.Length > HostMessageLimits.MaxTimelineRuns
+            ? Refused(request, TooLong)
+            : new ReplayTimelineUpdate(request.Request, runs);
+    }
+
     /// <summary>Gives the turn or beat that a request names, for the log.</summary>
-    private static int? NumberOf(ClientMessage request) => request switch { ReplayStepRequest step => step.Turn, ReplayBeatRequest beat => beat.Beat, _ => null };
+    private static int? NumberOf(ClientMessage request) => request switch { ReplayStepRequest step => step.Step.Turn, ReplayBeatRequest beat => beat.Beat, _ => null };
 
     /// <summary>Makes the host message of a built beat, or refuses it when this seat did not see the beat.</summary>
     private static ReplayBeatUpdate BeatUpdate(ReplayBeatRequest request, ReplayBeat beat) =>
@@ -231,8 +265,11 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
 
     /// <summary>Makes the host message of a built step.</summary>
     private static ReplayStepUpdate StepUpdate(ReplayStepRequest request, ReplayStep step, ReplayViewer viewer, bool hidesRecords) =>
-        new(request.Request, step.Turn, step.View)
+        new(request.Request, step.Step, step.View)
         {
+            PlaysTurn = step.PlaysTurn,
+            Battle = step.Battle,
+            BattleEnd = step.BattleEnd,
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
             Sights = step.Sights,

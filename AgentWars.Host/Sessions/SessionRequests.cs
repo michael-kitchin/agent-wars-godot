@@ -127,7 +127,7 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
             return;
         }
 
-        if (request is ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest)
+        if (request is ReplayTimelineRequest or ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest)
         {
             Replays.Handle(client, request);
             return;

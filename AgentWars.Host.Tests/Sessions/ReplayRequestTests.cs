@@ -284,7 +284,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await using TestClient seated = await PlayFirstTurnAsync(harness);
         await TurnsWithAsync(seated, 2, 1);
 
-        await seated.SendAsync(new ReplayStepRequest(50, 2));
+        await seated.SendAsync(new ReplayStepRequest(50, new AgentWars.Core.Timelines.TimelineStep(2, null, 0)));
         ReplayStepUpdate own = await seated.WaitForAsync<ReplayStepUpdate>(update => update.Request == 50);
         ReplayStep all = await database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, maps.Map, 2, ReplayViewer.EverySide), TestContext.Current.CancellationToken);
 
@@ -312,7 +312,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await observer.SendAsync(new ObserveRequest(null));
         await TurnsWithAsync(observer, 1, 1);
 
-        await observer.SendAsync(new ReplayStepRequest(60, 1));
+        await observer.SendAsync(new ReplayStepRequest(60, new AgentWars.Core.Timelines.TimelineStep(1, null, 0)));
         ReplayStepUpdate all = await observer.WaitForAsync<ReplayStepUpdate>(update => update.Request == 60);
 
         Assert.True(all.IsAllSides);
@@ -325,7 +325,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
     public void AnAnswerOverTheLineLimitGoesWithoutItsReports()
     {
         var hosted = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("AA"), 1, new SeededRandomSources());
-        var bare = new ReplayStepUpdate(1, 2, AllSidesView.For(maps.Map, hosted.State)) { IsAllSides = true };
+        var bare = new ReplayStepUpdate(1, new AgentWars.Core.Timelines.TimelineStep(2, null, 0), AllSidesView.For(maps.Map, hosted.State)) { IsAllSides = true };
         var seat = new SeatId(1);
         var step = bare with { Reports = [new TurnReport(seat, new ProductionReport(seat, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])] };
         int withoutReports = MessageCodec.Encode<HostMessage>(bare).Length;
@@ -351,7 +351,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await using TestClient client = await harness.ConnectClientAsync();
 
         await client.SendAsync(new ReplayTurnsRequest(7));
-        await client.SendAsync(new ReplayStepRequest(8, 1));
+        await client.SendAsync(new ReplayStepRequest(8, new AgentWars.Core.Timelines.TimelineStep(1, null, 0)));
         ReplayTurnsUpdate turns = await client.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 7);
         ReplayStepUpdate step = await client.WaitForAsync<ReplayStepUpdate>(update => update.Request == 8);
 
@@ -360,27 +360,27 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.Null(step.View);
     }
 
-    /// <summary>A turn that was not recorded answers as failed.</summary>
+    /// <summary>A turn that was not recorded is refused like a step that the seat may not see.</summary>
     /// <remarks>
     /// <para>Purpose: Proves a bad read still answers.</para>
     /// <para>When to use: Run it after a change to the replay requests.</para>
-    /// <para>Expected outcome: A failed answer with the request number and no view.</para>
+    /// <para>Expected outcome: A refusal with the request number and no view.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
-    public async Task AnUnknownTurnAnswersAsFailed()
+    public async Task AnUnknownTurnIsRefused()
     {
         using var folder = new TemporaryFolder();
         await using MatchDatabase database = await MatchDatabase.CreateAsync(folder.Path, maps.Map, TestContext.Current.CancellationToken);
         await using var harness = new SessionTestHarness(maps.Map, "HA", store: database);
         await using TestClient client = await PlayFirstTurnAsync(harness);
 
-        await client.SendAsync(new ReplayStepRequest(3, 99));
+        await client.SendAsync(new ReplayStepRequest(3, new AgentWars.Core.Timelines.TimelineStep(99, null, 0)));
         ReplayStepUpdate step = await client.WaitForAsync<ReplayStepUpdate>(update => update.Request == 3);
 
-        Assert.True(step.Failed);
+        Assert.False(step.Failed);
         Assert.Null(step.View);
-        Assert.Null(step.Refusal);
+        Assert.Equal("This step is not in your side's history.", step.Refusal);
     }
 
     /// <summary>A second request while the first is in flight waits, and a request after the answer is served.</summary>
@@ -467,7 +467,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await using TestClient client = await harness.ConnectClientAsync();
 
         await client.SendAsync(new ReplayTurnsRequest(4));
-        await client.SendAsync(new ReplayStepRequest(5, 1));
+        await client.SendAsync(new ReplayStepRequest(5, new AgentWars.Core.Timelines.TimelineStep(1, null, 0)));
         await client.SendAsync(new ReplayBeatsRequest(6, "tb-any-1-1"));
         await client.SendAsync(new ReplayBeatRequest(7, "tb-any-1-1", 1));
         ReplayTurnsUpdate turns = await client.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 4);
@@ -499,7 +499,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
 
         await client.Replay.TurnsAsync(11);
         AgentWars.Host.Clients.ReplayTurnsArrived turns = await NextAsync<AgentWars.Host.Clients.ReplayTurnsArrived>(client);
-        await client.Replay.StepAsync(12, 1);
+        await client.Replay.StepAsync(12, new AgentWars.Core.Timelines.TimelineStep(1, null, 0));
         AgentWars.Host.Clients.ReplayStepArrived step = await NextAsync<AgentWars.Host.Clients.ReplayStepArrived>(client);
 
         Assert.Equal(11, turns.Answer.Request);
