@@ -34,7 +34,13 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
     public void Turn(ReplayFrame frame, SeatId? viewer)
     {
-        reports()?.ShowStep(map, frame.View, viewer);
+        if (reports() is { } log)
+        {
+            // Noted first, so a unit lost before this client loaded the match still shows its flag.
+            log.NoteBirths(frame.Births);
+            log.ShowStep(map, frame.View, frame.Reports, viewer);
+        }
+
         if (messages() is { } window)
         {
             window.ShowPast(ReplayDispatches.ForTurn(window.Dispatches(), frame.TurnNumber));

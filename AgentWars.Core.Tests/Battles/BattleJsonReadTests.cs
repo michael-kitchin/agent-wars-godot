@@ -36,6 +36,30 @@ public sealed class BattleJsonReadTests
         Assert.Throws<MatchStorageException>(() => BattleJson.Read(node.ToJsonString()));
     }
 
+    /// <summary>Keeps lost steps through a write and a read, reads a row with no value as 0 and refuses a value that no unit of the type can have lost.</summary>
+    /// <remarks>
+    /// <para>Purpose: A damaged sub-unit must stay damaged through a save, and an older file must still load.</para>
+    /// <para>When to use: Runs with the Core tests.</para>
+    /// <para>Expected outcome: 2 for armor, 0 for the row without the value, and a storage exception for 3 and for -1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void LostStepsAreKeptAndBounded()
+    {
+        var world = BattleWorld.Start();
+        string json = BattleJson.Write(world.With(BattleWorld.Sub(world.Human, UnitType.Armor, 1, world.Center) with { StepsLost = 2 }).Battle);
+        Assert.Equal(2, Assert.Single(BattleJson.Read(json).SubUnits).StepsLost);
+        JsonNode node = JsonNode.Parse(json)!;
+
+        Assert.True(node["subUnits"]![0]!.AsObject().Remove("stepsLost"));
+        Assert.Equal(0, Assert.Single(BattleJson.Read(node.ToJsonString()).SubUnits).StepsLost);
+        foreach (int refused in (int[])[3, -1])
+        {
+            node["subUnits"]![0]!["stepsLost"] = refused;
+            Assert.Throws<MatchStorageException>(() => BattleJson.Read(node.ToJsonString()));
+        }
+    }
+
     /// <summary>Refuses a weather that is not in the stored spelling.</summary>
     /// <remarks>
     /// <para>Purpose: The rules compare weather exactly, so a read must not accept another case.</para>

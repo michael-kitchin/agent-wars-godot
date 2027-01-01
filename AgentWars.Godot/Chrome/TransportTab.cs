@@ -26,14 +26,16 @@ internal sealed partial class TransportTab : VBoxContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
-    public TransportTab(TransportTabModel model)
+    /// <param name="units">Gives each carrier's tip.</param>
+    public TransportTab(TransportTabModel model, UnitFlags units)
     {
         ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(units);
         Name = "Transport";
         AddThemeConstantOverride("separation", 5);
         foreach (TransportRow row in model.Rows)
         {
-            AddChild(RowOf(row));
+            AddChild(RowOf(row, units));
         }
     }
 
@@ -48,18 +50,21 @@ internal sealed partial class TransportTab : VBoxContainer
 
     /// <summary>Builds the row of one carrier.</summary>
     /// <remarks>
-    /// <para>Purpose: The carrier's name, then its slots in a column.</para>
+    /// <para>Purpose: The carrier's name, which shows the carrier's Bonuses tip, then its slots in a column.</para>
     /// <para>When to use: By the constructor.</para>
     /// <para>Expected outcome: A row.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="row">The carrier's row.</param>
-    private HBoxContainer RowOf(TransportRow row)
+    /// <param name="units">Gives the carrier's tip.</param>
+    private HBoxContainer RowOf(TransportRow row, UnitFlags units)
     {
         var box = new HBoxContainer { Name = "Carrier" };
         box.AddThemeConstantOverride("separation", 6);
         var name = new Label { Text = UnitLabels.Of(row.Carrier), ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, 20f) };
         name.AddThemeFontSizeOverride("font_size", 12);
+        name.MouseFilter = MouseFilterEnum.Pass;
+        name.SetTip(() => units.TipFor(row.Carrier));
         box.AddChild(name);
         var slots = new VBoxContainer();
         slots.AddThemeConstantOverride("separation", 3);

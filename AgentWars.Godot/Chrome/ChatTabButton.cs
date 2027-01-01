@@ -50,7 +50,7 @@ internal sealed partial class ChatTabButton : PanelContainer
         box.ContentMarginRight = 8f;
         box.ContentMarginTop = 3f;
         box.ContentMarginBottom = 3f;
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 5);
         if (tab.SeatNumber is { } number)
@@ -153,7 +153,7 @@ internal sealed partial class ChatTabButton : PanelContainer
         box.ContentMarginRight = 5f;
         box.ContentMarginTop = 0f;
         box.ContentMarginBottom = 0f;
-        chip.AddThemeStyleboxOverride("normal", box);
+        chip.OverrideStylebox("normal", box);
         return chip;
     }
 }

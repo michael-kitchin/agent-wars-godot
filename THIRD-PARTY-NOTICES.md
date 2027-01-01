@@ -8,7 +8,7 @@ EarthEnv consensus land cover is CC BY-NC 4.0. That term prevents commercial use
 
 ## GodotSharp
 
-The Godot client references the `GodotSharp` 4.7.2 package, the C# bindings to the Godot engine. It is licensed under the MIT license, with the text and copyright lines of `LICENSE.txt` at Godot's `4.7.2-stable` tag.
+The Godot client references the `GodotSharp` 4.8.0 package, the C# bindings to the Godot engine. It is licensed under the MIT license, with the text and copyright lines of `LICENSE.txt` at Godot's `4.8-stable` tag.
 
 ```text
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).

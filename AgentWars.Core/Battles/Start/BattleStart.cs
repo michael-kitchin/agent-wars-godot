@@ -6,7 +6,6 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.State;
-using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 
 namespace AgentWars.Core.Battles.Start;
@@ -175,7 +174,7 @@ public static class BattleStart
         int skipped = 0;
         foreach (MatchUnit parent in parents)
         {
-            int count = BattleStrength.SubUnits(input.State.Settings, parent);
+            int count = BattleRanges.SubUnitCount(parent.Id.Type);
             if (count <= 0)
             {
                 continue;
@@ -248,7 +247,7 @@ public static class BattleStart
                 shared.Held.Add(cell.Value);
             }
 
-            shared.SubUnits.Add(new SubUnit(new SubUnitId(parent.Id, placed), side, parent.Id.Type, cell.Value) { IsMercenary = parent.IsMercenary, Origin = parent.Origin });
+            shared.SubUnits.Add(new SubUnit(new SubUnitId(parent.Id, placed), side, parent.Id.Type, cell.Value) { IsMercenary = parent.IsMercenary, Origin = parent.Origin, StepsLost = parent.StepsLost });
         }
 
         return placed;

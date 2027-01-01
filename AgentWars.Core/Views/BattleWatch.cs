@@ -101,6 +101,7 @@ public static class BattleWatch
             AirDice = Dice(playback.AirDice),
             RangedDice = Dice(playback.RangedDice),
             MeleeDice = Dice(playback.MeleeDice),
+            Damaged = [.. playback.Damaged.Where(row => Seen(row.Cell))],
 
             // These sum up the whole beat, also the fire on cells that the seat does not see.
             AirStrikeAttempts = 0,

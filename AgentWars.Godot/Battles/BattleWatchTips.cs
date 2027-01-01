@@ -38,6 +38,15 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// </remarks>
     public Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? IdentityOf { get; set; }
 
+    /// <summary>Gets or sets whether a beat plays back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit's tip on a piece waits for the beat to end, as on the world map.</para>
+    /// <para>When to use: Set by the wiring each frame.</para>
+    /// <para>Expected outcome: While true the pointer on a piece gets the hex's tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Playing { get; set; }
+
     /// <summary>Gives the tip the battle as the latest view shows it.</summary>
     /// <remarks>
     /// <para>Purpose: The facts of a hex come from the battle as the rules see it.</para>
@@ -89,6 +98,12 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     public HexTipTarget? Candidate()
     {
         _hover.Update(map.GetViewport(), _planning is not null && !popupOpen() && !Input.IsMouseButtonPressed(MouseButton.Left));
+        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map.
+        if (!Playing && _planning is { } planning && _hover.Piece is { } cell && map.Board?.PileAt(cell) is { Units.Length: 1 } pile && BattleHexTooltip.HasUnitTip(planning, cell, IdentityOf))
+        {
+            return new HexTipTarget(cell, false, pile.Units[0].Id);
+        }
+
         return _hover.Hex is { } hex ? new HexTipTarget(hex, false) : null;
     }
 
@@ -100,5 +115,13 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="target">The target.</param>
-    public TipText? Describe(HexTipTarget target) => _planning is { } planning ? BattleHexTooltip.Build(planning, target.Cell, IdentityOf) : null;
+    public TipText? Describe(HexTipTarget target)
+    {
+        if (_planning is not { } planning)
+        {
+            return null;
+        }
+
+        return target.Unit is { } standIn ? BattleHexTooltip.SubUnitTip(planning, standIn, IdentityOf) : BattleHexTooltip.Build(planning, target.Cell, IdentityOf);
+    }
 }

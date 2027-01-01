@@ -121,7 +121,7 @@ internal sealed partial class PlayersTab : ScrollContainer
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Rail), BorderColor = ChromeTheme.ToColor(row.Highlight ? ChromeColors.Loss : ChromeColors.Divider), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(6);
-        card.AddThemeStyleboxOverride("panel", box);
+        card.OverrideStylebox("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 6);
         var head = new HBoxContainer();
@@ -194,7 +194,7 @@ internal sealed partial class PlayersTab : ScrollContainer
         var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
         box.SetBorderWidthAll(1);
         box.SetCornerRadiusAll(10);
-        pill.AddThemeStyleboxOverride("normal", box);
+        pill.OverrideStylebox("normal", box);
         return pill;
     }
 

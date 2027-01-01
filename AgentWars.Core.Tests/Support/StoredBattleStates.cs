@@ -43,7 +43,7 @@ public static class StoredBattleStates
         [
             new(new SubUnitId(first, 1), parties.Lead, type, cells[0]) { Origin = new UnitOrigin(hex, variant ? cells[1] : null, variant ? TerrainKind.Arctic : TerrainKind.Plains, variant) },
             new(new SubUnitId(first, 2), parties.Lead, UnitType.Infantry, cells[1]) { EmbarkedOn = new SubUnitId(first, 1), IsMercenary = true },
-            new(new SubUnitId(second, 1), parties.Opposing, UnitType.Infantry, cells[2]),
+            new(new SubUnitId(second, 1), parties.Opposing, UnitType.Infantry, cells[2]) { StepsLost = variant ? 0 : 1 },
         ];
         if (variant)
         {

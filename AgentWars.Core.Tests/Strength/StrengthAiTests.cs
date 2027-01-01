@@ -137,9 +137,8 @@ public sealed class StrengthAiTests
 
         string losses = StrengthRuleText.StepLosses(gates)!;
         Assert.Contains($"infantry {StrengthPrices.RepairPrice(rules, on, UnitType.Infantry)}, armor {StrengthPrices.RepairPrice(rules, on, UnitType.Armor)}", losses, StringComparison.Ordinal);
-        Assert.Contains("infantry 4 instead of 8", losses, StringComparison.Ordinal);
-        // The text names armor and naval together, so their counts must stay equal.
-        Assert.All([1, 2, 3], hits => Assert.Equal(BattleStrength.Count(UnitType.Armor, hits), BattleStrength.Count(UnitType.Naval, hits)));
+        Assert.Contains("A damaged unit brings all its sub-units into a tactical battle, each with the hits the unit has left.", losses, StringComparison.Ordinal);
+        Assert.Contains("brought all its sub-units, each with the hits the unit had left.", StrengthRuleText.BattleStepLosses(gates)!, StringComparison.Ordinal);
         string attrition = StrengthRuleText.Attrition(gates)!;
         Assert.Contains($"on {threshold} or lower", attrition, StringComparison.Ordinal);
         Assert.Contains($"at least {rules.NavalMinUrbanCells} intact city cells", attrition, StringComparison.Ordinal);

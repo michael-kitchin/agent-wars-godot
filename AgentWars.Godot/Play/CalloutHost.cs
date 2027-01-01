@@ -149,11 +149,11 @@ internal sealed class CalloutHost
             return;
         }
 
-        BattleFace? face = _input.Battle;
-        StackCalloutModel model = face is null ? StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer) : StackCalloutModel.Create(owner => SideNames.Of(_map, _view, owner), _view.Seats.Length >= 3, pile, _input.Selection, _viewer);
+        BattleFace? face = _input.PopupBattle;
+        StackCalloutModel model = face is null ? StackCalloutModel.Create(_map, _view, pile, _input.Selection, _viewer) : StackCalloutModel.Create(owner => SideNames.Of(_map, _view, owner), _view.Seats.Length >= 3, pile, _input.Selection, _viewer, _view.Settings);
         _planned ??= PlanningState.From(_map, _view);
         TransportTabModel? transport = face is null ? TransportTabModel.Create(_map, _planned, _viewer, pile.Cell) : TransportTabModel.ForBattle(face.Planning, pile.Cell);
-        var callout = new StackCallout(model, _atlas, transport, _tabs.For(pile.Cell));
+        var callout = new StackCallout(model, face is null ? _atlas : _atlas.ForBattle(face.Planning), transport, _tabs.For(pile.Cell));
         callout.TabChosen += tab =>
         {
             _tabs.Remember(pile.Cell, tab);
@@ -165,7 +165,7 @@ internal sealed class CalloutHost
             {
                 _input.ChooseSlot(row, slot, unit);
             }
-            else
+            else if (face is null)
             {
                 EditChosen?.Invoke(TransportTabModel.EditFor(row, slot, unit), _view.TurnNumber);
             }
@@ -209,7 +209,7 @@ internal sealed class CalloutHost
             return;
         }
 
-        if ((_input?.Battle?.Board ?? _board)?.PileAt(pile.Cell) is not { } current)
+        if ((_input?.PopupBattle?.Board ?? _board)?.PileAt(pile.Cell) is not { } current)
         {
             _popups.Close();
             return;

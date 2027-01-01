@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using AgentWars.Core.Strength;
+using AgentWars.Core.Units;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
@@ -102,13 +103,29 @@ internal static class UnitBonusFields
     /// <param name="settings">The options of the match.</param>
     public static JsonObject AddStrength(JsonObject target, MatchUnit unit, MatchSettings settings)
     {
-        ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(unit);
+        return AddStrength(target, unit.Type, unit.StepsLost, settings);
+    }
+
+    /// <summary>Adds the hits left of a type that has lost some steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's sub-unit is not a world unit, so it gives its type and its own lost steps.</para>
+    /// <para>When to use: When a row about a sub-unit goes into a tool answer or a briefing.</para>
+    /// <para>Expected outcome: <c>hitsLeft</c> and <c>hits</c> with step losses on, and nothing with them off.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="target">The row.</param>
+    /// <param name="type">The unit type.</param>
+    /// <param name="stepsLost">The steps lost.</param>
+    /// <param name="settings">The options of the match.</param>
+    public static JsonObject AddStrength(JsonObject target, UnitType type, int stepsLost, MatchSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(settings);
         if (settings.StepLosses)
         {
-            target["hitsLeft"] = UnitStrength.HitsLeft(settings, unit);
-            target["hits"] = UnitStrength.MaxHits(settings, unit.Type);
+            target["hitsLeft"] = UnitStrength.HitsLeft(settings, type, stepsLost);
+            target["hits"] = UnitStrength.MaxHits(settings, type);
         }
 
         return target;

@@ -127,10 +127,7 @@ internal sealed class BattleWatching
     /// <param name="popupOpen">Whether a dialog or popup is open and takes Escape first.</param>
     public bool EscapePressed(bool popupOpen)
     {
-        bool down = Input.IsKeyPressed(Key.Escape);
-        bool pressed = down && !_escapeDown && Wanted && !popupOpen;
-        _escapeDown = down;
-        return pressed;
+        return _escape.Take(Input.IsKeyPressed(Key.Escape), Wanted, popupOpen);
     }
 
     /// <summary>Marks Escape as already used by something else.</summary>
@@ -140,8 +137,14 @@ internal sealed class BattleWatching
     /// <para>Expected outcome: No press is seen until the key has been released.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void EscapeUsed() => _escapeDown = true;
+    public void EscapeUsed() => _escape.Used();
 
-    /// <summary>Whether Escape was down at the last call.</summary>
-    private bool _escapeDown;
+    /// <summary>Tells which presses of Escape leave a watched battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A press that closes a popup must not also leave the battle.</para>
+    /// <para>When to use: By <see cref="EscapePressed"/> and <see cref="EscapeUsed"/>.</para>
+    /// <para>Expected outcome: One for the match.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private readonly WatchEscape _escape = new();
 }

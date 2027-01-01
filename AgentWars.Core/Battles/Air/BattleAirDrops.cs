@@ -163,7 +163,7 @@ public static class BattleAirDrops
 
     /// <summary>Plays the drop orders of a beat.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's <c>resolveTacticalAirDrops</c>. Each drop is checked again against the units as they stand, skipped when its air unit strikes or was lost, and shot at by every enemy on the target cell that can fire at air, one die each until one hits.</para>
+    /// <para>Purpose: The reference's <c>resolveTacticalAirDrops</c>. Each drop is checked again against the units as they stand, skipped when its air unit strikes or was lost, and shot at by every enemy on the target cell that can fire at air, one die each until the air unit is destroyed.</para>
     /// <para>When to use: After the strikes of the beat, with the live sub-units.</para>
     /// <para>Expected outcome: A shot-down air unit and its infantry are removed. Otherwise every infantry sub-unit aboard lands on the target and the air unit stays.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
@@ -172,12 +172,14 @@ public static class BattleAirDrops
     /// <param name="orders">The drop orders in order.</param>
     /// <param name="striking">The air units that strike in the beat.</param>
     /// <param name="dice">The beat's air dice.</param>
-    public static AirDropResult Resolve(BattleContext context, IEnumerable<BeatDrop> orders, IReadOnlySet<SubUnitId> striking, BattleDice dice)
+    /// <param name="hits">The ledger of the steps lost.</param>
+    public static AirDropResult Resolve(BattleContext context, IEnumerable<BeatDrop> orders, IReadOnlySet<SubUnitId> striking, BattleDice dice, SubUnitHits hits)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(orders);
         ArgumentNullException.ThrowIfNull(striking);
         ArgumentNullException.ThrowIfNull(dice);
+        ArgumentNullException.ThrowIfNull(hits);
         GameLog.Debug("Playing the air drops of a battle, {0} striking", striking.Count);
         ImmutableArray<SubUnit> units = context.Battle.SubUnits;
         List<SubUnit> removed = [];
@@ -196,7 +198,7 @@ public static class BattleAirDrops
                 continue;
             }
 
-            if (ShotDown(now, attacker, order.Target, dice, kills) is { Length: > 0 } lost)
+            if (ShotDown(now, attacker, order.Target, (dice, hits), kills) is { Length: > 0 } lost)
             {
                 removed.AddRange(lost.Select(id => units.First(row => row.Id == id)));
                 units = [.. units.Where(row => !lost.Contains(row.Id))];
@@ -219,18 +221,24 @@ public static class BattleAirDrops
 
     /// <summary>Finds out whether anti-air fire shoots a drop down.</summary>
     /// <remarks>
-    /// <para>Purpose: One die for each enemy on the target that can fire at air, until one hits.</para>
+    /// <para>Purpose: One die for each enemy on the target that can fire at air, until the aircraft is destroyed. Each success costs it one hit.</para>
     /// <para>When to use: By <see cref="Resolve"/>.</para>
     /// <para>Expected outcome: The air unit and its cargo when shot down, and none otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private static ImmutableArray<SubUnitId> ShotDown(BattleContext now, SubUnit attacker, HexCell target, BattleDice dice, List<BattleKill> kills)
+    private static ImmutableArray<SubUnitId> ShotDown(BattleContext now, SubUnit attacker, HexCell target, (BattleDice Dice, SubUnitHits Hits) roll, List<BattleKill> kills)
     {
+        (BattleDice dice, SubUnitHits hits) = roll;
         IReadOnlyList<SubUnit> live = now.Battle.SubUnits;
         IEnumerable<SubUnit> defenders = live.Where(row => row.Cell == target && row.Owner != attacker.Owner && (!EnterCosts.IsLand(row.Type) || !ReturnFire.IsEmbarkedLandExcluded(now.Terrain, live, row)));
         foreach (SubUnit defender in defenders.Where(row => BattleRanges.HasRangedBaseline(row.Type)))
         {
             if (!dice.Roll(DieRollKind.AntiAir, defender.Owner, defender.Type, target, BattleHitNumbers.Ranged(now, defender)))
+            {
+                continue;
+            }
+
+            if (!hits.Hit(attacker, attacker.Cell))
             {
                 continue;
             }

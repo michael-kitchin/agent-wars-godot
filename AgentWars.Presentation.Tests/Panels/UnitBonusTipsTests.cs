@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -121,6 +122,41 @@ public sealed class UnitBonusTipsTests
         string[] one = Lines(new UnitBonusTips(map, terrainOnly).For(unit));
         Assert.Single(one, line => line.StartsWith("Terrain: ", StringComparison.Ordinal));
         Assert.DoesNotContain(one, line => line.StartsWith("Origin: ", StringComparison.Ordinal) || line == "None");
+    }
+
+    /// <summary>A battle sub-unit takes its identity and birth facts from its parent, and has none when the parent has none.</summary>
+    [Fact]
+    public void ASubUnitHasItsParentsFacts()
+    {
+        (GameMap map, MatchView view) = Open(MatchBonuses.Off);
+        var tips = new UnitBonusTips(map, view);
+        OwnUnit own = view.Own.Units.First(candidate => candidate.BirthCell is not null);
+        SeenUnit other = view.OtherUnits.First();
+
+        (UnitIdentity? identity, BirthFacts? birth) = tips.FactsForSubUnit(new SubUnit(new SubUnitId(own.Id, 2), Owner.Of(view.Seat), own.Id.Type, own.Cell));
+
+        Assert.Equal(UnitLabels.Of(own.Id), identity?.Name);
+        Assert.NotNull(birth);
+        Assert.Equal((null, null), tips.FactsForSubUnit(new SubUnit(new SubUnitId(other.Id, 1), other.Owner, other.Id.Type, other.Cell)));
+    }
+
+    /// <summary>A unit that the view says nothing about has no tip, whatever part of its row the pointer rests on.</summary>
+    /// <remarks>
+    /// <para>Purpose: The whole row of the stack callout shows this tip, so it must not hold more than the viewer was sent.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: A tip for the viewer's own unit with no bonus and no damage, and none for a unit of another side that has no birth record.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAUnitThatTheViewerKnowsAboutHasATip()
+    {
+        (GameMap map, MatchView view) = Open(MatchBonuses.Off);
+        var tips = new UnitBonusTips(map, view);
+        OwnUnit own = view.Own.Units.First(candidate => candidate.BirthCell is not null);
+        Assert.Equal(0, own.StepsLost);
+
+        Assert.NotNull(tips.For(own.Id));
+        Assert.Null(tips.For(view.OtherUnits.First().Id));
     }
 
     /// <summary>A unit whose birth area is unknown has no Origin row.</summary>

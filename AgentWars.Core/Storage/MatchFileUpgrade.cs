@@ -6,9 +6,9 @@ namespace AgentWars.Core.Storage;
 
 /// <summary>Turns a match file of an older format that is still accepted into the current one.</summary>
 /// <remarks>
-/// <para>Purpose: Keeps the matches that were saved before the options of several humans and the stand-in marks, before step losses and before service records. They add columns and no row.</para>
+/// <para>Purpose: Keeps the matches that were saved before the options of several humans and the stand-in marks, before step losses, before service records and before damaged sub-units. They add columns and no row.</para>
 /// <para>When to use: By <see cref="MatchFile.OpenWrite"/>, after the lock is held and the file's kind, version and map are checked.</para>
-/// <para>Expected outcome: A file of version 8, 9 or 10 gets the columns it lacks and the current version in one transaction, so a failure leaves its old version and columns. A file of the current version is not changed. No row changes, and the new columns hold their defaults.</para>
+/// <para>Expected outcome: A file of version 8 to 11 gets the columns it lacks and the current version in one transaction, so a failure leaves its old version and columns. A file of the current version is not changed. No row changes, and the new columns hold their defaults.</para>
 /// <para>Exceptions: <see cref="SqliteException"/>, which the caller turns into a <see cref="MatchStorageException"/>.</para>
 /// </remarks>
 internal static class MatchFileUpgrade
@@ -48,6 +48,15 @@ internal static class MatchFileUpgrade
     /// </remarks>
     private static readonly string[] FromVersion10 = [];
 
+    /// <summary>The statements that take version 11 to version 12.</summary>
+    /// <remarks>
+    /// <para>Purpose: Version 12 keeps the steps that battle sub-units have lost. The value is inside the battle's JSON and reads as 0 when it is missing, so an older file needs no change but its version.</para>
+    /// <para>When to use: By <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: No statement.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private static readonly string[] FromVersion11 = [];
+
     /// <summary>Upgrades the file of an open connection when it needs it.</summary>
     /// <remarks>
     /// <para>Purpose: Runs the whole upgrade as one transaction.</para>
@@ -67,7 +76,7 @@ internal static class MatchFileUpgrade
 
         GameLog.Info("Upgrading a match file of format version {0}", version);
         using SqliteTransaction transaction = connection.BeginTransaction();
-        string[][] steps = [FromVersion8, FromVersion9, FromVersion10];
+        string[][] steps = [FromVersion8, FromVersion9, FromVersion10, FromVersion11];
         foreach (string statement in steps.Skip((int)(version - MatchFileSettings.OldestUpgradable)).SelectMany(step => step))
         {
             Run(connection, transaction, statement);

@@ -87,6 +87,33 @@ public sealed class BattleBriefingTests
         Assert.Equal("moderate", infantry.Severities[0]);
     }
 
+    /// <summary>With step losses each sub-unit of one stack reads its own strength in Unit Status and in the enemy roster, and with them off none does.</summary>
+    /// <param name="stepLosses">Whether step losses are on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StrengthShowsForEachSubUnit(bool stepLosses)
+    {
+        BattleWorld world = BattleWorld.Start();
+        world = world with { State = world.State with { Settings = world.State.Settings with { StepLosses = stepLosses } } };
+        ToolLine line = ToolLine.In(world);
+        SubUnit whole = BattleWorld.Sub(world.Ai, UnitType.Armor, 1, line.Near);
+        SubUnit worn = whole with { Id = whole.Id with { Slot = 2 }, StepsLost = 1 };
+        SubUnit foe = BattleWorld.Sub(world.Human, UnitType.Armor, 2, line.Far) with { StepsLost = 2 };
+        BattleView view = BattleToolFixtures.ViewOf(world, [whole, worn, foe]);
+
+        ImmutableArray<UnitAssessment> assessments = BattleAssessments.For(view, CodesOf(world));
+        string table = AgentWars.Core.Briefings.Units.UnitStatusTable.Build(assessments, false, view.Context.State.Settings.Bonuses, null, ImmutableHashSet<string>.Empty, battle: true);
+        string roster = BattleSituationSections.EnemyRoster(view);
+
+        Assert.Equal(stepLosses, table.Contains("Strength", StringComparison.Ordinal));
+        Assert.Equal(stepLosses, table.Contains("| 3/3 |", StringComparison.Ordinal));
+        Assert.Equal(stepLosses, table.Contains("| 2/3 |", StringComparison.Ordinal));
+        Assert.Equal(stepLosses, table.Contains("strength 1/3", StringComparison.Ordinal));
+        Assert.Equal(stepLosses, roster.Contains("(armor, 1/3) at", StringComparison.Ordinal));
+        Assert.Equal(!stepLosses, roster.Contains("(armor) at", StringComparison.Ordinal));
+    }
+
     /// <summary>Makes a view of two armor units, the consulted side's on the first cell, with the given terrain.</summary>
     /// <remarks>
     /// <para>Purpose: The range cases need armor, which has a ranged range, on cells with chosen terrain and urban flags.</para>

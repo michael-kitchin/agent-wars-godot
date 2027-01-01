@@ -1,6 +1,6 @@
 # HexToy
 
-HexToy is a disposable learning project for the Godot 4.7.2 .NET toolchain. It is a flat board of hexes under a tilted camera, with selection, one token, a background task and a message exchange between two copies.
+HexToy is a disposable learning project for the Godot 4.8 .NET toolchain. It is a flat board of hexes under a tilted camera, with selection, one token, a background task and a message exchange between two copies.
 
 It is thrown away when the learning is done. Do not reuse its code in the port, and do not reference it from outside this folder. What lasts is the Godot rules file, the MCP setup and the numbers in [doc/agent-effectiveness.md](../../doc/agent-effectiveness.md).
 

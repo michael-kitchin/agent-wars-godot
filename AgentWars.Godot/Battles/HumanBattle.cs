@@ -14,11 +14,11 @@ using AgentWars.Core.Battles.Beats;
 
 namespace AgentWars.Godot.Battles;
 
-/// <summary>The part of a battle host that belongs to a battle that the player fights.</summary>
+/// <summary>The part of a battle host that belongs to a battle that the player fights, and the report of every beat.</summary>
 /// <remarks>
-/// <para>Purpose: Sends Ready with the drafted orders, counts and reports each beat, and ends the battle with the result and the summary. It keeps the decisions in <see cref="HumanBattleSteps"/> and the texts in the presentation project.</para>
+/// <para>Purpose: Sends Ready with the drafted orders, counts each beat, reports it to every viewer, and ends the battle with the result and the summary. It keeps the decisions in <see cref="HumanBattleSteps"/> and the texts in the presentation project.</para>
 /// <para>When to use: One for a battle host. The host calls it at a few points and asks it first whether the client is a party.</para>
-/// <para>Expected outcome: An observer's battle never reaches it, apart from the question.</para>
+/// <para>Expected outcome: An observer's battle reaches it for the question and for the beat reports only.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="parts">The match's parts.</param>
@@ -100,11 +100,11 @@ internal sealed class HumanBattle(BattleHostParts parts, BattleWiring wiring, Ba
 
     public void Shown(BattleView view) => _tally = _tally.Saw(view.Beat);
 
-    /// <summary>Counts and reports a beat when its playback starts.</summary>
+    /// <summary>Reports a beat when its playback starts, and counts it for a party.</summary>
     /// <remarks>
-    /// <para>Purpose: Clears the orders that the beat used, files its losses under its own number and counts them for the summary.</para>
-    /// <para>When to use: When the playback of a beat starts, for a battle that the player fights.</para>
-    /// <para>Expected outcome: The Reports tab and a toast show the losses of the beat that was just resolved. Nothing is filed for a beat that cost nothing.</para>
+    /// <para>Purpose: Files the beat's losses under its own number, and for a party also clears the orders that the beat used and counts it for the summary.</para>
+    /// <para>When to use: When the playback of a beat starts, for every viewer of the battle.</para>
+    /// <para>Expected outcome: The Reports tab and a toast show the losses of the beat that was just resolved, under the side names for an observer. Nothing is filed for a beat that cost nothing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="before">The view that the beat was played from.</param>
@@ -112,15 +112,19 @@ internal sealed class HumanBattle(BattleHostParts parts, BattleWiring wiring, Ba
     /// <param name="playback">What the beat did.</param>
     public void BeatStarts(BattleView before, BattleView after, BeatPlayback playback)
     {
-        _tally = _tally.Fought(before, playback);
-        wiring.Orders?.Resolved(after);
+        if (IsParty(before))
+        {
+            _tally = _tally.Fought(before, playback);
+            wiring.Orders?.Resolved(after);
+        }
+
         if (world.View is not { } strategic)
         {
             return;
         }
 
         ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
-        ReportText? text = BeatReport.Build(new BeatReportInput(before, after, playback, world.Viewer, order, owner => SideNames.Of(parts.Map, strategic, owner)));
+        ReportText? text = BeatReport.Build(new BeatReportInput(before, after, playback, world.Observing ? null : world.Viewer, order, owner => SideNames.Of(parts.Map, strategic, owner)));
         if (text is not null)
         {
             parts.Reports()?.FileBeat(ReportKind.Turn, ReportLog.BeatTag(before.Beat), text, true);

@@ -265,12 +265,12 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
 
     /// <summary>Makes a pointer tracker over the battle's ground.</summary>
     /// <remarks>
-    /// <para>Purpose: A battle that the client only watches has no input, and its hex tip still needs the hex under the pointer.</para>
+    /// <para>Purpose: A battle that the client only watches has hex tips of its own, which need the hex and the piece under the pointer.</para>
     /// <para>When to use: Once, by the watched battle's hex tips.</para>
-    /// <para>Expected outcome: A tracker that picks hexes of this scene, and takes no clicks.</para>
+    /// <para>Expected outcome: A tracker that picks hexes and unit pieces of this scene, and takes no clicks.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MapHover MakeHover() => new(_rig, _scene);
+    public MapHover MakeHover() => new(_rig, _scene, ray => _units.PickPiece(ray)?.Cell);
 
     /// <summary>Switches the battle's input off.</summary>
     /// <remarks>
@@ -375,6 +375,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <param name="control">The world view's row for the hex, or a default row when no side controls it or the seat does not know.</param>
     public void TintLights(HexControl? control) => _scene.Lights?.TintBattle(control?.Owner);
 
+    /// <summary>Sets the place in the year that the battle's light takes its tint from.</summary>
+    /// <param name="yearShare">The share of the year of the battle's world turn.</param>
+    public void SetSeason(double yearShare) => _bands.SetSeason(yearShare);
+
     /// <summary>Draws a battle view.</summary>
     /// <remarks>
     /// <para>Purpose: Shows the coins, the fortification walls, the infrastructure and the urban blocks. Each layer rebuilds only when its rows changed.</para>
@@ -388,6 +392,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _board = board;
         _view = view;
+        _scene.ShowFronts(board);
         _units.Show(board);
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Walls(view));

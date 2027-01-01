@@ -85,7 +85,7 @@ public sealed class EffectSetTests
 
     /// <summary>Every effect but the warm-up has a row with a label and a tip.</summary>
     /// <remarks>
-    /// <para>Purpose: Fifteen rows, in the enum's order, with words the player can read.</para>
+    /// <para>Purpose: Rows in the enum's order, with words the player can read.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
     /// <para>Expected outcome: The rows list every effect once except the warm-up, and the moving ones say that Reduce motion stops them.</para>
     /// <para>Exceptions: None.</para>

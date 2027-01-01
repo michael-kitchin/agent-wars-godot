@@ -8,6 +8,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Terrain;
 using AgentWars.Core.Units;
 
@@ -271,5 +272,5 @@ internal sealed class BattleEstimateField
     /// </remarks>
     /// <param name="unit">The sub-unit</param>
     private EstimateUnit Convert(SubUnit unit) =>
-        new(unit.Id.ToString(), StoredText.Of(unit.Type), unit.Type, unit.Owner, View.Anchor(unit), View.Context.FactsOf(unit).Tags);
+        new(unit.Id.ToString(), StoredText.Of(unit.Type), unit.Type, unit.Owner, View.Anchor(unit), View.Context.FactsOf(unit).Tags) { HitsLeft = UnitStrength.HitsLeft(View.Context.State.Settings, unit.Type, unit.StepsLost) };
 }

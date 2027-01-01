@@ -100,12 +100,12 @@ internal static class LobbyParts
             var chevron = new Button { Icon = collapsed ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp, CustomMinimumSize = new Vector2(32f, 0f), FocusMode = Control.FocusModeEnum.None, IconAlignment = HorizontalAlignment.Center, ExpandIcon = false, Name = "FoldButton" };
             foreach (string state in new[] { "normal", "pressed", "disabled", "focus" })
             {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
+                chevron.OverrideStylebox(state, new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
             }
 
             foreach (string state in new[] { "hover", "hover_pressed" })
             {
-                chevron.AddThemeStyleboxOverride(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
+                chevron.OverrideStylebox(state, new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Raised), BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthRight = 1 });
             }
 
             chevron.SetTip(ControlTips.NewGameFold(!collapsed));
@@ -250,7 +250,7 @@ internal static class LobbyParts
         {
             var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(on ? ChromeColors.ButtonFace : ChromeColors.ButtonDisabled), BorderColor = ChromeTheme.ToColor(on ? ChromeColors.Accent : ChromeColors.Divider), BorderWidthBottom = on ? 2 : 0, ContentMarginLeft = 10f, ContentMarginRight = 10f };
             box.SetBorderWidthAll(on ? 1 : 0);
-            button.AddThemeStyleboxOverride(state, box);
+            button.OverrideStylebox(state, box);
         }
 
         if (on)

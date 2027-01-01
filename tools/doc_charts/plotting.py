@@ -34,7 +34,10 @@ TEXT: Final[str] = "#1F1E1D"
 MUTED: Final[str] = "#5E5D5A"
 GRID: Final[str] = "#E4E2DE"
 KIND_COLORS: Final[tuple[str, ...]] = ("#2878D6", "#EC6836", "#2E9E6B", "#8A5CC2")
-MODEL_COLORS: Final[tuple[str, ...]] = ("#2878D6", "#EC6836", "#2E9E6B", "#8A5CC2", "#C9A227")
+MODEL_COLORS: Final[tuple[str, ...]] = ("#2878D6", "#EC6836", "#2E9E6B", "#8A5CC2", "#C9A227", "#D1507E", "#3AA6B9")
+
+
+LEGEND_ROW_INCHES: Final[float] = 0.2
 
 
 def short_tokens(tokens: int) -> str:
@@ -100,16 +103,18 @@ def milestone_bars(shares: list[Share], titles: dict[str, str], path: Path) -> N
 def kinds_and_models(kinds: dict[str, dict[str, int]], models: dict[str, dict[str, int]], path: Path) -> None:
     """For each stage, one stacked bar of the four token kinds and one of the models."""
     stages = list(kinds)
-    height = 0.6 * len(stages) + 1.9
+    model_names = sorted({m for stack in models.values() for m in stack}, key=lambda m: -sum(s.get(m, 0) for s in models.values()))
+    # Two legend rows fit the margin below the axes. Each further row of the longer legend, at two columns, gets its own room.
+    extra = LEGEND_ROW_INCHES * max(0, (max(len(shaping.KIND_COLUMNS), len(model_names)) + 1) // 2 - 2)
+    height = 0.6 * len(stages) + 1.9 + extra
     fig, (left, right) = _figure(height, 2)
     _stack(left, stages, kinds, [c for c, _ in shaping.KIND_COLUMNS], dict(shaping.KIND_COLUMNS), KIND_COLORS)
-    model_names = sorted({m for stack in models.values() for m in stack}, key=lambda m: -sum(s.get(m, 0) for s in models.values()))
     _stack(right, stages, models, model_names, {m: m for m in model_names}, MODEL_COLORS)
     left.set_yticks(range(len(stages)), stages, fontsize=9, color=TEXT)
     right.set_yticks([])
     left.set_title("By kind of token", fontsize=10, color=TEXT, loc="left")
     right.set_title("By model", fontsize=10, color=TEXT, loc="left")
-    fig.subplots_adjust(left=0.17, right=0.97, top=1 - 0.7 / height, bottom=0.9 / height, wspace=0.08)
+    fig.subplots_adjust(left=0.17, right=0.97, top=1 - 0.7 / height, bottom=(0.9 + extra) / height, wspace=0.08)
     _save(fig, path)
 
 

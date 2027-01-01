@@ -65,13 +65,17 @@ internal sealed partial class RouteLayer : Node
         for (int index = 0; index < parts.Length; index++)
         {
             RoutePart part = parts[index];
-            var ribbon = new MeshInstance3D { Name = $"Route{index}", Mesh = RibbonMeshes.Ribbon(part.Points, HalfWidth), MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            ArrayMesh band = RibbonMeshes.Ribbon(part.Points, HalfWidth);
+            var ribbon = new MeshInstance3D { Name = $"Route{index}", Mesh = band, MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            GC.KeepAlive(band);
             ribbon.CustomAabb = RibbonMeshes.Box(part.Points);
             terrain.ColumnAt(part.Column).AddChild(ribbon);
             _nodes.Add(ribbon);
             if (index == parts.Length - 1)
             {
-                var arrow = new MeshInstance3D { Name = "RouteArrow", Mesh = RibbonMeshes.Arrow(part.Points, 1.6, 0.9), MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                ArrayMesh head = RibbonMeshes.Arrow(part.Points, 1.6, 0.9);
+                var arrow = new MeshInstance3D { Name = "RouteArrow", Mesh = head, MaterialOverride = _material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                GC.KeepAlive(head);
                 arrow.CustomAabb = RibbonMeshes.Box(part.Points);
                 terrain.ColumnAt(part.Column).AddChild(arrow);
                 _nodes.Add(arrow);

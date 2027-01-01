@@ -68,20 +68,20 @@ internal static class TipTextWriter
     {
         if (run.Seat is { } seat)
         {
-            label.AddImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight, null, InlineAlignment.Center);
+            label.PutImage(SeatFlagPicture.Of(seat), SeatFlagPicture.DrawnWidth, SeatFlagPicture.DrawnHeight);
             label.AddText(" ");
         }
 
         if (run.FlagCode is not null && flags is { } atlas)
         {
-            label.AddImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);
+            label.PutImage(TipPictures.Flag(atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight);
             label.AddText(" ");
         }
 
         if (TipPictures.Of(run.Icon) is { } icon)
         {
             bool chip = TipIcons.IsSwatch(run.Icon);
-            label.AddImage(icon, chip ? TipPictures.ChipWidth : TipPictures.IconSize, chip ? TipPictures.ChipHeight : TipPictures.IconSize, null, InlineAlignment.Center);
+            label.PutImage(icon, chip ? TipPictures.ChipWidth : TipPictures.IconSize, chip ? TipPictures.ChipHeight : TipPictures.IconSize);
             label.AddText(" ");
         }
 

@@ -1,3 +1,4 @@
+using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Surface;
 using Godot;
@@ -53,6 +54,52 @@ internal sealed class LookBands
     /// <param name="lights">The sun and the environment.</param>
     public LookBands(MapLights lights) => _lights = lights;
 
+    /// <summary>The place in the year, or null before a board was shown, which leaves the light untinted.</summary>
+    private double? _season;
+
+    /// <summary>The tint on its way to the season's, or null to take the season's at once.</summary>
+    private (double R, double G, double B)? _tint;
+
+    /// <summary>The tint that the lights have, or null to set it again.</summary>
+    private (double R, double G, double B)? _applied = (1.0, 1.0, 1.0);
+
+    /// <summary>The engine's time at the last tint step.</summary>
+    private ulong _ticks;
+
+    /// <summary>Sets the place in the year that the light takes its tint from.</summary>
+    /// <remarks>
+    /// <para>Purpose: A new turn, a Playback step or a recording's step changes the light.</para>
+    /// <para>When to use: Each time the map or a battle shows a view, with <see cref="SeasonLight.ShareFor"/>.</para>
+    /// <para>Expected outcome: The first call sets the light at once, and a later one lets it fade over about two seconds, or at once under Reduce motion.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="yearShare">The share of the year.</param>
+    public void SetSeason(double yearShare) => _season = yearShare;
+
+    /// <summary>Moves the lights' tint toward the season's at the latitude in the middle of the view.</summary>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="frame">The surface's frame.</param>
+    private void FollowSeason(CameraPose pose, SurfaceFrame frame)
+    {
+        ulong ticks = Time.GetTicksMsec();
+        double seconds = _ticks == 0 ? 0.0 : Math.Min((ticks - _ticks) / 1000.0, 0.25);
+        _ticks = ticks;
+        (double R, double G, double B) goal = (1.0, 1.0, 1.0);
+        if (_season is { } season && LookSwitches.IsOn(LookEffect.Season))
+        {
+            goal = SeasonLight.At(season, frame.LatLngAtWorld(pose.TargetX, pose.TargetZ).Latitude);
+        }
+
+        bool atOnce = _tint is null || MotionSetting.Reduced;
+        (double R, double G, double B) tint = atOnce ? goal : SeasonLight.Toward(_tint!.Value, goal, seconds);
+        _tint = _season is null ? null : tint;
+        if (_applied is not { } applied || Math.Max(Math.Abs(tint.R - applied.R), Math.Max(Math.Abs(tint.G - applied.G), Math.Abs(tint.B - applied.B))) > 0.002)
+        {
+            _applied = tint;
+            MapLighting.Tint(_lights, tint);
+        }
+    }
+
     /// <summary>Colors the view's lighting again from the palette in force.</summary>
     /// <remarks>
     /// <para>Purpose: A palette change moves the background sea color.</para>
@@ -64,6 +111,8 @@ internal sealed class LookBands
     {
         MapLighting.Recolor(_lights);
         MapLighting.ApplyShadows(_lights);
+        // The lights were set anew, and a switch may have changed, so the next update sets the tint at once.
+        (_tint, _applied) = (null, null);
         (_glint, _haze, _hazePose, _waves) = (-1.0, -1.0, -1.0, -1.0);
     }
 
@@ -140,6 +189,7 @@ internal sealed class LookBands
             _lights.Sun.DirectionalShadowMaxDistance = reach;
         }
 
+        FollowSeason(pose, frame);
         double max = _limits.Of(frame, aspect).MaxDistance;
         SetShaderBands(pose.Distance, max, terrain);
         if (!_lights.OcclusionAvailable)

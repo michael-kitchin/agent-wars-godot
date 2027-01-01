@@ -79,9 +79,10 @@ public static class BattleOutcome
         }
 
         // Cargo rides to where its carrier ends, unless its own march or drop says otherwise.
+        Dictionary<string, int> worn = playback.Damaged.GroupBy(row => row.Unit.ToString(), StringComparer.Ordinal).ToDictionary(rows => rows.Key, rows => rows.Count(), StringComparer.Ordinal);
         ImmutableArray<BattleUnitView> units =
         [
-            .. before.Units.Where(unit => !lost.Contains(unit.Id)).Select(unit => unit with { Cell = CellOf(unit, ends) }),
+            .. before.Units.Where(unit => !lost.Contains(unit.Id)).Select(unit => unit with { Cell = CellOf(unit, ends), StepsLost = unit.StepsLost + worn.GetValueOrDefault(unit.Id) }),
         ];
         return before with { Beat = before.Beat + 1, Units = units, EndReason = reason };
     }

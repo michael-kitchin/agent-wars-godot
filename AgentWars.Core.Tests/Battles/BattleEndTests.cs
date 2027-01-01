@@ -102,6 +102,86 @@ public sealed class BattleEndTests
         Assert.Equal(AgentWars.Core.Strength.UnitStrength.MaxHits(state.Settings, parent.Type) - 1, ended.State.Units.Single(unit => unit.Id == parent.Id).StepsLost);
     }
 
+    /// <summary>With step losses an exit without damage changes no parent, at each strength.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void AnExitWithoutDamageChangesNoParent(int entered)
+    {
+        BattleWorld world = BattleWorld.Start();
+        MatchUnit mine = Pick(world.State, world.Human, 3);
+        MatchUnit foe = Pick(world.State, world.Ai, 1);
+        MatchState state = Damaged(world, mine, foe, entered, BattleRanges.SubUnitCount(mine.Type), 0);
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        Assert.Equal(entered, ended.State.Units.Single(unit => unit.Id == mine.Id).StepsLost);
+    }
+
+    /// <summary>Damage with no sub-unit destroyed can cost the parent a step.</summary>
+    [Fact]
+    public void DamageWithoutADestroyedSubUnitCostsAStep()
+    {
+        BattleWorld world = BattleWorld.Start();
+        MatchUnit mine = Pick(world.State, world.Human, 3);
+        MatchUnit foe = Pick(world.State, world.Ai, 1);
+        int count = BattleRanges.SubUnitCount(mine.Type);
+        MatchState state = Damaged(world, mine, foe, 0, count, 1);
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        Assert.Equal(1, ended.State.Units.Single(unit => unit.Id == mine.Id).StepsLost);
+    }
+
+    /// <summary>A sub-unit that found no room counts as unhurt.</summary>
+    [Fact]
+    public void ASubUnitWithoutRoomCountsAsUnhurt()
+    {
+        BattleWorld world = BattleWorld.Start();
+        MatchUnit mine = Pick(world.State, world.Human, 3);
+        MatchUnit foe = Pick(world.State, world.Ai, 1);
+        MatchState state = Damaged(world, mine, foe, 0, 1, 0);
+        state = state with { Battle = state.Battle! with { InitialPlaced = state.Battle.InitialPlaced.SetItem(mine.Id, 1) } };
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        Assert.Equal(0, ended.State.Units.Single(unit => unit.Id == mine.Id).StepsLost);
+    }
+
+    /// <summary>A file from before, saved in a battle with fewer and whole sub-units, gives no unit more hits than it entered with.</summary>
+    [Fact]
+    public void AnOlderBattleNeverGivesBackAHit()
+    {
+        BattleWorld world = BattleWorld.Start();
+        MatchUnit mine = Pick(world.State, world.Human, 3);
+        MatchUnit foe = Pick(world.State, world.Ai, 1);
+        int count = BattleRanges.SubUnitCount(mine.Type);
+        MatchState state = Damaged(world, mine, foe, 1, count - 1, -1);
+        state = state with { Battle = state.Battle! with { InitialPlaced = state.Battle.InitialPlaced.SetItem(mine.Id, count - 1) } };
+
+        BattleEnd ended = BattleSession.End(world.Map, state, BattleEndMode.Human);
+
+        Assert.Equal(1, ended.State.Units.Single(unit => unit.Id == mine.Id).StepsLost);
+    }
+
+    /// <summary>Makes a human battle with step losses, in which a parent entered with some steps lost and keeps some sub-units, each with some steps lost.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="mine">The parent.</param>
+    /// <param name="foe">The other side's parent.</param>
+    /// <param name="entered">The steps the parent had lost when it entered.</param>
+    /// <param name="left">The sub-units left of the parent.</param>
+    /// <param name="each">The steps each left sub-unit has lost beyond the entered ones, or -1 for whole sub-units.</param>
+    private static MatchState Damaged(BattleWorld world, MatchUnit mine, MatchUnit foe, int entered, int left, int each)
+    {
+        MatchState state = Battling(world, new BattleParties(world.Human, world.Ai, BattleShape.WithHuman), [(mine, left), (foe, 1)]);
+        return state with
+        {
+            Settings = state.Settings with { StepLosses = true },
+            Units = [.. state.Units.Select(unit => unit.Id == mine.Id ? unit with { StepsLost = entered } : unit)],
+            Battle = state.Battle! with { SubUnits = [.. state.Battle.SubUnits.Select(sub => sub.Parent == mine.Id ? sub with { StepsLost = each < 0 ? 0 : entered + each } : sub)] },
+        };
+    }
+
     /// <summary>A battle gives each survivor one fight under fire, its lost steps as hits, and one kill for each parent destroyed on the other side, cargo apart.</summary>
     [Fact]
     public void ABattleWritesFightsHitsAndKillsIntoTheRecords()

@@ -41,6 +41,8 @@ internal static class ReplayStepFrames
             Playback = step.Playback,
             Sights = step.Sights.IsDefault ? [] : step.Sights,
             Mercenaries = hired,
+            Reports = step.Reports.IsDefault ? [] : step.Reports,
+            Births = step.Births.IsDefault ? [] : step.Births,
             Viewer = allSides ? null : viewer,
             Observing = allSides,
         });

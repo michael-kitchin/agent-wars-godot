@@ -1,8 +1,12 @@
+using System.Collections.Immutable;
+using AgentWars.Core.Production;
+using AgentWars.Core.Turns;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Host.Clients;
 using AgentWars.Host.Protocol;
 using AgentWars.Host.Sessions;
 using AgentWars.Host.Tests.Support;
@@ -40,7 +44,7 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
     {
         var hosted = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("AA"), 1, new SeededRandomSources());
         MatchView view = AllSidesView.For(maps.Map, hosted.State);
-        var step = new ReplayStepUpdate(3, 2, view) { ViewBefore = view, IsAllSides = true };
+        var step = new ReplayStepUpdate(3, 2, view) { ViewBefore = view, IsAllSides = true, Reports = [Report(1)] };
 
         Assert.Equal(3, Assert.IsType<ReplayTurnsRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayTurnsRequest(3)))).Request);
         var stepRequest = Assert.IsType<ReplayStepRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayStepRequest(4, 9))));
@@ -54,6 +58,19 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
         var failed = Assert.IsType<ReplayTurnsUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayTurnsUpdate(7, []) { Failed = true })));
         Assert.True(failed.Failed);
     }
+
+    /// <summary>A step holds at most one report for each seat.</summary>
+    [Fact]
+    public void MoreReportsThanSeatsAreRefused()
+    {
+        var hosted = new HostedMatch(maps.Map, SessionTestHarness.SeatsFor("AA"), 1, new SeededRandomSources());
+        var step = new ReplayStepUpdate(3, 2, AllSidesView.For(maps.Map, hosted.State)) { Reports = [.. Enumerable.Range(0, HostMessageLimits.MaxSeats).Select(index => Report((index % 6) + 1))] };
+
+        Assert.True(HostMessageLimits.Accepts(step));
+        Assert.False(HostMessageLimits.Accepts(step with { Reports = step.Reports.Add(Report(1)) }));
+    }
+
+    private static TurnReport Report(int seat) => new(new SeatId(seat), new ProductionReport(new SeatId(seat), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []);
 
     /// <summary>The two beat requests and the two beat answers round trip.</summary>
     [Fact]

@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Globalization;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -101,6 +102,20 @@ public sealed class UnitBonusTips
             Service = ServiceOf(unit, own.Service, own.FormedTurn, own.BirthCell.Value, own.IsMercenary),
         };
         return (identity, birth);
+    }
+
+    /// <summary>Gives the facts that a battle sub-unit's tip is made of, which are its parent's.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every tip of a battle (a piece's, a hex's, a row's) asks for the same pair.</para>
+    /// <para>When to use: As the identity source of the tips of <c>BattleHexTooltip</c>.</para>
+    /// <para>Expected outcome: The parent's identity and birth facts, or two nulls for a parent with no known birth.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null sub-unit.</para>
+    /// </remarks>
+    /// <param name="unit">The sub-unit.</param>
+    public (UnitIdentity? Identity, BirthFacts? Birth) FactsForSubUnit(SubUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
     }
 
     /// <summary>The strength line of a unit.</summary>

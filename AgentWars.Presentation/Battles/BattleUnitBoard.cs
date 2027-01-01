@@ -63,7 +63,8 @@ public sealed class BattleUnitBoard : IUnitBoard
     /// <param name="aiSeats">The seats whose coins face mirrored.</param>
     /// <param name="observing">Whether the viewer only watches. A null viewer always does.</param>
     /// <param name="origins">The flag code of each world unit, which its sub-units show, or null when none is known.</param>
-    public static BattleUnitBoard Create(BattleView view, SeatId? viewer, IReadOnlySet<SeatId> aiSeats, bool observing = false, IReadOnlyDictionary<UnitId, string?>? origins = null)
+    /// <param name="settings">The options of the match, which say whether a damaged sub-unit cracks. Null cracks nothing.</param>
+    public static BattleUnitBoard Create(BattleView view, SeatId? viewer, IReadOnlySet<SeatId> aiSeats, bool observing = false, IReadOnlyDictionary<UnitId, string?>? origins = null, MatchSettings? settings = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(aiSeats);
@@ -79,6 +80,8 @@ public sealed class BattleUnitBoard : IUnitBoard
                 OriginCode = SubUnitId.TryParse(row.Id) is { } sub ? origins?.GetValueOrDefault(sub.Parent) : null,
                 IsMercenary = row.IsMercenary,
                 Carrier = row.EmbarkedOn is null ? null : StandIn(row.EmbarkedOn),
+                StepsLost = row.StepsLost,
+                Crack = settings is null ? CrackLevel.None : CrackLevels.Of(settings, row.Type, row.StepsLost),
             });
         }
 

@@ -25,9 +25,12 @@ COMMIT_LIST_LIMIT = 100
 
 @dataclass(frozen=True)
 class PullRequest:
-    """Purpose: One merged pull request. When to use: Read from ``prs.json``. Expected outcome: Times are milliseconds since 1970 UTC."""
+    """Purpose: One merged pull request, or a branch not merged yet. When to use: Read from ``prs.json``. Expected outcome: Times are milliseconds since 1970 UTC.
 
-    number: int
+    A branch that is not merged yet has no number, and ``merged`` is the moment where its count stops.
+    """
+
+    number: int | None
     branch: str
     merged: int
     commits: tuple[int, ...]
@@ -61,15 +64,17 @@ def read_prs(path: Path) -> list[PullRequest]:
 def _read_pr(item: dict) -> PullRequest:
     """Reads one pull request from its ``gh pr view`` JSON."""
     try:
-        number = int(item["number"])
+        number = None if item["number"] is None else int(item["number"])
+        branch = item["headRefName"]
+        name = f"The branch {branch}" if number is None else f"PR {number}"
         commits = item["commits"]
         if len(commits) >= COMMIT_LIST_LIMIT:
             raise EffortError(
-                f"PR {number} lists {len(commits)} commits, and gh may have cut the list off. Read that PR's first commit from git and edit the file."
+                f"{name} lists {len(commits)} commits, and gh may have cut the list off. Read its first commit from git and edit the file."
             )
         if not commits:
-            raise EffortError(f"PR {number} lists no commit, so its first commit time is unknown.")
-        return PullRequest(number, item["headRefName"], parse_utc(item["mergedAt"]), tuple(parse_utc(c["authoredDate"]) for c in commits))
+            raise EffortError(f"{name} lists no commit, so its first commit time is unknown.")
+        return PullRequest(number, branch, parse_utc(item["mergedAt"]), tuple(parse_utc(c["authoredDate"]) for c in commits))
     except (KeyError, TypeError, ValueError) as error:
         raise EffortError("A pull request in the file lacks a number, branch, merge time or commit time.") from error
 

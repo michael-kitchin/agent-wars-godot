@@ -153,7 +153,7 @@ internal sealed class CloudDecks
         int across = mesh.Columns / TerrainView.Split;
         int down = mesh.Rows / TerrainView.Split;
         ArrayMesh coarse = TerrainView.BuildChunk(mesh, column * across, row * down, across, down, _step);
-        return
+        MeshInstance3D[] sheets =
         [
             .. _materials.Select(material =>
             {
@@ -168,5 +168,7 @@ internal sealed class CloudDecks
                 return sheet;
             }),
         ];
+        GC.KeepAlive(coarse);
+        return sheets;
     }
 }

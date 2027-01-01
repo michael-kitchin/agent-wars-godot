@@ -26,7 +26,7 @@ public static partial class ShippedPackages
 
     /// <summary>Matches the SDK version in a project file's <c>Sdk</c> attribute.</summary>
     /// <remarks>
-    /// <para>Purpose: Reads <c>4.7.2</c> out of <c>Godot.NET.Sdk/4.7.2</c>.</para>
+    /// <para>Purpose: Reads <c>4.8.0</c> out of <c>Godot.NET.Sdk/4.8.0</c>.</para>
     /// <para>When to use: By <see cref="Find"/>.</para>
     /// <para>Expected outcome: A group named <c>version</c>.</para>
     /// <para>Exceptions: None.</para>
@@ -40,7 +40,7 @@ public static partial class ShippedPackages
     /// <remarks>
     /// <para>Purpose: One reading of the version for the package list and for the check of the vendored engine notices.</para>
     /// <para>When to use: From <see cref="Find"/> and from the vendored notices check.</para>
-    /// <para>Expected outcome: A version such as <c>4.7.2</c>.</para>
+    /// <para>Expected outcome: A version such as <c>4.8.0</c>.</para>
     /// </remarks>
     /// <exception cref="InvalidDataException">The client's project file names no Godot SDK version.</exception>
     public static string GodotSdkVersion()

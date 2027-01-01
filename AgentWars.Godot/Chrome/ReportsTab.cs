@@ -128,7 +128,7 @@ internal sealed partial class ReportsTab : VBoxContainer
     private static PanelContainer Entry(ReportEntry entry, bool fresh, FlagAtlas atlas)
     {
         var frame = new PanelContainer { Name = "Report" + entry.Number };
-        frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 10f, ContentMarginBottom = 10f });
+        frame.OverrideStylebox("panel", new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 10f, ContentMarginBottom = 10f });
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 6);
         var head = new HBoxContainer();
@@ -139,7 +139,7 @@ internal sealed partial class ReportsTab : VBoxContainer
             var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 5f, ContentMarginRight = 5f, ContentMarginTop = 1f, ContentMarginBottom = 1f };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
-            tag.AddThemeStyleboxOverride("normal", box);
+            tag.OverrideStylebox("normal", box);
             head.AddChild(tag);
         }
 
@@ -167,7 +167,7 @@ internal sealed partial class ReportsTab : VBoxContainer
             var dot = new Panel { Name = "FreshDot", CustomMinimumSize = new Vector2(7f, 7f), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
             var round = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Selection) };
             round.SetCornerRadiusAll(4);
-            dot.AddThemeStyleboxOverride("panel", round);
+            dot.OverrideStylebox("panel", round);
             head.AddChild(dot);
         }
 

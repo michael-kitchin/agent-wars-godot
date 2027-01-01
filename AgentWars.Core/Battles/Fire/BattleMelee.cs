@@ -36,6 +36,7 @@ public static class BattleMelee
         List<SubUnit> field = [.. all.Where(unit => unit.EmbarkedOn is not { } carrier || !airIds.Contains(carrier))];
         List<Owner> shuffled = Shuffle(context, dice, field);
         HashSet<SubUnitId> removed = [];
+        var hits = new SubUnitHits(context.State.Settings);
         List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers, HexCell Cell)> losses = [];
         List<HexCell> combat = [];
         foreach (HexCell cell in context.Cells)
@@ -48,7 +49,7 @@ public static class BattleMelee
             }
 
             combat.Add(cell);
-            List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> fallen = sides.Count == 2 ? Duel(context, dice, here, sides) : Free(context, dice, here, sides);
+            List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> fallen = sides.Count == 2 ? Duel(context, (dice, hits), here, sides) : Free(context, (dice, hits), here, sides);
             foreach ((SubUnit victim, ImmutableArray<SubUnitId> killers) in fallen)
             {
                 removed.Add(victim.Id);
@@ -56,7 +57,7 @@ public static class BattleMelee
             }
         }
 
-        return Finish(context, dice, losses, combat);
+        return Finish(context, (dice, hits), losses, combat);
     }
 
     /// <summary>Shuffles the sides that fight anywhere in the footprint.</summary>
@@ -119,11 +120,12 @@ public static class BattleMelee
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="context">The battle.</param>
-    /// <param name="dice">The beat's dice.</param>
+    /// <param name="roll">The beat's dice and the melee's hit ledger.</param>
     /// <param name="here">The units of the cell in battle order.</param>
     /// <param name="sides">The two owners, attacker first.</param>
-    private static List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> Duel(BattleContext context, BattleDice dice, List<SubUnit> here, List<Owner> sides)
+    private static List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> Duel(BattleContext context, (BattleDice Dice, SubUnitHits Hits) roll, List<SubUnit> here, List<Owner> sides)
     {
+        (BattleDice dice, SubUnitHits hits) = roll;
         List<SubUnit> attackers = [.. here.Where(unit => unit.Owner == sides[0])];
         List<SubUnit> defenders = [.. here.Where(unit => unit.Owner == sides[1])];
         int attackHits = attackers.Count(unit => Roll(context, dice, unit, true));
@@ -131,8 +133,8 @@ public static class BattleMelee
         ImmutableArray<SubUnitId> attackerIds = [.. attackers.Select(unit => unit.Id)];
         ImmutableArray<SubUnitId> defenderIds = [.. defenders.Select(unit => unit.Id)];
         List<(SubUnit, ImmutableArray<SubUnitId>)> fallen = [];
-        fallen.AddRange(InCasualtyOrder(defenders).Take(attackHits).Select(unit => (unit, attackerIds)));
-        fallen.AddRange(InCasualtyOrder(attackers).Take(defenseHits).Select(unit => (unit, defenderIds)));
+        fallen.AddRange(TakeHits(hits, defenders, attackHits).Select(unit => (unit, attackerIds)));
+        fallen.AddRange(TakeHits(hits, attackers, defenseHits).Select(unit => (unit, defenderIds)));
         return fallen;
     }
 
@@ -144,18 +146,19 @@ public static class BattleMelee
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="context">The battle.</param>
-    /// <param name="dice">The beat's dice.</param>
+    /// <param name="roll">The beat's dice and the melee's hit ledger.</param>
     /// <param name="here">The units of the cell in battle order.</param>
     /// <param name="sides">The owners in shuffled order.</param>
-    private static List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> Free(BattleContext context, BattleDice dice, List<SubUnit> here, List<Owner> sides)
+    private static List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers)> Free(BattleContext context, (BattleDice Dice, SubUnitHits Hits) roll, List<SubUnit> here, List<Owner> sides)
     {
+        (BattleDice dice, SubUnitHits ledger) = roll;
         Dictionary<Owner, int> hits = [];
         foreach (Owner side in sides)
         {
             hits[side] = here.Where(unit => unit.Owner == side).Count(unit => Roll(context, dice, unit, side == sides[0]));
         }
 
-        Dictionary<Owner, List<SubUnit>> remaining = sides.ToDictionary(side => side, side => InCasualtyOrder([.. here.Where(unit => unit.Owner == side)]));
+        Dictionary<Owner, List<SubUnit>> remaining = sides.ToDictionary(side => side, side => here.Where(unit => unit.Owner == side).ToList());
         List<(SubUnit, ImmutableArray<SubUnitId>)> fallen = [];
         foreach (Owner side in sides)
         {
@@ -182,42 +185,61 @@ public static class BattleMelee
                     draw -= count;
                 }
 
-                SubUnit victim = remaining[chosen][0];
-                remaining[chosen].RemoveAt(0);
-                fallen.Add((victim, killers));
+                SubUnit victim = ledger.NextVictim(remaining[chosen])!;
+                if (ledger.Hit(victim, victim.Cell))
+                {
+                    remaining[chosen].Remove(victim);
+                    fallen.Add((victim, killers));
+                }
             }
         }
 
         return fallen;
     }
 
-    /// <summary>Sorts a side's units into casualty order.</summary>
+    /// <summary>Applies a side's hits to the units that they land on.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's stable sort by <c>compareCasualtyOrder</c>.</para>
-    /// <para>When to use: Before hits are taken.</para>
-    /// <para>Expected outcome: The softest first and every missile last. Equal types keep their order.</para>
+    /// <para>Purpose: Each hit goes to the next victim, which leaves the side only when it is destroyed.</para>
+    /// <para>When to use: For each side of a cell with two owners.</para>
+    /// <para>Expected outcome: The destroyed units in the order that they fell. Hits with nobody left are lost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
+    /// <param name="ledger">The melee's hit ledger.</param>
     /// <param name="units">The side's units.</param>
-    private static List<SubUnit> InCasualtyOrder(List<SubUnit> units) =>
-        [.. units.OrderBy(unit => unit, Comparer<SubUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type)))];
+    /// <param name="count">The hits scored against them.</param>
+    private static List<SubUnit> TakeHits(SubUnitHits ledger, List<SubUnit> units, int count)
+    {
+        List<SubUnit> living = [.. units];
+        List<SubUnit> fallen = [];
+        for (int hit = 0; hit < count && ledger.NextVictim(living) is { } victim; hit++)
+        {
+            if (ledger.Hit(victim, victim.Cell))
+            {
+                living.Remove(victim);
+                fallen.Add(victim);
+            }
+        }
+
+        return fallen;
+    }
 
     /// <summary>Builds the result from the losses.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes an air unit's cargo down with it, removes the fallen from the battle and deletes the parents with no sub-unit left.</para>
+    /// <para>Purpose: Takes an air unit's cargo down with it, removes the fallen from the battle, writes the damage of the others and deletes the parents with no sub-unit left.</para>
     /// <para>When to use: Last.</para>
-    /// <para>Expected outcome: With no loss, the same battle and state.</para>
+    /// <para>Expected outcome: With no loss, the same state, and the same battle apart from the damage.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="context">The battle.</param>
-    /// <param name="dice">The beat's dice, for the roll record.</param>
+    /// <param name="roll">The beat's dice, for the roll record, and the melee's hit ledger.</param>
     /// <param name="losses">The fallen, in order, with their killers and the cell.</param>
     /// <param name="combat">The cells that fought.</param>
-    private static MeleeResult Finish(BattleContext context, BattleDice dice, List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers, HexCell Cell)> losses, List<HexCell> combat)
+    private static MeleeResult Finish(BattleContext context, (BattleDice Dice, SubUnitHits Hits) roll, List<(SubUnit Victim, ImmutableArray<SubUnitId> Killers, HexCell Cell)> losses, List<HexCell> combat)
     {
+        (BattleDice dice, SubUnitHits hits) = roll;
         if (losses.Count == 0)
         {
-            return new MeleeResult { State = context.State, Battle = context.Battle, CombatCells = [.. combat], Dice = [.. dice.Rolls] };
+            return new MeleeResult { State = context.State, Battle = hits.Damage.IsEmpty ? context.Battle : context.Battle with { SubUnits = hits.Write(context.Battle.SubUnits) }, CombatCells = [.. combat], Dice = [.. dice.Rolls], Damaged = hits.Damage };
         }
 
         ImmutableArray<SubUnit> all = context.Battle.SubUnits;
@@ -234,7 +256,8 @@ public static class BattleMelee
         return new MeleeResult
         {
             State = state,
-            Battle = context.Battle with { SubUnits = survivors },
+            Battle = context.Battle with { SubUnits = hits.Write(survivors) },
+            Damaged = hits.Damage,
             Kills = [.. kills],
             Removed = [.. removed],
             CombatCells = [.. combat],

@@ -139,12 +139,13 @@ internal sealed class MatchReports
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The step's view.</param>
+    /// <param name="reports">Every seat's report of the turn for a step of every side, and empty for a player's.</param>
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void ShowStep(GameMap map, MatchView view, SeatId? viewer)
+    public void ShowStep(GameMap map, MatchView view, ImmutableArray<TurnReport> reports, SeatId? viewer)
     {
         _atlas ??= FlagAtlas.Load(map);
         _chrome.ReportToast.Dismiss();
-        if (view.Own.LastTurn is { } report && TurnSummary.Build(report, Context(map, view, viewer))?.WithOrigins(_origins.OriginOf) is { } summary)
+        if (StepSummary.Build(view, reports.IsDefault ? [] : reports, Context(map, view, viewer))?.WithOrigins(_origins.OriginOf) is { } summary)
         {
             _chrome.ReportToast.ShowReport(summary, _atlas);
         }
@@ -234,6 +235,20 @@ internal sealed class MatchReports
             _chrome.ReportToast.ShowReport(text, _atlas);
             Toasted?.Invoke(string.Join(" ", text.Sections.SelectMany(section => (section.Title.Length > 0 ? new[] { section.Title } : []).Concat(section.Lines.Select(line => line.Text)))));
         }
+    }
+
+    /// <summary>Readies the log for the match's map before any view is reported.</summary>
+    /// <remarks>
+    /// <para>Purpose: A match that is loaded inside a battle holds its first turn report until the battle closes, and the beats before that must still be filed.</para>
+    /// <para>When to use: Once, after the log is made.</para>
+    /// <para>Expected outcome: Beat reports are filed from the start.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="map">The match's map.</param>
+    public void Prepare(GameMap map)
+    {
+        _map = map;
+        _atlas ??= FlagAtlas.Load(map);
     }
 
     /// <summary>Files a plain notice under the turn that is on screen, with no toast.</summary>

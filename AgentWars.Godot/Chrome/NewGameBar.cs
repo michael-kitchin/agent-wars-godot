@@ -44,7 +44,7 @@ internal sealed partial class NewGameBar : PanelContainer
     {
         CustomMinimumSize = new Vector2(0f, TopBar.BarHeight);
         SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
-        AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = ChromeMetrics.FrameInset });
+        this.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1, ContentMarginLeft = ChromeMetrics.FrameInset });
         var back = new Button { Text = "Back", Name = "Back", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         back.SetTip("Go back to the title screen.");
         back.Pressed += () => BackRequested?.Invoke();

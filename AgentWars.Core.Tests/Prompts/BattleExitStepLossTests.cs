@@ -13,7 +13,7 @@ namespace AgentWars.Core.Tests.Prompts;
 public sealed class BattleExitStepLossTests
 {
     private const string Weakened = "Either ending still destroys every world-map unit, on both sides, that has fewer than half of its sub-units left";
-    private const string WornDown = "Either ending keeps every world-map unit that still has a sub-unit standing: it loses hits for the sub-units it lost, but it is not removed.";
+    private const string WornDown = "Either ending keeps every world-map unit that still has a sub-unit standing: it loses hits to match the hits its sub-units lost, but it is not removed.";
 
     /// <summary>Joins every bullet of a battle's coaching.</summary>
     /// <remarks>

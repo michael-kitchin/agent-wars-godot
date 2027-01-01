@@ -69,11 +69,13 @@ internal sealed partial class TooltipLayer : CanvasLayer
     public override void _Ready()
     {
         Layer = 100;
-        var root = new Control { Name = "TipRoot", Theme = ChromeTheme.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        Theme theme = ChromeTheme.Build();
+        var root = new Control { Name = "TipRoot", Theme = theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+        GC.KeepAlive(theme);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), CornerRadiusTopLeft = ChromeMetrics.PanelRadius, CornerRadiusTopRight = ChromeMetrics.PanelRadius, CornerRadiusBottomLeft = ChromeMetrics.PanelRadius, CornerRadiusBottomRight = ChromeMetrics.PanelRadius, ShadowColor = new Color(0f, 0f, 0f, 0.35f), ShadowSize = 6, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
         box.SetBorderWidthAll(1);
-        _panel.AddThemeStyleboxOverride("panel", box);
+        _panel.OverrideStylebox("panel", box);
         _label.AddThemeFontSizeOverride("normal_font_size", FontSize);
         _label.AddThemeFontSizeOverride("bold_font_size", FontSize);
         _label.AddThemeFontOverride("bold_font", ChromeTheme.Bold);

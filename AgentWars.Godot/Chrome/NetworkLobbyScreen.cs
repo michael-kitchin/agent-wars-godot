@@ -462,7 +462,7 @@ internal sealed partial class NetworkLobbyScreen : Control
         var bar = new PanelContainer { Name = "LobbyFooter", CustomMinimumSize = new Vector2(0f, FooterHeight) };
         bar.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
         bar.OffsetTop = -FooterHeight;
-        bar.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthTop = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
+        bar.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthTop = 1, ContentMarginLeft = 20f, ContentMarginRight = 20f });
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 16);
         _statusLine.AutowrapMode = TextServer.AutowrapMode.Off;

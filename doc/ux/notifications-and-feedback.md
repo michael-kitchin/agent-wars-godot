@@ -36,10 +36,11 @@ An AI commander's words show in a window at the top of the map, left of the cons
 - It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).
 - A long note scrolls inside the window, which is never more than 40 percent of the map high, and nothing is cut.
+- The window opens at the size of its text. Its text is laid out at the final width before the first frame, so it never opens taller and then shrinks.
 
 ### The Map Toast
 
-With step losses on, a turn's toast also says which of the viewer's units were damaged, repaired or worn by weather, as the Reports tab does ([reports-tab.md](reports-tab.md)).
+With step losses on, a turn's toast also lists, under each side, the units that were damaged or worn by weather, and in Updates the viewer's repaired units, as the Reports tab does ([reports-tab.md](reports-tab.md)). In the replay of the running match an observer's turn step shows the same toast with every side ([replay-panel.md](replay-panel.md)).
 
 It sits at the lower right of the map beside the console, 12 px in from the right and bottom edges, as in the reference. It is a third of that map wide, at least 62 px high and at most 40% of the window's height, past which it scrolls. It uses the panel color and the normal text color of [../ui-style-guide.md](../ui-style-guide.md), at 12 px. An error has a light-red border (`#f0a8a8`), and any other message the normal one. The body is the message text with a dismiss control (×).
 
@@ -103,6 +104,7 @@ None.
 ### Other
 
 - A new toast replaces the previous one.
+- A toast opens at the size of its text. Its text is laid out at the final width before the first frame, so it never opens taller and then shrinks.
 - A `RequestRefused` update from the host shows its text as an error toast.
 - When the connection to the host ends by an error, one sentence says so.
 
@@ -120,14 +122,13 @@ None.
 
 ## Strategic and Tactical Differences
 
-In a battle that the player fights, these show as toasts:
+In a battle, every viewer, a player who fights, an observer or a player who watches another battle, gets a toast with each beat's losses by cause, as the reference does, when the beat had any. With step losses on, the toast also has a "Damaged: …" line under each side for the sub-units that were hit and still stand, so a beat that only damaged has a toast too. An observer reads every side under its name. A player who fights also gets these as toasts:
 
-- each beat's losses by cause, when the beat had any;
 - the host's reason for refusing a beat, a cargo edit or the start of a battle;
 - "Could not exit tactical battle." when the host refuses Exit Battle;
 - the battle summary, after the player's own Exit Battle.
 
-The losses and the summary are also filed in Reports ([reports-tab.md](reports-tab.md)). After the battle, the toast "AI planning is still running. Ready will unlock when it finishes." shows while the automatic Ready waits ([modes-and-transitions.md](modes-and-transitions.md)).
+The beat losses and the summary are also filed in Reports ([reports-tab.md](reports-tab.md)). After the battle, the toast "AI planning is still running. Ready will unlock when it finishes." shows while the automatic Ready waits ([modes-and-transitions.md](modes-and-transitions.md)).
 
 ## Several Humans
 
@@ -142,7 +143,7 @@ A toast only ever tells this seat about this seat's own orders and what it saw. 
 
 ## Known Deviations
 
-- **The lines about damaged, repaired and worn units** are not in the reference. They show step losses, which the user asked for ([reports-tab.md](reports-tab.md)).
+- **The lines about damaged, worn and repaired units** are not in the reference, which has no step losses. The user asked for them ([reports-tab.md](reports-tab.md)).
 - **A report toast is spaced and sized as the message window is.** The reference leaves a blank line before each section and gives the toast sizes of its own, and the port matches the message window, by the owner's request of December 25, 2026.
 - **The arrow of a message line is bold.** The reference writes it as plain text before the flag, and the port draws it bold, by the owner's request of December 25, 2026.
 - **The problem notice has no counterpart in the reference.** The reference shows no notice of its own for an error, and a player of the port is sent to a log file instead.

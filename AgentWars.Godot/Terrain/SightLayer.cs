@@ -226,15 +226,17 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
         FreeNodes();
         foreach (SightPart part in geometry.Parts)
         {
+            ArrayMesh shape = MeshOf(part);
             var node = new MeshInstance3D
             {
-                Mesh = MeshOf(part),
+                Mesh = shape,
                 MaterialOverride = part.IsCasing ? _casing : _color,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 CustomAabb = BoxOf(part),
                 Position = new Vector3(0f, part.IsCasing ? 0f : (float)OrderLineLook.CoreLift, 0f),
                 Visible = false,
             };
+            GC.KeepAlive(shape);
             _terrain.ColumnAt(part.Column).AddChild(node);
             _lineNodes.Add(node);
         }
@@ -242,7 +244,9 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
         foreach (IGrouping<int, SightRingPlace> column in geometry.Rings.GroupBy(ring => ring.Column))
         {
             SightRingPlace[] places = [.. column];
-            var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = new QuadMesh { Size = new Vector2(RingHalfSize * 2f, RingHalfSize * 2f), Orientation = PlaneMesh.OrientationEnum.Y }, InstanceCount = places.Length };
+            var quad = new QuadMesh { Size = new Vector2(RingHalfSize * 2f, RingHalfSize * 2f), Orientation = PlaneMesh.OrientationEnum.Y };
+            var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = quad, InstanceCount = places.Length };
+            GC.KeepAlive(quad);
             for (int index = 0; index < places.Length; index++)
             {
                 multi.SetInstanceTransform(index, new Transform3D(Basis.Identity, new Vector3((float)places[index].X, (float)places[index].Y, (float)places[index].Z)));
@@ -257,6 +261,7 @@ internal sealed class SightLayer : IGroundLayer, IDisposable
                 CustomAabb = RibbonMeshes.Box([.. places.SelectMany(place => new[] { (place.X - RingHalfSize, place.Y, place.Z - RingHalfSize), (place.X + RingHalfSize, place.Y, place.Z + RingHalfSize) })]),
                 Visible = false,
             };
+            GC.KeepAlive(multi);
             _terrain.ColumnAt(column.Key).AddChild(node);
             _ringNodes.Add(node);
         }

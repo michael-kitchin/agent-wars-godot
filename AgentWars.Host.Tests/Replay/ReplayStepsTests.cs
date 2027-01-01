@@ -107,6 +107,25 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
         Assert.Empty(own.Sights);
     }
 
+    /// <summary>A step of every side carries every seat's report of the turn, and a seat's step carries none.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves where an observer's update comes from, and that no seat reads another's report.</para>
+    /// <para>When to use: Run it after a change to the replay steps.</para>
+    /// <para>Expected outcome: Two reports for every side on turn 2, none for a seat and none on the first turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void OnlyAnEverySideStepCarriesEveryReport()
+    {
+        using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
+
+        ReplayStep all = ReplaySteps.Build(reader, _map, 2, ReplayViewer.EverySide);
+
+        Assert.Equal([new SeatId(1), new SeatId(2)], all.Reports.Select(report => report.Seat));
+        Assert.Empty(ReplaySteps.Build(reader, _map, 2, ReplayViewer.Of(new SeatId(1))).Reports);
+        Assert.Empty(ReplaySteps.Build(reader, _map, 1, ReplayViewer.EverySide).Reports);
+    }
+
     /// <summary>The first turn has no view before it, and a later turn has one.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the view before.</para>

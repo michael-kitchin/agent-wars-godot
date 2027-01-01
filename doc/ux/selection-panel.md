@@ -15,7 +15,7 @@ Shown in Strategic planning, Waiting and Playback while at least one of this sea
 - **Two states.** Compact shows the summary bar alone. Expanded shows the bar with the details under it. The client opens compact.
 - **Summary bar,** 50 px, from left to right: an expand control, 32 px wide and as high as the bar (a chevron up while compact, down while expanded); two lines of text; the air-strike target list while a strike is aimed; the aim buttons; and a close control of the same size as the expand control, with a divider on its left.
 - **While observing,** a click on a hex selects it and clears the unit selection. The panel then shows only "(code)" and the hex's chips, with no unit rows, and is hidden when no hex is selected.
-- **First line:** the hex code of the first selected unit's hex in parentheses, or "?" when it cannot be found, then " · " and "N selected of M". With exactly one unit selected, its origin flag and name replace the count.
+- **First line:** the hex code of the first selected unit's hex in parentheses, or "?" when it cannot be found, then " · " and "N selected of M". With exactly one unit selected, its origin flag and name replace the count, and the flag, the name and the gap between them show the unit's Bonuses tip. The line has no damage mark or bonus icons.
 
   When selected units also stand in other hexes, the line ends with " · +K elsewhere".
 - **Second line:** a hint for the next gesture, the first that applies:
@@ -82,7 +82,7 @@ Only this seat's units are listed. An enemy hex shows its code and chips and no 
 ## Known Deviations
 
 - **The resize grip** has a strip of its own above the rows, so it never covers one.
-- **Bonuses tip.** The origin flag in the first line and in a unit row shows the Bonuses tip ([stack-callout.md](stack-callout.md)). It shows for every unit that the host sent a birth record for, own or not, and ends with the Service section where the viewer may read the unit's record.
+- **Bonuses tip.** The first line with one unit selected, over its flag, name and gap, and the origin flag in a unit row show the Bonuses tip ([stack-callout.md](stack-callout.md)). In a battle it is the sub-unit's tip. It shows for every unit that the host sent a birth record for, own or not, and ends with the Service section where the viewer may read the unit's record.
 - The buttons show their control tips ([control-tooltips.md](control-tooltips.md)).
 
 ## Open Questions

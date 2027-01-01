@@ -54,13 +54,13 @@ internal sealed partial class LobbyFrame : Control
         Name = "LobbyFrame";
         var box = ChromeTheme.PanelBox();
         var back = new Panel { MouseFilter = MouseFilterEnum.Ignore };
-        back.AddThemeStyleboxOverride("panel", box);
+        back.OverrideStylebox("panel", box);
         back.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(back);
         // The content's own backgrounds are square, so they are cut to the inside of the rounded border.
         var mask = new StyleBoxFlat { BgColor = Colors.White };
         mask.SetCornerRadiusAll(ChromeMetrics.PanelRadius - 1);
-        _clip.AddThemeStyleboxOverride("panel", mask);
+        _clip.OverrideStylebox("panel", mask);
         _clip.Position = new Vector2(1f, 1f);
         AddChild(_clip);
         _content.Position = Vector2.Zero;

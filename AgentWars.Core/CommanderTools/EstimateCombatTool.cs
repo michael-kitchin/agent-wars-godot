@@ -187,7 +187,7 @@ public static class EstimateCombatTool
     /// </remarks>
     /// <param name="units">The side's units.</param>
     /// <param name="byHex">Whether the units stand in their own hexes.</param>
-    private static ImmutableArray<int> Ladder(ImmutableArray<EstimateUnit> units, bool byHex)
+    internal static ImmutableArray<int> Ladder(ImmutableArray<EstimateUnit> units, bool byHex)
     {
         ImmutableArray<HexCell> hexes = [.. units.Select(unit => unit.Cell).Distinct().Order()];
         return UnitStrength.DestroyedByHits([.. units.Select(unit => (byHex ? hexes.IndexOf(unit.Cell) : 0, unit.Type, unit.HitsLeft))]);

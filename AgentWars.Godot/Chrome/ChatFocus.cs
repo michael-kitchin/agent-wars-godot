@@ -26,7 +26,7 @@ internal static class ChatFocus
     public static void Enable(Control control)
     {
         control.FocusMode = Control.FocusModeEnum.All;
-        control.AddThemeStyleboxOverride("focus", Ring);
+        control.OverrideStylebox("focus", Ring);
     }
 
     /// <summary>Draws the ring over a control that has no focus style of its own.</summary>
@@ -41,7 +41,7 @@ internal static class ChatFocus
     {
         if (control.HasFocus())
         {
-            control.DrawStyleBox(Ring, new Rect2(Vector2.Zero, control.Size));
+            control.DrawBox(Ring, new Rect2(Vector2.Zero, control.Size));
         }
     }
 

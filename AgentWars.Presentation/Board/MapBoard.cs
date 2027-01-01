@@ -76,6 +76,7 @@ public sealed class MapBoard : IUnitBoard
         _visible = view.HexSightings.Where(sighting => sighting.IsVisible).Select(sighting => sighting.Cell).ToFrozenSet();
         _explored = view.HexSightings.Select(sighting => sighting.Cell).ToFrozenSet();
         Piles = piles;
+        YearShare = SeasonLight.ShareFor(map, view);
         _pileByCell = piles.ToFrozenDictionary(pile => pile.Cell);
         Marks = MarksFor(map, view, IsExplored);
         LastSeen = viewer is null ? [] : LastSeenFor(view, piles, _visible);
@@ -199,7 +200,7 @@ public sealed class MapBoard : IUnitBoard
     {
         ArgumentNullException.ThrowIfNull(other);
         return ReferenceEquals(this, other) ||
-            (ReferenceEquals(_map, other._map) && Viewer == other.Viewer && IsObserving == other.IsObserving && _fog == other._fog &&
+            (ReferenceEquals(_map, other._map) && YearShare.Equals(other.YearShare) && Viewer == other.Viewer && IsObserving == other.IsObserving && _fog == other._fog &&
             _visible.SetEquals(other._visible) && _explored.SetEquals(other._explored) && _aiSeats.SetEquals(other._aiSeats) &&
             _controllers.Count == other._controllers.Count && _controllers.All(pair => other._controllers.TryGetValue(pair.Key, out Owner owner) && owner == pair.Value) &&
             _homeSeats.Count == other._homeSeats.Count && _homeSeats.All(pair => other._homeSeats.TryGetValue(pair.Key, out ImmutableArray<SeatId> seats) && seats.SequenceEqual(pair.Value)) &&
@@ -227,6 +228,15 @@ public sealed class MapBoard : IUnitBoard
     /// </remarks>
     public GameMap Map => _map;
 
+    /// <summary>The place in the year of the board's date, for the light of the season.</summary>
+    /// <remarks>
+    /// <para>Purpose: The light follows the date that the top bar shows (<see cref="SeasonLight.ShareFor"/>).</para>
+    /// <para>When to use: When the map shows the board.</para>
+    /// <para>Expected outcome: A share from 0 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double YearShare { get; }
+
     /// <summary>Tells whether the viewer has explored a hex.</summary>
     /// <remarks>
     /// <para>Purpose: Airport and seaport glyphs show only on hexes that the seat has explored. With fog off, or for every side, every hex counts as explored.</para>
@@ -239,7 +249,7 @@ public sealed class MapBoard : IUnitBoard
 
     /// <summary>Gives how a hex is drawn on the ground.</summary>
     /// <remarks>
-    /// <para>Purpose: Joins terrain color, the territory border, the home line, whether the hex is explored, and selection into one look. The ground is never tinted.</para>
+    /// <para>Purpose: Joins terrain color, the territory border, the home line, whether the hex is explored, and selection into one look. The ground color is never a side's color: the border glow is drawn over it.</para>
     /// <para>When to use: For every hex when a view arrives, and when the selected hex changes.</para>
     /// <para>Expected outcome: The terrain's color. A hex whose controller the seat knows has a border in the controller's map color, or in the Neutral outline color for Neutral. A home hex always has a border, gray when nobody holds it or the seat does not know, and a dashed line in its seat's map color, or dark gray when several homes share it.</para>
     /// <para>Exceptions: None.</para>
@@ -251,11 +261,13 @@ public sealed class MapBoard : IUnitBoard
         bool explored = IsExplored(cell) && _map.Hexes.ContainsKey(cell);
         RgbColor ground = !_map.Hexes.TryGetValue(cell, out StrategicHex? hex) ? TerrainPalette.OffMap : explored ? GroundColors.Of(_map)[cell] : TerrainPalette.Unexplored;
         TerrainKind? terrain = hex is not null && explored ? TerrainPalette.MaterialKindOf(cell, hex.Terrain) : null;
+        // A hex that fog hides from the viewer now, though it was explored.
+        bool dimmed = _fog && explored && !_visible.Contains(cell);
         bool known = _controllers.TryGetValue(cell, out Owner controller);
         ImmutableArray<SeatId> homes = _homeSeats.GetValueOrDefault(cell, []);
         if (!known && homes.IsEmpty)
         {
-            return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain };
+            return new CellLook { Ground = ground, Side = default, HasBorder = false, Explored = explored, Selected = selected, Terrain = terrain, Dimmed = dimmed };
         }
 
         RgbColor border = !known ? UnknownBorder : SeatPalettes.Of(controller).Outline;
@@ -265,7 +277,7 @@ public sealed class MapBoard : IUnitBoard
         }
 
         RgbColor home = homes.Length == 1 ? SeatPalettes.Of(homes[0]).Map : SharedHome;
-        return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain };
+        return new CellLook { Ground = ground, Side = border, HasBorder = true, Explored = explored, Selected = selected, Home = home, HasHome = !homes.IsEmpty, Terrain = terrain, Dimmed = dimmed };
     }
 
     /// <summary>Gives a hex's controller as this seat knows it.</summary>

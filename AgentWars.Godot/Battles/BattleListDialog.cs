@@ -156,7 +156,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         foreach (BattleListRow row in model.Rows)
         {
             var radio = new CheckBox { ButtonGroup = group, FocusMode = FocusModeEnum.All, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
-            radio.AddThemeStyleboxOverride("focus", focus);
+            radio.OverrideStylebox("focus", focus);
             radio.Toggled += on =>
             {
                 if (on)
@@ -173,6 +173,8 @@ internal sealed partial class BattleListDialog : ModalDialog
             AddCell(2, Wrapped(row.Yours), false, lineAbove);
             AddCell(3, EnemyCell(row), false, lineAbove);
         }
+
+        GC.KeepAlive(group);
 
         if (model.WorldMapHeading is { } heading)
         {
@@ -258,7 +260,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         box.SetCornerRadiusAll(2);
         box.SetContentMarginAll(0f);
         var frame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        frame.AddThemeStyleboxOverride("panel", box);
+        frame.OverrideStylebox("panel", box);
         frame.AddChild(_table);
         return frame;
     }
@@ -294,7 +296,7 @@ internal sealed partial class BattleListDialog : ModalDialog
 
         // As the reference's table, a header sits at the bottom of its cell and a row's cells at the top, so a tall hex tip leaves the other columns on its first line.
         content.SizeFlagsVertical = head ? SizeFlags.ShrinkEnd : SizeFlags.ShrinkBegin;
-        cell.AddThemeStyleboxOverride("panel", box);
+        cell.OverrideStylebox("panel", box);
         cell.AddChild(content);
         _columns[column].Add(cell);
         _table.AddChild(cell);
@@ -389,7 +391,7 @@ internal sealed partial class BattleListDialog : ModalDialog
         var dot = new Panel { CustomMinimumSize = new Vector2(10f, 10f), SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var box = new StyleBoxFlat { BgColor = owner is { } known ? ChromeTheme.ToColor(SeatPalettes.Of(known).Map) : new Color("9D174D") };
         box.SetCornerRadiusAll(5);
-        dot.AddThemeStyleboxOverride("panel", box);
+        dot.OverrideStylebox("panel", box);
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 6);
         line.AddChild(dot);

@@ -42,12 +42,12 @@ public static class StrengthRuleText
             + $"Each defender that can fire at air rolls anti-air until the aircraft is destroyed, and each success costs it one hit. Unit Status shows a unit's hits left out of its hits as Strength, such as 2/3, and the same for an enemy unit in view. "
             + $"At the end of a turn a damaged unit that is not aboard a carrier regains one hit in a city its side controls where no other side, Neutral included, has a unit, when the city's stored points and city cells pay the price: "
             + $"infantry {Price(UnitType.Infantry)}, armor {Price(UnitType.Armor)}, naval {Price(UnitType.Naval)} (needs a seaport), air {Price(UnitType.Air)} (needs an airport). The most damaged unit is repaired first, and the price comes out of the city's production. "
-            + $"A damaged unit brings fewer sub-units into a tactical battle: {BattleCounts()}.");
+            + $"A damaged unit brings all its sub-units into a tactical battle, each with the hits the unit has left.");
     }
 
     /// <summary>The rule of step losses inside a battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Damaged units bring fewer sub-units, and a battle wears a unit down without removing it while a sub-unit survives.</para>
+    /// <para>Purpose: Damaged units bring damaged sub-units, and a battle wears a unit down without removing it while a sub-unit survives.</para>
     /// <para>When to use: In the combat rules of a battle.</para>
     /// <para>Expected outcome: Null with step losses off.</para>
     /// <para>Exceptions: None.</para>
@@ -56,9 +56,11 @@ public static class StrengthRuleText
     public static string? BattleStepLosses(RuleTextGates gates)
     {
         ArgumentNullException.ThrowIfNull(gates);
+        int Hits(UnitType type) => UnitStrength.MaxHits(gates.Settings, type);
         return gates.Settings.StepLosses
-            ? $"Step losses are on. A damaged unit brought fewer sub-units into this battle: {BattleCounts()}. A sub-unit still falls to one hit. "
-                + $"After the battle each unit keeps the damage that its lost sub-units stand for, and no unit is removed while one of its sub-units survives."
+            ? $"Step losses are on. A unit that entered this battle damaged brought all its sub-units, each with the hits the unit had left. A sub-unit takes the same number of hits as a unit of its type: infantry {Hits(UnitType.Infantry)}, armor {Hits(UnitType.Armor)}, naval {Hits(UnitType.Naval)}, air {Hits(UnitType.Air)}, missile {Hits(UnitType.Missile)}. "
+                + $"The casualty order still picks the type that takes a hit, and within that type the hit goes to the sub-unit with the most hits left. A fortification takes a hit before any sub-unit does. A damaged sub-unit fights at full strength, and nothing is repaired during a battle. "
+                + $"After the battle a unit's hits left follow from all the hits its surviving sub-units have left, and no unit is removed while one of its sub-units survives."
             : null;
     }
 
@@ -107,22 +109,5 @@ public static class StrengthRuleText
             $"Weather attrition: at the end of a turn, each infantry and armor unit in rain, snow, or heat that it is not tagged for rolls a d20 and loses one hit on {AttritionRules.Threshold(gates.MapId, level)} or lower. "
             + $"Attrition never takes a unit's last hit, and a carried unit does not roll. "
             + $"A unit is sheltered in a hex its side controls with at least {gates.Rules.NavalMinUrbanCells} intact city cells.");
-    }
-
-    /// <summary>The sub-units of damaged units.</summary>
-    /// <remarks>
-    /// <para>Purpose: The same words for both rules that name them.</para>
-    /// <para>When to use: By the step losses rules.</para>
-    /// <para>Expected outcome: The counts of each type.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static string BattleCounts()
-    {
-        static int Count(UnitType type, int hits) => BattleStrength.Count(type, hits);
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"infantry {Count(UnitType.Infantry, 1)} instead of {Count(UnitType.Infantry, 2)} with 1 hit left; "
-            + $"armor and naval {Count(UnitType.Armor, 2)} with 2 hits left and {Count(UnitType.Armor, 1)} with 1, instead of {Count(UnitType.Armor, 3)}; "
-            + $"air {Count(UnitType.Air, 1)} instead of {Count(UnitType.Air, 2)} with 1 hit left");
     }
 }

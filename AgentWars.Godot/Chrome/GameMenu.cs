@@ -45,7 +45,7 @@ internal sealed partial class GameMenu : PanelContainer
         Visible = false;
         CustomMinimumSize = new Vector2(MenuWidth, 0f);
         var box = ChromeTheme.PanelBox(margins: new PanelMargins(0f, 0f, ChromeMetrics.PanelRadius, ChromeMetrics.PanelRadius));
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         _rows.AddThemeConstantOverride("separation", 0);
         AddChild(_rows);
         anchor.Pressed += Toggle;
@@ -233,12 +233,12 @@ internal sealed partial class GameMenu : PanelContainer
         button.AddThemeFontSizeOverride("font_size", 13);
         foreach (string state in new[] { "normal", "pressed", "disabled" })
         {
-            button.AddThemeStyleboxOverride(state, RowBox(ChromeColors.Panel));
+            button.OverrideStylebox(state, RowBox(ChromeColors.Panel));
         }
 
         foreach (string state in new[] { "hover", "hover_pressed", "focus" })
         {
-            button.AddThemeStyleboxOverride(state, RowBox(ChromeColors.Raised));
+            button.OverrideStylebox(state, RowBox(ChromeColors.Raised));
         }
 
         button.AddThemeColorOverride("font_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));

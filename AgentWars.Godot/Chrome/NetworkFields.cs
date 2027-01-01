@@ -28,7 +28,7 @@ internal static class NetworkFields
             var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Field), BorderColor = ChromeTheme.ToColor(state == "focus" ? ChromeColors.Accent : ChromeColors.FieldBorder), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 4f, ContentMarginBottom = 4f };
             box.SetBorderWidthAll(state == "focus" ? 2 : 1);
             box.SetCornerRadiusAll(4);
-            edit.AddThemeStyleboxOverride(state, box);
+            edit.OverrideStylebox(state, box);
         }
 
         edit.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.FieldText));
@@ -68,7 +68,7 @@ internal static class NetworkFields
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Selection), ContentMarginLeft = 5f, ContentMarginRight = 5f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.SetCornerRadiusAll(3);
         var tag = new PanelContainer { Name = "NewTag", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
-        tag.AddThemeStyleboxOverride("panel", box);
+        tag.OverrideStylebox("panel", box);
         var label = new Label { Text = "NEW" };
         label.AddThemeFontSizeOverride("font_size", 9);
         label.AddThemeFontOverride("font", ChromeTheme.Bold);

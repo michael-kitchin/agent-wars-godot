@@ -61,7 +61,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
         _shown = [.. Enumerable.Repeat(WeatherState.Mild, _surface.Cells.Length)];
         byte[] cells = WeatherCellTable.Encode(_shown);
         _cellsImage = Image.CreateFromData(cells.Length / 4, 1, false, Image.Format.Rgba8, cells);
-        _cellsTexture = ImageTexture.CreateFromImage(_cellsImage);
+        _cellsTexture = HeldCalls.TextureOf(_cellsImage);
         WeatherUniforms uniforms = terrain.Weather;
         uniforms.SetMap(new Vector2((float)_surface.Frame.WorldWidth, (float)_surface.Frame.WorldDepth), _surface.Frame.Wraps);
         uniforms.SetCells(_cellsTexture);
@@ -190,7 +190,7 @@ internal sealed partial class MapWeather : Node3D, IGroundLayer, ILookSwitchLaye
     {
         if (_gridTexture is null)
         {
-            _gridTexture = ImageTexture.CreateFromImage(image);
+            _gridTexture = HeldCalls.TextureOf(image);
         }
         else
         {

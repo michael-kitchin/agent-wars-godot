@@ -153,7 +153,7 @@ internal sealed partial class LiveReplay : Node
     {
         _parts = parts;
         Name = "LiveReplay";
-        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver, Dialogs = parts.Dialogs, Strategic = () => parts.Live.Shown?.View, Viewer = parts.Viewer });
+        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver, Dialogs = parts.Dialogs, Strategic = () => parts.Live.Shown?.View, Viewer = () => parts.Live.Shown is { } shown && shown.Board.IsObserving ? null : parts.Viewer() });
     }
 
     /// <summary>Adds the replay of the beats as a child, so that it runs each frame.</summary>

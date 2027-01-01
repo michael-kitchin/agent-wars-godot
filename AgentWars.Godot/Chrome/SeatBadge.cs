@@ -40,6 +40,6 @@ internal sealed partial class SeatBadge : Label
         AddThemeFontSizeOverride("font_size", 8);
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(colors.Map), ContentMarginLeft = 0f, ContentMarginRight = 0f, ContentMarginTop = 0f, ContentMarginBottom = 0f };
         box.SetCornerRadiusAll(2);
-        AddThemeStyleboxOverride("normal", box);
+        this.OverrideStylebox("normal", box);
     }
 }

@@ -1,11 +1,16 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Fire;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Briefings;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Losses;
+using AgentWars.Core.State;
 using AgentWars.Core.Terrain;
+using AgentWars.Core.Units;
 using AgentWars.Core.Views;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Tooltips;
 
 namespace AgentWars.Presentation.Battles.Planning;
@@ -66,12 +71,21 @@ public static class BattleHexTooltip
         }
 
         TipText hex = HexTooltipLine.Stack(lines);
-        if (UnitTip(planning, cell, identityOf) is { } bonuses)
-        {
-            return new TipText([.. hex.Lines, [new TipRun(string.Empty, TipRunStyle.SectionGap)], .. bonuses.Lines]);
-        }
+        return UnitTip(planning, cell, identityOf) is { } bonuses ? Followed(hex, bonuses) : hex;
+    }
 
-        return hex;
+    /// <summary>Joins two tips into one, with a gap between them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex's facts, followed by the tip of the one unit under the pointer, so that neither is dropped.</para>
+    /// <para>When to use: Where one panel has to hold both.</para>
+    /// <para>Expected outcome: The first tip's lines, a section gap, then the second's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="first">The tip on top.</param>
+    /// <param name="second">The tip under it.</param>
+    private static TipText Followed(TipText first, TipText second)
+    {
+        return new TipText([.. first.Lines, [new TipRun(string.Empty, TipRunStyle.SectionGap)], .. second.Lines]);
     }
 
     /// <summary>Gives the tip of the one unit on a cell: its Unit, DOB and Mercenary lines and its Bonuses.</summary>
@@ -87,10 +101,61 @@ public static class BattleHexTooltip
     public static TipText? UnitTip(BattlePlanning planning, HexCell cell, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
     {
         ArgumentNullException.ThrowIfNull(planning);
-        return LoneUnit(planning, cell) is { } unit && identityOf?.Invoke(unit) is { } token
-            ? BonusesTip.Describe(token.Birth, planning.Context.State.Settings.Bonuses, token.Identity)
+        return LoneUnit(planning, cell) is { } unit ? Describe(planning, unit, identityOf) : null;
+    }
+
+    /// <summary>Gives the tip of one sub-unit, wherever it stands and whatever stands with it.</summary>
+    /// <remarks>
+    /// <para>Purpose: The rows of a battle's stack callout and selection panel name units that share a cell, so <see cref="UnitTip"/>, which reads a cell, can't describe them.</para>
+    /// <para>When to use: For a row of a battle's board, whose unit ID is the stand-in of a sub-unit.</para>
+    /// <para>Expected outcome: The same tip as the sub-unit's piece has when it stands alone, or null for an ID that names no sub-unit of the battle and for a unit with no known identity.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> when the planning is null.</para>
+    /// </remarks>
+    /// <param name="planning">The battle's planning state.</param>
+    /// <param name="standIn">The stand-in of the sub-unit (<see cref="TacticalLossIds.Encode"/>).</param>
+    /// <param name="identityOf">Gives the identity and birth facts of a unit's tip, or null when the unit has none.</param>
+    public static TipText? SubUnitTip(BattlePlanning planning, UnitId standIn, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
+    {
+        ArgumentNullException.ThrowIfNull(planning);
+        return TacticalLossIds.Decode(standIn) is { } id && planning.Battle.SubUnits.FirstOrDefault(unit => unit.Id == id) is { } found
+            ? Describe(planning, found, identityOf)
             : null;
     }
+
+    /// <summary>Writes the tip of a sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A piece and a row that name the same sub-unit read the same.</para>
+    /// <para>When to use: By <see cref="UnitTip"/> and <see cref="SubUnitTip"/>.</para>
+    /// <para>Expected outcome: The parent's tip with the sub-unit's name, as the battle's rows and reports write it, and its own strength in place of the parent's, or null for a unit with no known identity.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="planning">The battle's planning state.</param>
+    /// <param name="unit">The sub-unit.</param>
+    /// <param name="identityOf">Gives the identity and birth facts of a unit's tip, or null when the unit has none.</param>
+    private static TipText? Describe(BattlePlanning planning, SubUnit unit, Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? identityOf)
+    {
+        if (identityOf?.Invoke(unit) is not { } token)
+        {
+            return null;
+        }
+
+        MatchSettings settings = planning.Context.State.Settings;
+        return BonusesTip.Describe(token.Birth, settings.Bonuses, token.Identity is { } identity ? identity with { Name = BattleLabels.Of(unit.Id), Strength = StrengthOf(settings, unit) } : null);
+    }
+
+    /// <summary>The hits a sub-unit has left, for its tip.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit's own strength, not its parent's from before the battle. Nothing is repaired in a battle, so there is no price.</para>
+    /// <para>When to use: By <see cref="Describe"/>.</para>
+    /// <para>Expected outcome: Null with step losses off and for a missile.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="settings">The options of the match.</param>
+    /// <param name="unit">The sub-unit.</param>
+    private static StrengthLine? StrengthOf(MatchSettings settings, SubUnit unit) =>
+        unit.Type != UnitType.Missile && StrengthText.Of(settings, unit.Type, unit.StepsLost) is { } numbers
+            ? new StrengthLine(numbers, DamageMarks.Of(settings, unit.Type, unit.StepsLost), null)
+            : null;
 
     /// <summary>Tells whether a cell has a unit tip, without writing it.</summary>
     /// <remarks>

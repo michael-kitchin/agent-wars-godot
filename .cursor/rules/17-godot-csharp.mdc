@@ -1,15 +1,15 @@
 ---
-description: "17 — Godot 4.7 C# rules: 4.x APIs, node scripts, signals, and threading"
+description: "17 — Godot 4.8 C# rules: 4.x APIs, node scripts, signals, and threading"
 alwaysApply: true
 ---
 
-# 17 — Godot 4.7 C#
+# 17 — Godot 4.8 C#
 
 These rules apply to `AgentWars.Godot`, the only project that may reference Godot. It handles presentation and input: it draws seat views and turns input into requests. Game rules, dice rolls, database access, and model calls belong on the host.
 
 The disposable toy in `learning/HexToy/` is the exception: its `HexToy.Client` project also references Godot, and these rules apply to it too.
 
-Godot examples online are often written for Godot 3 or in GDScript. Check any API you are unsure of against the Godot 4.7 documentation or the installed `GodotSharp` package. When an agent makes a Godot version mistake that this file does not cover, add it here.
+Godot examples online are often written for Godot 3 or in GDScript. Check any API you are unsure of against the Godot 4.8 documentation or the installed `GodotSharp` package. When an agent makes a Godot version mistake that this file does not cover, add it here.
 
 ## Node Scripts
 
@@ -20,6 +20,7 @@ Godot examples online are often written for Godot 3 or in GDScript. Check any AP
 - Free nodes with `QueueFree()`.
 - Use .NET collections. Use `Godot.Collections` types only where an engine API needs them.
 - Declare a `Godot.Collections` array or dictionary that you pass to an engine call with `using var`. A binding reads only its native handle, so a garbage collection during the call can run the finalizer and free the native collection while Godot still reads it. `GodotCollectionLifetimeTests` in the guardrail tests checks this.
+- Hand a resource made in code (a style box, mesh, texture, material, theme or input event) to Godot through `HeldCalls`, or keep it in a local and call `GC.KeepAlive` after the property or call that takes it. A binding passes only the native pointer, so a collection during the call can leave the resource with an empty handle, which Godot logs as "Handle is not initialized". `GodotResourceLifetimeTests` in the guardrail tests checks the calls and the properties set in place, but not a resource that a method returns or a local without `GC.KeepAlive`.
 
 ## Signals
 

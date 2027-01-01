@@ -234,12 +234,12 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         _footer.AddChild(AutoAdvance);
         _footer.AddChild(ReadyControl);
         var footerBox = new PanelContainer();
-        footerBox.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1 });
+        footerBox.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), ContentMarginLeft = 12f, ContentMarginRight = 12f, ContentMarginTop = 10f, ContentMarginBottom = 10f, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthTop = 1 });
         footerBox.AddChild(_footer);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", 0);
         var headerMargin = new PanelContainer();
-        headerMargin.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = ChromeMetrics.FrameInset, ContentMarginRight = ChromeMetrics.FrameInset, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
+        headerMargin.OverrideStylebox("panel", new StyleBoxFlat { BgColor = Colors.Transparent, ContentMarginLeft = ChromeMetrics.FrameInset, ContentMarginRight = ChromeMetrics.FrameInset, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthBottom = 1 });
         headerMargin.AddChild(header);
         content.AddChild(headerMargin);
         var body = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -263,11 +263,11 @@ internal sealed partial class ConsoleFrame : HBoxContainer
         content.AddChild(body);
         content.AddChild(footerBox);
         var flat = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Panel), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 };
-        _panel.AddThemeStyleboxOverride("panel", flat);
+        _panel.OverrideStylebox("panel", flat);
         _panel.AddChild(content);
         AddChild(_panel);
         var rail = new PanelContainer { CustomMinimumSize = new Vector2(RailWidth, 0f) };
-        rail.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Rail), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 });
+        rail.OverrideStylebox("panel", new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Rail), BorderColor = ChromeTheme.ToColor(ChromeColors.Border), BorderWidthLeft = 1 });
         var railColumn = new VBoxContainer();
         railColumn.AddThemeConstantOverride("separation", 0);
         _rail.AddThemeConstantOverride("separation", 0);
@@ -305,7 +305,7 @@ internal sealed partial class ConsoleFrame : HBoxContainer
                 count.CustomMinimumSize = new Vector2(16f, 16f);
                 count.HorizontalAlignment = HorizontalAlignment.Center;
                 count.AddThemeFontSizeOverride("font_size", 10);
-                count.AddThemeStyleboxOverride("normal", ConsoleRail.RailBox(ChromeColors.Attack, false, 8));
+                count.OverrideStylebox("normal", ConsoleRail.RailBox(ChromeColors.Attack, false, 8));
                 count.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
                 count.OffsetLeft = -22f;
                 count.OffsetRight = -6f;

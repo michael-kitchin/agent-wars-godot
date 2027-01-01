@@ -328,8 +328,13 @@ internal sealed partial class StartCurtain : CanvasLayer
     /// </remarks>
     /// <param name="image">The screen's picture.</param>
     /// <returns>The control.</returns>
-    private static TextureRect Picture(Image image) =>
-        new() { Texture = ImageTexture.CreateFromImage(image), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
+    private static TextureRect Picture(Image image)
+    {
+        ImageTexture texture = HeldCalls.TextureOf(image);
+        var picture = new TextureRect { Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered };
+        GC.KeepAlive(texture);
+        return picture;
+    }
 
     /// <summary>Fades the picture out and frees the curtain.</summary>
     /// <remarks>

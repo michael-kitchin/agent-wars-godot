@@ -472,10 +472,7 @@ internal sealed class BattleHost : IDisposable
             bool handed = BattleViewer.ChangedHands(_shown, view);
             if (item.Playback is { } playback && _shown is { } before && view.Beat > before.Beat)
             {
-                if (_human.IsParty(view))
-                {
-                    _human.BeatStarts(before, view, playback);
-                }
+                _human.BeatStarts(before, view, playback);
 
                 _player.Start(_map!, _board!, BoardOf(view), playback, view.Beat - 1, () => Present(view));
             }
@@ -512,10 +509,7 @@ internal sealed class BattleHost : IDisposable
             if (item.Playback is { } last && _shown is { } onScreen)
             {
                 BattleView over = BattleOutcome.Choose(item.Final, onScreen, last, notice.EndReason);
-                if (_human.IsParty(onScreen))
-                {
-                    _human.BeatStarts(onScreen, over, last);
-                }
+                _human.BeatStarts(onScreen, over, last);
 
                 _player.Start(_map!, _board!, BoardOf(over), last, onScreen.Beat, () => _ending.Conclude(notice, _shown = over));
             }
@@ -564,7 +558,7 @@ internal sealed class BattleHost : IDisposable
     /// <summary>Makes the units of a battle view, as the newest world view's seats see them.</summary>
     /// <param name="view">The view.</param>
     private BattleUnitBoard BoardOf(BattleView view) =>
-        BattleUnitBoard.Create(view, _world.Viewer, _world.AiSeats(), _world.Observing, BattleUnitOrigins.Of(_world.View, _world.Births));
+        BattleUnitBoard.Create(view, _world.Viewer, _world.AiSeats(), _world.Observing, BattleUnitOrigins.Of(_world.View, _world.Births), _world.View?.Settings);
 
     /// <summary>Closes the battle, gives the world map back and releases what was held.</summary>
     private void Close()

@@ -220,12 +220,12 @@ internal sealed partial class MinimapPanel : Control
     private static void Dress(Button button, PanelCorners corners)
     {
         var none = PanelMargins.All(0f);
-        button.AddThemeStyleboxOverride("normal", ChromeTheme.PanelBox(none, corners: corners));
-        button.AddThemeStyleboxOverride("hover", ChromeTheme.PanelBox(none, background: ChromeColors.Raised, corners: corners));
-        button.AddThemeStyleboxOverride("pressed", ChromeTheme.PanelBox(none, background: ChromeColors.Divider, corners: corners));
+        button.OverrideStylebox("normal", ChromeTheme.PanelBox(none, corners: corners));
+        button.OverrideStylebox("hover", ChromeTheme.PanelBox(none, background: ChromeColors.Raised, corners: corners));
+        button.OverrideStylebox("pressed", ChromeTheme.PanelBox(none, background: ChromeColors.Divider, corners: corners));
         StyleBoxFlat focus = ChromeTheme.PanelBox(none, border: ChromeColors.Accent, corners: corners);
         focus.DrawCenter = false;
-        button.AddThemeStyleboxOverride("focus", focus);
+        button.OverrideStylebox("focus", focus);
         foreach (string state in new[] { "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color" })
         {
             button.AddThemeColorOverride(state, ChromeTheme.ToColor(ChromeColors.Text));
@@ -310,7 +310,7 @@ internal sealed partial class MinimapPanel : Control
             if (done.IsCompletedSuccessfully)
             {
                 MinimapImage image = done.Result;
-                _texture = ImageTexture.CreateFromImage(Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Rgba));
+                _texture = HeldCalls.TextureOf(Image.CreateFromData(image.Width, image.Height, false, Image.Format.Rgba8, image.Rgba));
                 Redraw();
             }
             else
@@ -349,7 +349,7 @@ internal sealed partial class MinimapPanel : Control
     {
         if (_surface is not null)
         {
-            DrawStyleBox(ChromeTheme.PanelBox(), new Rect2(Vector2.Zero, Size));
+            this.DrawBox(ChromeTheme.PanelBox(), new Rect2(Vector2.Zero, Size));
         }
     }
 

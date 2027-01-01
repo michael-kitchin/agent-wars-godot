@@ -25,7 +25,7 @@ def make_zip(path: Path, members: dict[str, bytes]) -> Path:
 
 def editor_members(consoles: int = 1) -> dict[str, bytes]:
     """The members of a fake editor zip with the real top folder."""
-    members = {f"{TOP}/Godot_v4.7.2-stable_mono_win64.exe": b"x", f"{TOP}/GodotSharp/a.dll": b"x"}
+    members = {f"{TOP}/Godot_v4.8-stable_mono_win64.exe": b"x", f"{TOP}/GodotSharp/a.dll": b"x"}
     for index in range(consoles):
         members[f"{TOP}/Godot_{index}_console.exe"] = b"x"
     return members
@@ -98,7 +98,7 @@ class TemplateTests(Base):
         editor = base / "editor" / TOP
         editor.mkdir(parents=True)
         target = godot.install_templates(make_zip(base / "t.tpz", template_members()), editor)
-        self.assertEqual(editor / "editor_data" / "export_templates" / "4.7.2.stable.mono", target)
+        self.assertEqual(editor / "editor_data" / "export_templates" / "4.8.stable.mono", target)
         self.assertTrue((target / "windows_release_x86_64.exe").is_file())
         self.assertTrue((editor / "_sc_").is_file())
         self.assertEqual(0, (editor / "_sc_").stat().st_size)
@@ -107,7 +107,7 @@ class TemplateTests(Base):
         """Templates for another version fail."""
         base = self.folder()
         with self.assertRaises(ValueError):
-            godot.install_templates(make_zip(base / "t.tpz", template_members("4.7.1.stable.mono")), base)
+            godot.install_templates(make_zip(base / "t.tpz", template_members("4.7.2.stable.mono")), base)
 
 
 class DestinationTests(Base):
@@ -202,8 +202,10 @@ class ProjectVersionTests(unittest.TestCase):
         match = re.search(r"Godot\.NET\.Sdk/(?P<version>[^\s\"]+)", project)
         self.assertIsNotNone(match)
         assert match is not None
-        self.assertEqual(godot.GODOT_VERSION, f"{match.group('version')}-stable")
-        self.assertEqual(f"{match.group('version')}.stable.mono", godot.TEMPLATE_VERSION)
+        # The engine's releases leave a zero patch out of their names (4.8), and the NuGet package keeps it (4.8.0).
+        engine = re.sub(r"^(\d+\.\d+)\.0$", r"\1", match.group("version"))
+        self.assertEqual(godot.GODOT_VERSION, f"{engine}-stable")
+        self.assertEqual(f"{engine}.stable.mono", godot.TEMPLATE_VERSION)
 
 
 if __name__ == "__main__":

@@ -52,11 +52,11 @@ public static class BeatActivityPolicy
         return Killers(playback).Any(ids.Contains);
     }
 
-    /// <summary>Tells whether another seat's sub-units marched, fired or scored a kill on the beat.</summary>
+    /// <summary>Tells whether another seat's sub-units marched, fired, scored a kill or damaged a sub-unit of the seat on the beat.</summary>
     /// <remarks>
-    /// <para>Purpose: Enemy-observable detection. Neutral fire does not count. A march that stayed on its cell does not either.</para>
+    /// <para>Purpose: Enemy-observable detection. Neutral fire that damages nothing of the seat does not count. A march that stayed on its cell does not either.</para>
     /// <para>When to use: For the seat that is asked.</para>
-    /// <para>Expected outcome: True when another seat marched to a new cell, fired or scored a kill.</para>
+    /// <para>Expected outcome: True when another seat marched to a new cell, fired or scored a kill, or a sub-unit of the seat was hit and still stands.</para>
     /// <para>Exceptions: An argument null exception when an argument is missing.</para>
     /// </remarks>
     /// <param name="state">The match, whose seats name the owner of an ID.</param>
@@ -79,6 +79,12 @@ public static class BeatActivityPolicy
             }
         }
         else if (playback.LeadMoves.Any(HasMoved) || playback.LeadFired)
+        {
+            return true;
+        }
+
+        // Return fire or anti-air fire that only damaged a sub-unit of the seat is the enemy's doing too.
+        if (playback.Damaged.Any(row => row.Owner == own))
         {
             return true;
         }

@@ -72,7 +72,7 @@ internal static class SelectionHeader
         box.SetCornerRadiusAll(10);
         box.SetBorderWidthAll(1);
         var panel = new PanelContainer { Name = chip.Kind, MouseFilter = Control.MouseFilterEnum.Ignore };
-        panel.AddThemeStyleboxOverride("panel", box);
+        panel.OverrideStylebox("panel", box);
         var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         line.AddThemeConstantOverride("separation", 4);
         if (TipPictures.Of(chip.Icon) is { } picture)
@@ -116,7 +116,7 @@ internal static class SelectionHeader
         {
             if (run.FlagCode is not null)
             {
-                label.AddImage(TipPictures.Flag(flags.Atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight, null, InlineAlignment.Center);
+                label.PutImage(TipPictures.Flag(flags.Atlas, run.FlagCode), TipPictures.ChipWidth, TipPictures.ChipHeight);
                 label.AddText(" ");
             }
 

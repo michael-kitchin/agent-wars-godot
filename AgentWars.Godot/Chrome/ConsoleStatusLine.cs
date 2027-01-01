@@ -50,7 +50,7 @@ internal sealed partial class ConsoleStatusLine : HBoxContainer
         AddThemeConstantOverride("separation", 6);
         MouseFilter = MouseFilterEnum.Ignore;
         _face.SetCornerRadiusAll(4);
-        _dot.AddThemeStyleboxOverride("panel", _face);
+        _dot.OverrideStylebox("panel", _face);
         foreach (Label label in new[] { _label, _model, _cost })
         {
             label.AddThemeFontSizeOverride("font_size", 12);

@@ -131,7 +131,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         var panel = new PanelContainer { Name = "Order", MouseFilter = MouseFilterEnum.Stop };
         var box = new StyleBoxFlat { BgColor = isSelected ? SelectionGold with { A = 0.12f } : Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthBottom = 1, ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 6f, ContentMarginBottom = 6f };
         box.SetCornerRadiusAll(isSelected ? 3 : 0);
-        panel.AddThemeStyleboxOverride("panel", box);
+        panel.OverrideStylebox("panel", box);
         panel.GuiInput += @event =>
         {
             if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press)
@@ -168,7 +168,7 @@ internal sealed partial class OrdersTab : VBoxContainer
         var outline = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border) };
         outline.SetBorderWidthAll(1);
         outline.SetCornerRadiusAll(3);
-        cancel.AddThemeStyleboxOverride("normal", outline);
+        cancel.OverrideStylebox("normal", outline);
         cancel.AddThemeFontSizeOverride("font_size", 14);
         cancel.Pressed += () => CancelPressed?.Invoke(row);
         line.AddChild(cancel);

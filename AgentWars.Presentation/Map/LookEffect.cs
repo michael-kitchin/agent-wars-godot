@@ -15,6 +15,9 @@ public enum LookEffect
     /// <summary>The small blocks on standing urban cells.</summary>
     Blocks,
 
+    /// <summary>The glow of each side's color along the edges of its territory.</summary>
+    Glow,
+
     /// <summary>The lighter band of shallow water along coasts.</summary>
     Shallow,
 
@@ -27,11 +30,17 @@ public enum LookEffect
     /// <summary>The better shadows.</summary>
     Shadows,
 
+    /// <summary>The tint that the season gives the light.</summary>
+    Season,
+
     /// <summary>Screen-space ambient occlusion.</summary>
     Ssao,
 
     /// <summary>The ground materials.</summary>
     Materials,
+
+    /// <summary>The darker look of explored hexes out of the seat's sight.</summary>
+    Dimming,
 
     /// <summary>The haze toward the far edge of the view.</summary>
     Haze,
@@ -41,6 +50,9 @@ public enum LookEffect
 
     /// <summary>The lost coins' flash, shrink, sink and burst.</summary>
     LostCoins,
+
+    /// <summary>The neon lines on the edges where opposing units stand in neighboring hexes.</summary>
+    FrontLines,
 
     /// <summary>The slow flow of march and ferry lines.</summary>
     RouteFlow,
@@ -53,6 +65,9 @@ public enum LookEffect
 
     /// <summary>The shimmer of the air over heat at the closest views.</summary>
     Shimmer,
+
+    /// <summary>The blur at the top and bottom of a tilted view.</summary>
+    Miniature,
 
     /// <summary>The smoke over rubble and the glowing cinders of its heaps.</summary>
     Smoke,

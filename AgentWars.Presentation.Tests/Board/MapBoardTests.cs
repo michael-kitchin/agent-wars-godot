@@ -148,7 +148,7 @@ public sealed class MapBoardTests
     /// <remarks>
     /// <para>Purpose: A replay does not draw a board that looks like the one on the map, so a missed change would stay off the map.</para>
     /// <para>When to use: Runs with the presentation tests.</para>
-    /// <para>Expected outcome: Equal for a second board of the view. Different after a unit moves or is named a mercenary, a hex changes hands, damage or a fortification.</para>
+    /// <para>Expected outcome: Equal for a second board of the view. Different after a unit moves or is named a mercenary, a hex changes hands, damage, a fortification or the date.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -168,6 +168,7 @@ public sealed class MapBoardTests
             view with { Controllers = [.. view.Controllers.Skip(1)] },
             view with { Damage = [new HexDamage(city.Cell, default)] },
             view with { Fortifications = [new HexFortification(city.Cell, 2)] },
+            view with { TurnNumber = view.TurnNumber + 1 },
         ];
         Assert.True(board.LooksLike(MapBoard.Create(map, view, null)));
         Assert.All(changed, other => Assert.False(board.LooksLike(MapBoard.Create(map, other, null))));

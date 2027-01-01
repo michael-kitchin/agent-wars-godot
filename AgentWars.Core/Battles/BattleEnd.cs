@@ -71,20 +71,20 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
     /// <remarks>
     /// <para>Purpose: With step losses a battle wears a unit down instead of removing a weakened one.</para>
     /// <para>When to use: By <see cref="Close"/>, in every mode. A parent with no sub-unit left was already removed during the beats.</para>
-    /// <para>Expected outcome: A parent that lost no sub-unit keeps its steps.</para>
+    /// <para>Expected outcome: A parent whose sub-units took no damage keeps its steps.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The match.</param>
     /// <param name="battle">The battle.</param>
     private static MatchState WriteBackSteps(MatchState state, Battle battle)
     {
-        Dictionary<UnitId, int> survivors = battle.SubUnits.GroupBy(unit => unit.Id.Parent).ToDictionary(group => group.Key, group => group.Count());
+        Dictionary<UnitId, ImmutableArray<SubUnit>> survivors = battle.SubUnits.GroupBy(unit => unit.Id.Parent).ToDictionary(group => group.Key, group => group.ToImmutableArray());
         return state with { Units = [.. state.Units.Select(unit => Worn(state.Settings, battle, unit, survivors))] };
     }
 
     /// <summary>One unit after its battle.</summary>
     /// <remarks>
-    /// <para>Purpose: Reads how many sub-units the parent placed, or its count now for a battle that holds no placed count.</para>
+    /// <para>Purpose: Adds up the hits left of the living sub-units and the entered hits of each sub-unit that found no room, and reads the unit's hits left from the table. A battle that holds no placed count counts every sub-unit as placed.</para>
     /// <para>When to use: By <see cref="WriteBackSteps"/>.</para>
     /// <para>Expected outcome: The unit unchanged when it has no sub-unit in the battle.</para>
     /// <para>Exceptions: None.</para>
@@ -92,17 +92,19 @@ public sealed record BattleEnd(MatchState State, ImmutableArray<DestroyedBattleP
     /// <param name="settings">The options of the match.</param>
     /// <param name="battle">The battle.</param>
     /// <param name="unit">The unit.</param>
-    /// <param name="survivors">The sub-units left of each parent.</param>
-    private static MatchUnit Worn(MatchSettings settings, Battle battle, MatchUnit unit, Dictionary<UnitId, int> survivors)
+    /// <param name="survivors">The living sub-units of each parent.</param>
+    private static MatchUnit Worn(MatchSettings settings, Battle battle, MatchUnit unit, Dictionary<UnitId, ImmutableArray<SubUnit>> survivors)
     {
-        if (!survivors.TryGetValue(unit.Id, out int left))
+        if (!survivors.TryGetValue(unit.Id, out ImmutableArray<SubUnit> living))
         {
             return unit;
         }
 
         int entered = UnitStrength.HitsLeft(settings, unit);
-        int placed = battle.InitialPlaced.TryGetValue(unit.Id, out int counted) && counted > 0 ? counted : BattleStrength.SubUnits(settings, unit);
-        int after = BattleStrength.HitsLeftAfter(settings, unit.Type, entered, placed, left);
+        int full = BattleRanges.SubUnitCount(unit.Type);
+        int placed = battle.InitialPlaced.TryGetValue(unit.Id, out int counted) && counted > 0 ? counted : full;
+        int total = living.Sum(sub => UnitStrength.HitsLeft(settings, unit.Type, sub.StepsLost)) + (entered * Math.Max(0, full - placed));
+        int after = BattleStrength.HitsLeftAfter(unit.Type, entered, total);
         return unit with { StepsLost = UnitStrength.MaxHits(settings, unit.Type) - after };
     }
 

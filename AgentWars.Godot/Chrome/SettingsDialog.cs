@@ -127,7 +127,7 @@ internal sealed partial class SettingsDialog : Control
         AddChild(center);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(440f, 0f) };
         var frame = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.FrameInset), shadow: new PanelShadow(new Color(0f, 0f, 0f, 0.35f), 12, new Vector2(0f, 8f)));
-        panel.AddThemeStyleboxOverride("panel", frame);
+        panel.OverrideStylebox("panel", frame);
         center.AddChild(panel);
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", ChromeMetrics.FrameGap);

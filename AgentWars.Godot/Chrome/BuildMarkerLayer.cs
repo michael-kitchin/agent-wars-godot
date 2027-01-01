@@ -189,7 +189,7 @@ internal sealed partial class BuildMarkerLayer : Control
         button.AddThemeFontSizeOverride("font_size", 1);
         foreach (string state in new[] { "normal", "pressed", "focus", "hover", "hover_pressed", "disabled" })
         {
-            button.AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+            button.OverrideStylebox(state, new StyleBoxEmpty());
         }
 
         foreach (string color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })

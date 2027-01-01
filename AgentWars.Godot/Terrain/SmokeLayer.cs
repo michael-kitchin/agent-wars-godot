@@ -128,7 +128,9 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
         foreach (IGrouping<int, SmokePlume> column in _shown.GroupBy(plume => TerrainColumns.IndexOf(frame, plume.X)))
         {
             ImmutableArray<SmokePlume> plumes = [.. column];
-            var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = plumes.Length * SmokeLook.PuffsPerPlume };
+            var quad = new QuadMesh { Size = Vector2.One };
+            var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = quad, InstanceCount = plumes.Length * SmokeLook.PuffsPerPlume };
+            GC.KeepAlive(quad);
             for (int index = 0; index < plumes.Length; index++)
             {
                 SmokePlume plume = plumes[index];
@@ -142,6 +144,7 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
             }
 
             var node = new MultiMeshInstance3D { Name = $"Smoke{column.Key}", Multimesh = multi, MaterialOverride = _material.Value, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Layers = MapLayers.Drawn };
+            GC.KeepAlive(multi);
             _terrain.ColumnAt(column.Key).AddChild(node);
             Place(node, plumes, _terrain.Ground!);
             _nodes.Add((node, plumes));

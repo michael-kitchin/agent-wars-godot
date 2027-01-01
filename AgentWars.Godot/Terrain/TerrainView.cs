@@ -331,7 +331,7 @@ public sealed partial class TerrainView : Node3D
     {
         var image = Image.CreateFromData(SeaRipples.NoiseSize, SeaRipples.NoiseSize, false, Image.Format.L8, SeaRipples.NoiseTexture());
         image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
+        return HeldCalls.TextureOf(image);
     }
 
     /// <summary>Makes the terrain's material and its textures from the worker's images, the first half of the build.</summary>
@@ -348,11 +348,11 @@ public sealed partial class TerrainView : Node3D
         Ground = ground;
         SurfaceFrame frame = ground.Surface.Frame;
         _material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(ShaderPath) };
-        _material.SetShaderParameter("heights", ImageTexture.CreateFromImage(images.Heights));
-        _material.SetShaderParameter("cover", ImageTexture.CreateFromImage(images.Cover));
-        _material.SetShaderParameter("cell_numbers", ImageTexture.CreateFromImage(images.CellNumbers));
+        _material.PutTexture("heights", HeldCalls.TextureOf(images.Heights));
+        _material.PutTexture("cover", HeldCalls.TextureOf(images.Cover));
+        _material.PutTexture("cell_numbers", HeldCalls.TextureOf(images.CellNumbers));
         TerrainUniforms.ApplyHexGrid(_material);
-        _material.SetShaderParameter("shore", ImageTexture.CreateFromImage(images.Shore));
+        _material.PutTexture("shore", HeldCalls.TextureOf(images.Shore));
         _groundLook = new GroundMaterialLook(_material);
         _groundLook.Build(frame, _materialsBand);
         IReadOnlyList<SeaLook.Wave> waves = SeaLook.Waves(frame.WorldWidth, frame.Wraps);
@@ -372,9 +372,9 @@ public sealed partial class TerrainView : Node3D
         float[] geometry = CellGeometryTable.Encode(frame, ground.Surface.Cells);
         byte[] geometryBytes = new byte[geometry.Length * sizeof(float)];
         Buffer.BlockCopy(geometry, 0, geometryBytes, 0, geometryBytes.Length);
-        _material.SetShaderParameter("cell_geometry", ImageTexture.CreateFromImage(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
+        _material.PutTexture("cell_geometry", HeldCalls.TextureOf(Image.CreateFromData(geometry.Length / 4, 1, false, Image.Format.Rgbaf, geometryBytes)));
         _material.SetShaderParameter("height_scale", (float)(frame.UnitsPerMeter * ground.Exaggeration));
-        _material.SetShaderParameter("ripple_noise", RippleNoise());
+        _material.PutTexture("ripple_noise", RippleNoise());
     }
 
     /// <summary>Makes the columns and their chunk meshes, the second half of the build.</summary>
@@ -396,14 +396,16 @@ public sealed partial class TerrainView : Node3D
             _columns.Add(node);
             for (int row = 0; row < Split; row++)
             {
+                ArrayMesh shape = BuildChunk(mesh, column * cellsAcross, row * cellsDown, cellsAcross, cellsDown);
                 var chunk = new MeshInstance3D
                 {
                     Name = $"Chunk{column}_{row}",
-                    Mesh = BuildChunk(mesh, column * cellsAcross, row * cellsDown, cellsAcross, cellsDown),
+                    Mesh = shape,
                     MaterialOverride = _material,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                     Layers = MapLayers.Drawn | MapLayers.Ground,
                 };
+                GC.KeepAlive(shape);
                 node.AddChild(chunk);
                 _chunks.Add((chunk, column * cellsAcross, (column + 1) * cellsAcross, row * cellsDown, (row + 1) * cellsDown));
             }

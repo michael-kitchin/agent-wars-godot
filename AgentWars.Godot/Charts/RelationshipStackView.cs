@@ -160,7 +160,7 @@ internal sealed partial class RelationshipStackView : VBoxContainer
             box.SetBorderWidthAll(1);
         }
 
-        pill.AddThemeStyleboxOverride("panel", box);
+        pill.OverrideStylebox("panel", box);
         Label text = Cell(ChartsText.StancePill(row), row.Age == ReportAge.None ? ChromeColors.MutedText : new RgbColor(0x10, 0x16, 0x1D));
         pill.AddChild(text);
         return pill;

@@ -74,6 +74,9 @@ internal sealed class AirRangedRun
     /// </remarks>
     private readonly AirCasualties _casualties = new();
 
+    /// <summary>The steps lost in the strikes, the drops and the ranged fire of the beat.</summary>
+    private readonly SubUnitHits _hits;
+
     /// <summary>Every sub-unit lost so far, in order.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>removedUnits</c>.</para>
@@ -226,6 +229,7 @@ internal sealed class AirRangedRun
         _live = start.State;
         _sub = start.Battle.SubUnits;
         _soak = new FortificationSoak(start);
+        _hits = new SubUnitHits(start.State.Settings);
         _airDice = new BattleDice(source);
         _rangedDice = new BattleDice(source);
     }
@@ -274,6 +278,7 @@ internal sealed class AirRangedRun
     /// </remarks>
     private void Flush()
     {
+        _sub = _hits.Write(_sub);
         if (_casualties.ToRemove.Count == 0)
         {
             return;
@@ -345,7 +350,7 @@ internal sealed class AirRangedRun
             {
                 _attempts++;
                 AddOnce(_strikeCells, order.Target);
-                AirStrikeUnits.Resolve(Now(), _sub, attacker, order.Target, (_airDice, _casualties), Absorb);
+                AirStrikeUnits.Resolve(Now(), _sub, attacker, order.Target, (_airDice, _casualties, _hits), Absorb);
                 Flush();
                 NoteStrike(attacker, order.Target);
                 continue;
@@ -364,7 +369,7 @@ internal sealed class AirRangedRun
                 continue;
             }
 
-            (_live, InfrastructureEvent? lost) = BattleInfrastructure.Strike(Now(), _live, attacker, (order.Target, order.TargetType), (_airDice, _casualties));
+            (_live, InfrastructureEvent? lost) = BattleInfrastructure.Strike(Now(), _live, attacker, (order.Target, order.TargetType), (_airDice, _casualties, _hits));
             if (lost is not null)
             {
                 _events.Add(lost);
@@ -388,8 +393,8 @@ internal sealed class AirRangedRun
     public void Drops(AirRangedOrders orders)
     {
         HashSet<SubUnitId> striking = [.. orders.Strikes.Select(order => order.Unit)];
-        AirDropResult outcome = BattleAirDrops.Resolve(Now(), orders.Drops, striking, _airDice);
-        _sub = outcome.Units;
+        AirDropResult outcome = BattleAirDrops.Resolve(Now(), orders.Drops, striking, _airDice, _hits);
+        _sub = _hits.Write(outcome.Units);
         foreach (SubUnit row in outcome.Removed.Where(row => _logged.Add(row.Id)))
         {
             _removed.Add(row);
@@ -463,7 +468,7 @@ internal sealed class AirRangedRun
     {
         ImmutableArray<SubUnit> before = _sub;
         _soak.Rebase(_live);
-        RangedOutcome result = BattleRangedPhase.Run(Now(), combat, (_rangedDice, _soak));
+        RangedOutcome result = BattleRangedPhase.Run(Now(), combat, (_rangedDice, _soak, _hits));
         _live = _soak.State;
         _lines = ShotLines.Dedupe([.. _lines, .. result.ShotLines]);
         HashSet<SubUnitId> shot = [.. result.Removed];
@@ -481,7 +486,7 @@ internal sealed class AirRangedRun
         HashSet<SubUnitId> victims = [.. shot, .. _byDirect.Select(kill => kill.Victim)];
         _byReturn.AddRange(EmbarkedCargo.KillsForCarriers(before, result.ByReturnFire, carriers, victims));
         HashSet<SubUnitId> gone = [.. shot, .. cargoLost];
-        _sub = [.. before.Where(unit => !gone.Contains(unit.Id))];
+        _sub = _hits.Write([.. before.Where(unit => !gone.Contains(unit.Id))]);
         List<HexCell> killedAt = [];
         foreach (BattleKill kill in result.ByDirectFire)
         {
@@ -583,6 +588,7 @@ internal sealed class AirRangedRun
             AirDice = [.. _airDice.Rolls],
             RangedDice = [.. _rangedDice.Rolls],
             DestroyedParents = destroyed,
+            Damaged = _hits.Damage,
         };
     }
 }

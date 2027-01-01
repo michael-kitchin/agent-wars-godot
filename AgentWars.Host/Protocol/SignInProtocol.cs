@@ -14,11 +14,11 @@ public static class SignInProtocol
     /// <summary>The number of this protocol.</summary>
     /// <remarks>
     /// <para>Purpose: Lets two programs of the same game version still refuse each other when the messages differ.</para>
-    /// <para>When to use: Raise it when a message changes shape, a message is added or a goodbye reason is added. It rose to two for the goodbye reason that says an error on the host ended the match, for the messages that ask the host for the steps of a replay and answer them, and for the messages that ask the host for the beats of a tactical battle and answer them. It rose to three for the message that sends many build edits at once, to four when views and the lobby's game setup began to carry step losses, and to five when views and births began to carry service records.</para>
-    /// <para>Expected outcome: Five.</para>
+    /// <para>When to use: Raise it when a message changes shape, a message is added or a goodbye reason is added. It rose to two for the goodbye reason that says an error on the host ended the match, for the messages that ask the host for the steps of a replay and answer them, and for the messages that ask the host for the beats of a tactical battle and answer them. It rose to three for the message that sends many build edits at once, to four when views and the lobby's game setup began to carry step losses, to five when views and births began to carry service records, and to six when replay steps of every side began to carry every seat's report and battle views began to carry the steps that sub-units have lost.</para>
+    /// <para>Expected outcome: Six.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public const int Number = 5;
+    public const int Number = 6;
 
     /// <summary>The version of the game, without the commit suffix.</summary>
     /// <remarks>

@@ -89,7 +89,7 @@ internal sealed partial class BattleHeader : HBoxContainer
         _tag.AddThemeColorOverride("font_color", ChromeTheme.ToColor(new RgbColor(0x10, 0x16, 0x1D)));
         var tagBox = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Attack), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 1, ContentMarginBottom = 1 };
         tagBox.SetCornerRadiusAll(8);
-        _tag.AddThemeStyleboxOverride("normal", tagBox);
+        _tag.OverrideStylebox("normal", tagBox);
         _tag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _tag.MouseFilter = MouseFilterEnum.Stop;
         titleLine.AddChild(_title);
@@ -123,10 +123,10 @@ internal sealed partial class BattleHeader : HBoxContainer
         _exit.AddThemeFontSizeOverride("font_size", 12);
         foreach (string state in new[] { "normal", "focus", "pressed", "disabled" })
         {
-            _exit.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, 12, 0));
+            _exit.OverrideStylebox(state, ChromeTheme.PaddedButtonBox(ChromeColors.ButtonFace, 12, 0));
         }
 
-        _exit.AddThemeStyleboxOverride("hover", ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 12, 0));
+        _exit.OverrideStylebox("hover", ChromeTheme.PaddedButtonBox(ChromeColors.ButtonHover, 12, 0));
         _exit.SetTip(BattleControlTips.ObserverExit);
         _exit.Pressed += () => ExitPressed?.Invoke();
         _exitBlock.AddChild(_exit);
@@ -253,7 +253,7 @@ internal sealed partial class BattleHeader : HBoxContainer
     {
         var block = new PanelContainer();
         var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Divider), BorderWidthLeft = 1, ContentMarginLeft = padding, ContentMarginRight = padding };
-        block.AddThemeStyleboxOverride("panel", box);
+        block.OverrideStylebox("panel", box);
         return block;
     }
 }

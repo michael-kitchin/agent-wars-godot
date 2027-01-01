@@ -1,4 +1,6 @@
+using AgentWars.Core.Losses;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Battles.Planning;
 using AgentWars.Presentation.Style;
 using AgentWars.Presentation.Tooltips;
 using Godot;
@@ -20,6 +22,9 @@ internal sealed class UnitFlags
     /// <summary>The tips of the view's own units.</summary>
     private readonly UnitBonusTips _tips;
 
+    /// <summary>The battle whose sub-units the rows name, or null for the world map.</summary>
+    private readonly BattlePlanning? _battle;
+
     /// <summary>Takes the index and the tips.</summary>
     /// <remarks>
     /// <para>Purpose: Joins the flag pictures to the tips.</para>
@@ -29,11 +34,23 @@ internal sealed class UnitFlags
     /// </remarks>
     /// <param name="atlas">The flag index of the match's map.</param>
     /// <param name="tips">The tips of the view's units.</param>
-    public UnitFlags(FlagAtlas atlas, UnitBonusTips tips)
+    /// <param name="battle">The battle whose sub-units the rows name, or null for the world map.</param>
+    public UnitFlags(FlagAtlas atlas, UnitBonusTips tips, BattlePlanning? battle = null)
     {
         _atlas = atlas;
         _tips = tips;
+        _battle = battle;
     }
+
+    /// <summary>Gives the maker for the rows of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's rows carry stand-in IDs, which no strategic unit has, so their tips come from the battle's sub-units.</para>
+    /// <para>When to use: Each time the callout or the selection panel is drawn for a battle.</para>
+    /// <para>Expected outcome: A maker with the same flags, whose tips show each sub-unit's own strength.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="battle">The battle's planning state.</param>
+    public UnitFlags ForBattle(BattlePlanning battle) => new(_atlas, _tips, battle);
 
     /// <summary>The flag index.</summary>
     /// <remarks>
@@ -57,9 +74,20 @@ internal sealed class UnitFlags
     {
         var flag = new OriginFlag();
         flag.Show(_atlas, code);
-        flag.SetTip(() => _tips.For(unit));
+        flag.SetTip(() => TipFor(unit));
         return flag;
     }
+
+    /// <summary>The Bonuses tip of a unit, as its flag shows it.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a whole row that names a unit show the same tip as the unit's flag.</para>
+    /// <para>When to use: By a row of the stack callout.</para>
+    /// <para>Expected outcome: The tip, or null for a unit that the host sent no birth record for.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The unit.</param>
+    /// <returns>The tip or null.</returns>
+    public TipText? TipFor(UnitId unit) => _battle is { } battle ? BattleHexTooltip.SubUnitTip(battle, unit, _tips.FactsForSubUnit) : _tips.For(unit);
 
     /// <summary>The icons of a unit's bonuses, each showing the unit's Bonuses tip as its flag does.</summary>
     /// <remarks>
@@ -71,7 +99,9 @@ internal sealed class UnitFlags
     /// <param name="unit">The unit.</param>
     public IEnumerable<Control> Icons(UnitId unit)
     {
-        foreach (TipIcon icon in _tips.IconsFor(unit))
+        // A battle's row names a sub-unit, whose bonuses are its parent's.
+        UnitId bearer = _battle is not null && TacticalLossIds.Decode(unit) is { } part ? part.Parent : unit;
+        foreach (TipIcon icon in _tips.IconsFor(bearer))
         {
             bool swatch = TipIcons.IsSwatch(icon);
             var picture = new TextureRect
@@ -83,7 +113,7 @@ internal sealed class UnitFlags
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                 MouseFilter = Control.MouseFilterEnum.Pass,
             };
-            picture.SetTip(() => _tips.For(unit));
+            picture.SetTip(() => TipFor(unit));
             yield return picture;
         }
     }

@@ -273,7 +273,8 @@ internal sealed class WreckLayer
             Offsets = [0f, 0.45f, 1f],
             Colors = [new Color("FFE08A"), new Color("E0702A"), new Color(0x3A / 255f, 0x3A / 255f, 0x3A / 255f, 0f)],
         };
-        return new CpuParticles3D
+        var quad = new QuadMesh { Size = Vector2.One, Material = SparkMaterial.Value };
+        var burst = new CpuParticles3D
         {
             Emitting = false,
             OneShot = true,
@@ -289,8 +290,11 @@ internal sealed class WreckLayer
             ScaleAmountMax = 0.6f,
             ColorRamp = ramp,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Mesh = new QuadMesh { Size = Vector2.One, Material = SparkMaterial.Value },
+            Mesh = quad,
         };
+        GC.KeepAlive(ramp);
+        GC.KeepAlive(quad);
+        return burst;
     }
 
     /// <summary>The number of sparks in a burst.</summary>

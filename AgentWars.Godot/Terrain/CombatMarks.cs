@@ -30,14 +30,20 @@ internal sealed class CombatMarks
     private const float GlowSize = 1.6f;
 
     /// <summary>The soft white glow's picture: white in the middle, clear at the edge.</summary>
-    private static readonly Lazy<GradientTexture2D> GlowTexture = new(() => new GradientTexture2D
+    private static readonly Lazy<GradientTexture2D> GlowTexture = new(() =>
     {
-        Gradient = new Gradient { Offsets = [0f, 1f], Colors = [new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f)] },
-        Fill = GradientTexture2D.FillEnum.Radial,
-        FillFrom = new Vector2(0.5f, 0.5f),
-        FillTo = new Vector2(1f, 0.5f),
-        Width = 128,
-        Height = 128,
+        var gradient = new Gradient { Offsets = [0f, 1f], Colors = [new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f)] };
+        var texture = new GradientTexture2D
+        {
+            Gradient = gradient,
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1f, 0.5f),
+            Width = 128,
+            Height = 128,
+        };
+        GC.KeepAlive(gradient);
+        return texture;
     });
 
     /// <summary>The terrain that the marks stand on.</summary>
@@ -252,14 +258,16 @@ internal sealed class CombatMarks
             AlbedoColor = new Color(1f, 1f, 1f, 0f),
             RenderPriority = MapDrawOrder.PlaybackGlow,
         };
+        var quad = new QuadMesh { Size = new Vector2(size * GlowSize, size * GlowSize) };
         var glow = new MeshInstance3D
         {
-            Mesh = new QuadMesh { Size = new Vector2(size * GlowSize, size * GlowSize) },
+            Mesh = quad,
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Position = place,
             Visible = false,
         };
+        GC.KeepAlive(quad);
         column.AddChild(glow);
         return new MarkNodes(sprite, glow, material);
     }

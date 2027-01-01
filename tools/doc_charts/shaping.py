@@ -23,7 +23,7 @@ LOCAL_LABEL: Final[str] = f"UTC{'−' if LOCAL_OFFSET_HOURS < 0 else '+'}{abs(LO
 UNATTRIBUTED: Final[str] = "Unattributed"
 """The label, stage and domain of calls that belong to no milestone."""
 
-STAGE_ORDER: Final[tuple[str, ...]] = ("Groundwork", "Core port", "Client and map", "Network play", "Release", "Fixes and cleanup")
+STAGE_ORDER: Final[tuple[str, ...]] = ("Groundwork", "Core port", "Client and map", "Network play", "Release", "Fixes and cleanup", "Godot 4.8 upgrade")
 DOMAIN_ORDER: Final[tuple[str, ...]] = (
     "Foundation", "Core rules", "AI and messages", "Map and visuals", "Interface", "Battles", "Multiplayer", "Packaging", "Fixes",
 )

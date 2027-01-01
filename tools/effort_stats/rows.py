@@ -55,7 +55,7 @@ class Report:
     milestones: list[Milestone]
     calendar_start: int
     calendar_end: int
-    last_pr: int
+    last_pr: int | None
     left_out: Usage
     after_cutoff: Usage
 
@@ -81,7 +81,8 @@ def build_report(
     for branch in left_out_branches:
         for part in port.usage.get(branch, {}).values():
             left_out.add(part)
-    last_pr = max(prs, key=lambda pr: pr.merged).number
+    numbered = [pr for pr in prs if pr.number is not None]
+    last_pr = max(numbered, key=lambda pr: pr.merged).number if numbered else None
     return Report(milestones, calendar_start, calendar_end, last_pr, left_out, port.after_cutoff)
 
 
@@ -95,7 +96,9 @@ def _by_branch(prs: list[PullRequest]) -> dict[str, PullRequest]:
     by_branch: dict[str, PullRequest] = {}
     for pr in prs:
         if pr.branch in by_branch:
-            raise EffortError(f"The branch {pr.branch} has merged PRs {by_branch[pr.branch].number} and {pr.number}. Rename one in the file and give it its own category row.")
+            first = by_branch[pr.branch]
+            both = f"merged PRs {first.number} and {pr.number}" if None not in (first.number, pr.number) else "two entries, one of them not merged yet"
+            raise EffortError(f"The branch {pr.branch} has {both}. Rename one in the file and give it its own category row.")
         by_branch[pr.branch] = pr
     return by_branch
 
@@ -104,7 +107,9 @@ def _check_leave_out(by_branch: dict[str, PullRequest], owner: dict[str, Categor
     """Refuses a left-out branch that has a merged pull request or that a category row counts, since its tokens would count twice."""
     for branch in left_out_branches:
         if branch in by_branch:
-            raise EffortError(f"The branch {branch} is left out but has merged PR {by_branch[branch].number}.")
+            number = by_branch[branch].number
+            entry = "an entry that is not merged yet" if number is None else f"merged PR {number}"
+            raise EffortError(f"The branch {branch} is left out but has {entry}.")
         if branch in owner:
             raise EffortError(f"The branch {branch} is left out but the category row {owner[branch].label} counts it.")
 

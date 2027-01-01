@@ -51,6 +51,8 @@ internal sealed partial class OriginFlag : TextureRect
     {
         _picture ??= KeptResources.Load<Texture2D>("res://Assets/Flags/flags.png");
         FlagBox box = atlas.BoxOf(originCode);
-        Texture = new AtlasTexture { Atlas = _picture, Region = new Rect2(box.X, box.Y, box.Width, box.Height) };
+        var cut = new AtlasTexture { Atlas = _picture, Region = new Rect2(box.X, box.Y, box.Width, box.Height) };
+        Texture = cut;
+        GC.KeepAlive(cut);
     }
 }

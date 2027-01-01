@@ -48,7 +48,7 @@ internal sealed partial class BuildQueueCard : PanelContainer
         var box = new StyleBoxFlat { BgColor = ChromeTheme.ToColor(ChromeColors.Bar), BorderColor = ChromeTheme.ToColor(selected ? ChromeColors.Selection : ChromeColors.Divider), ContentMarginLeft = 10f, ContentMarginRight = 10f, ContentMarginTop = 8f, ContentMarginBottom = 8f };
         box.SetBorderWidthAll(selected ? 2 : 1);
         box.SetCornerRadiusAll(6);
-        card.AddThemeStyleboxOverride("panel", box);
+        card.OverrideStylebox("panel", box);
         card.GuiInput += @event =>
         {
             if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press)
@@ -145,7 +145,7 @@ internal sealed partial class BuildQueueCard : PanelContainer
             var outline = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = ChromeTheme.ToColor(ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f, ContentMarginTop = 1f, ContentMarginBottom = 1f };
             outline.SetBorderWidthAll(1);
             outline.SetCornerRadiusAll(10);
-            holder.AddThemeStyleboxOverride("panel", outline);
+            holder.OverrideStylebox("panel", outline);
             holder.AddChild(Text(chip, 12, ChromeColors.Text));
             chips.AddChild(holder);
         }

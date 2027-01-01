@@ -167,4 +167,22 @@ public sealed class ObserverTurnSummaryTests
         Assert.Equal("Unknown battle observed in Asia.", summary.Sections[^1].Lines[^1].Text);
         await Task.CompletedTask;
     }
+
+    /// <summary>Each side's damage lands under its own title, once, although both reports hold both rows.</summary>
+    [Fact]
+    public void TwoSidesDamageLandsUnderTwoTitles()
+    {
+        UnitDamage first = Hit(1, 1);
+        UnitDamage second = Hit(2, 2);
+        TurnReport one = Quiet(1) with { Combat = new CombatReport { OwnDamage = [first], EnemyDamage = [second] } };
+        TurnReport two = Quiet(2) with { Combat = new CombatReport { OwnDamage = [second], EnemyDamage = [first] } };
+
+        ReportText summary = ObserverTurnSummary.Build([one, two], Context())!;
+
+        Assert.Equal(["Side 1 Losses", "Side 2 Losses"], summary.Sections.Select(section => section.Title));
+        Assert.All(summary.Sections, section => Assert.Single(section.Lines, line => line.Text.StartsWith("Damaged: ", StringComparison.Ordinal)));
+    }
+
+    /// <summary>Makes a hit on one unit.</summary>
+    private static UnitDamage Hit(int seat, int number) => new(new UnitId(new SideCode(SeatKind.Ai, seat), UnitType.Armor, number), Owner.Of(new SeatId(seat)), Here, LossCause.Melee, null);
 }

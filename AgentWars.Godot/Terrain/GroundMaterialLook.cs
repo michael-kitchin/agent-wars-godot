@@ -33,7 +33,7 @@ internal sealed class GroundMaterialLook(ShaderMaterial material)
     {
         var image = Image.CreateFromData(GroundDetail.Size, GroundDetail.Size, false, Image.Format.L8, GroundDetail.NoiseTexture());
         image.GenerateMipmaps();
-        material.SetShaderParameter("ground_detail", ImageTexture.CreateFromImage(image));
+        material.PutTexture("ground_detail", HeldCalls.TextureOf(image));
         _band = band;
         ApplySwitches();
         SetStrengths(frame);

@@ -160,7 +160,9 @@ public sealed partial class GameClient : Node
 
         GetViewport().ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa;
         var layer = new CanvasLayer { Name = "Interface" };
-        var root = new Control { Name = "InterfaceRoot", Theme = ChromeTheme.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        Theme theme = ChromeTheme.Build();
+        var root = new Control { Name = "InterfaceRoot", Theme = theme, MouseFilter = Control.MouseFilterEnum.Ignore };
+        GC.KeepAlive(theme);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _lobby = new LobbyScreen { Name = "Lobby" };
         _lobby.StartRequested += Start;

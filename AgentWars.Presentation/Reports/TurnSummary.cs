@@ -30,7 +30,8 @@ public static class TurnSummary
         bool own = context.Viewer == report.Seat;
         var summaries = LossLines.Summaries([.. report.Combat.OwnLosses, .. report.Combat.EnemyLosses], context.UnitName);
         List<ReportLine> updates = [];
-        Dictionary<Owner, ImmutableArray<ReportLine>> extra = [];
+        // The damage lines come first, so they follow each side's cause lines.
+        Dictionary<Owner, ImmutableArray<ReportLine>> extra = new(DamageLines.ByOwner(report, context.UnitName));
         foreach ((Owner? who, ReportLine line) in StrikeLines.Missiles(report.Combat.MissileStrikes, report.Combat.OwnLosses.Concat(report.Combat.EnemyLosses), context.ControllerOf, context.Codes))
         {
             if (who is { } seat && seat != Owner.Neutral)
@@ -67,7 +68,7 @@ public static class TurnSummary
 
         ImmutableArray<ReportSection>.Builder sections = ImmutableArray.CreateBuilder<ReportSection>();
         sections.AddRange(TurnLossSections.Build(summaries, context.Viewer, context.SeatOrder, context.SideName, extra));
-        List<ReportLine> head = [.. UpdateLines.Primary(report, own), .. UpdateLines.Strength(report, own, context.UnitName)];
+        List<ReportLine> head = [.. UpdateLines.Primary(report, own), .. UpdateLines.Repaired(report, context.UnitName)];
         if (own)
         {
             head.AddRange(UpdateLines.Pauses(report.Production.NewlyPaused, context.Codes));

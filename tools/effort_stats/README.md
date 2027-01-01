@@ -4,7 +4,7 @@ This tool counts the time and the tokens of the port, by milestone, for the READ
 
 ## What It Reads
 
-- `--prs`: a JSON list of `gh pr view <number> --json number,title,headRefName,mergedAt,commits` results, one for each merged pull request. The tool never calls `gh` or the network. The bulk `gh pr list --json commits` query hits GraphQL's node limit, so read each pull request by itself.
+- `--prs`: a JSON list of `gh pr view <number> --json number,title,headRefName,mergedAt,commits` results, one for each merged pull request. The tool never calls `gh` or the network. The bulk `gh pr list --json commits` query hits GraphQL's node limit, so read each pull request by itself. A branch that is not merged yet can be added by hand with `"number": null`: its `mergedAt` is then the moment where the count stops, its row has an empty `pr`, and `last_pr` stays the last merged pull request's number.
 - `--transcripts`: a folder of Claude Code transcripts (`.jsonl`) of this repository, searched through every subfolder. Repeat it for a second folder, such as a worktree's.
 - `--reference-transcripts`: the same for the reference clone, and repeatable too. Only entries from the repository's first commit on count, all as one row.
 - `--categories`: `doc/data/effort-categories.csv`, which maps each branch to a chart label, a stage and a domain. Milestone labels live only there and in the outputs, never in this code.
@@ -21,7 +21,7 @@ This tool counts the time and the tokens of the port, by milestone, for the READ
 - **Raw spans.** The plain spans with no gap rule stay beside the counted hours in the CSV.
 - **Tokens.** Every model call is counted once (deduplicated on message id and request id) and summed by branch. The total is input, output, cache writes and cache reads. Only the four top-level counts are added, because the nested `cache_creation` and `iterations` objects repeat them.
 - **Unattributed.** Calls on `main`, `master`, `HEAD` or no branch go to one row that counts in the totals but is not a milestone.
-- **Cut-off.** No call or moment after the last merge counts.
+- **Cut-off.** No call or moment after the last merge counts. For a branch that is not merged yet, the count stops at its `mergedAt`.
 
 A branch that no category row, leave-out or unattributed name accounts for is an error, so no work drops out silently.
 

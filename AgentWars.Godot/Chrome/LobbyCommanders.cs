@@ -112,7 +112,7 @@ internal sealed class LobbyCommanders
             var box = new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0f), BorderColor = ChromeTheme.ToColor(state == "hover" ? ChromeColors.Accent : ChromeColors.Border), ContentMarginLeft = 8f, ContentMarginRight = 8f };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(2);
-            button.AddThemeStyleboxOverride(state, box);
+            button.OverrideStylebox(state, box);
         }
 
         button.Pressed += () => Toggle(button, index);

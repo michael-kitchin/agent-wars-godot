@@ -283,7 +283,7 @@ class NoticeProblemTests(unittest.TestCase):
 
     def test_matching_version_passes(self) -> None:
         """The folder of the shipped version is enough."""
-        output, root = self.make_case([{"name": "Microsoft.NETCore.App", "version": "10.0.2"}], ["dotnet-runtime-10.0.2", "godot-4.7.2"])
+        output, root = self.make_case([{"name": "Microsoft.NETCore.App", "version": "10.0.2"}], ["dotnet-runtime-10.0.2", "godot-4.8.0"])
         self.assertEqual([], export.find_notice_problems(output, root))
 
     def test_missing_version_folder_is_reported(self) -> None:

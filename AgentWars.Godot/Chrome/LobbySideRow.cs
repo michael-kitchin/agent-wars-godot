@@ -62,7 +62,7 @@ internal static class LobbySideRow
             remove.IconAlignment = HorizontalAlignment.Center;
             foreach ((string state, RgbColor fill) in new[] { ("normal", ChromeColors.ButtonFace), ("focus", ChromeColors.ButtonFace), ("hover", ChromeColors.ButtonHover), ("pressed", ChromeColors.ButtonHover), ("disabled", ChromeColors.ButtonDisabled) })
             {
-                remove.AddThemeStyleboxOverride(state, ChromeTheme.PaddedButtonBox(fill, 0, 0));
+                remove.OverrideStylebox(state, ChromeTheme.PaddedButtonBox(fill, 0, 0));
             }
 
             // The icon takes no padding, so the square is exactly the floor wide and the empty slot beside other rows matches it.

@@ -29,7 +29,7 @@ internal sealed partial class LegendPanel : PanelContainer
         TopLevel = true;
         MouseFilter = MouseFilterEnum.Stop;
         var box = ChromeTheme.PanelBox(margins: PanelMargins.All(ChromeMetrics.CompactInset));
-        AddThemeStyleboxOverride("panel", box);
+        this.OverrideStylebox("panel", box);
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);
         RgbColor wall = SeatPalettes.Of(new SeatId(1)).Map;

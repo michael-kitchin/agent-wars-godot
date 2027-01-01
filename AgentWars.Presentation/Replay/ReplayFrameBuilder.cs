@@ -32,6 +32,6 @@ public static class ReplayFrameBuilder
             script = made.HasContent ? made : null;
         }
 
-        return new ReplayFrame(input.TurnNumber, input.View, board, start, script, SightLines.Of(input.Sights)) { Mercenaries = input.Mercenaries };
+        return new ReplayFrame(input.TurnNumber, input.View, board, start, script, SightLines.Of(input.Sights)) { Mercenaries = input.Mercenaries, Reports = input.Reports, Births = input.Births };
     }
 }

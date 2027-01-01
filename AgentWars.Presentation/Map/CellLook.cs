@@ -4,7 +4,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>How one hex looks on the ground.</summary>
 /// <remarks>
-/// <para>Purpose: The ground color, the territory border's color and presence, the home line's color, and whether the hex is explored or selected. The ground is never tinted. The terrain class picks the ground's material.</para>
+/// <para>Purpose: The ground color, the territory border's color and presence, the home line's color, and whether the hex is explored or selected. The ground color is never a side's color, although the border glow lays that color over the edges of a territory. The terrain class picks the ground's material.</para>
 /// <para>When to use: One for each cell of a surface, passed to <see cref="CellLookTable.EncodeColors"/>.</para>
 /// <para>Expected outcome: A value that compares by its fields.</para>
 /// <para>Exceptions: None.</para>
@@ -73,6 +73,15 @@ public readonly record struct CellLook
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool HasHome { get; init; }
+
+    /// <summary>Whether the hex is explored and out of the seat's sight now, which draws it darker and grayer.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a player which explored hexes the seat cannot see now, so what stands there may have changed.</para>
+    /// <para>When to use: Set by <see cref="Board.MapBoard.LookOf"/> in a match with fog of war, for a board that has a viewer. <see cref="CellLookTable.EncodeFlags"/> writes it to the alpha of the flag texture.</para>
+    /// <para>Expected outcome: False, the default, on a hex in sight, on an unexplored hex, without fog and on a board of every side. True is written as 255.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Dimmed { get; init; }
 
     /// <summary>The terrain class whose material the ground has, or null where the ground is not a class's color: an unexplored hex, the ground off the map, and while T hides the fill.</summary>
     /// <remarks>

@@ -284,13 +284,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="sides">The most sides the match may have, such as the map's maximum.</param>
     public void WarmUp(int sides)
     {
-        List<RgbColor> colors = [SeatPalettes.Of(AgentWars.Core.State.Owner.Neutral).Map];
-        for (int seat = 1; seat <= sides; seat++)
-        {
-            colors.Add(SeatPalettes.Of(AgentWars.Core.State.Owner.Of(new AgentWars.Core.Seats.SeatId(seat))).Map);
-        }
-
-        _units.WarmUp(colors, WarmPool.Stacks(null));
+        _units.WarmUp(WarmPool.Colors(sides), WarmPool.Stacks(null));
         _wrecks.WarmUp();
     }
 
@@ -309,8 +303,11 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _board = board;
         _units.Show(board);
         _input.SetBoard(board);
+        _bands.SetSeason(board.YearShare);
         ApplyLooks();
+        _scene.ShowGlow(board);
         _marks.Show(board);
+        _scene.ShowFronts(board);
         _infra.Show(board);
         _infra.SetPieces(_scene.ShowBlocks(board));
         _details.SetExplored(board.IsExplored);

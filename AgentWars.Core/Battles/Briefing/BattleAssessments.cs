@@ -154,14 +154,14 @@ public static class BattleAssessments
         {
             ["status"] = "ok",
             ["unit"] = new JsonObject { ["unitId"] = unit.Id.ToString(), ["type"] = unit.Type.ToString().ToLowerInvariant(), ["position"] = view.Area.TryCode(cell), ["currentStandingOrder"] = null },
-            ["nearbyEnemies"] = new JsonArray([.. ordered.Select(row => (JsonNode)new JsonObject
+            ["nearbyEnemies"] = new JsonArray([.. ordered.Select(row => (JsonNode)UnitBonusFields.AddStrength(new JsonObject
             {
                 ["unitId"] = row.Enemy.Id.ToString(),
                 ["hexDistance"] = row.Distance,
                 ["inRangedRange"] = row.Ranged,
                 ["inMeleeRange"] = row.Distance <= 1,
                 ["confidence"] = "current",
-            })]),
+            }, row.Enemy.Type, row.Enemy.StepsLost, view.Context.State.Settings))]),
             ["threats"] = threats,
             ["canAttackThisTurn"] = CanAttack(view, unit),
         };
@@ -191,7 +191,7 @@ public static class BattleAssessments
 
     /// <summary>Copies a scanned assessment for one unit and adds the unit's own fields.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>cloneTacticalAssessmentForStackedUnit</c> and the fields added to a scan: the unit's ID and position, its weather, its origin and terrain bonus and its tech level.</para>
+    /// <para>Purpose: Ports <c>cloneTacticalAssessmentForStackedUnit</c> and the fields added to a scan: the unit's ID and position, its weather, its origin and terrain bonus, its tech level and, with step losses on, its hits left.</para>
     /// <para>When to use: By <see cref="For"/> for every sub-unit.</para>
     /// <para>Expected outcome: A copy that the caller may keep.</para>
     /// <para>Exceptions: None.</para>
@@ -216,6 +216,7 @@ public static class BattleAssessments
         }
 
         BattleBonusFields.Add(fields, view.Context, unit, cell);
+        UnitBonusFields.AddStrength(fields, unit.Type, unit.StepsLost, view.Context.State.Settings);
         return copy;
     }
 }

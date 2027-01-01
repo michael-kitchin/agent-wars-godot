@@ -299,7 +299,7 @@ internal sealed partial class DiceChipLayer : Control
             var box = new StyleBoxFlat { BgColor = Background, BorderColor = Border };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
-            DrawStyleBox(box, new Rect2(Vector2.Zero, size));
+            this.DrawBox(box, new Rect2(Vector2.Zero, size));
             for (int index = 0; index < _lines.Count; index++)
             {
                 float centerY = PadY + (index * (RowHeight + RowGap)) + (RowHeight / 2f);

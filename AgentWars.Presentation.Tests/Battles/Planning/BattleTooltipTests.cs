@@ -1,10 +1,12 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
 using AgentWars.Core.Maps;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles.Planning;
@@ -51,17 +53,38 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.DoesNotContain("Control", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Production", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("Tech", plain, StringComparison.Ordinal);
-        Assert.Contains("Unit: Test Unit", token, StringComparison.Ordinal);
+        Assert.Contains($"Unit: {BattleLabels.Of(lone.Id)}", token, StringComparison.Ordinal);
         Assert.Contains("Bonuses:", token, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.Build(planning, HexGrid.Disk(planning.Battle.Hex, 12).First(cell => !planning.Context.Area.Contains(cell))));
 
         string own = TextOf(BattleHexTooltip.UnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null)))!);
-        Assert.StartsWith("Unit: Test Unit", own, StringComparison.Ordinal);
+        Assert.StartsWith($"Unit: {BattleLabels.Of(lone.Id)}", own, StringComparison.Ordinal);
         Assert.DoesNotContain("Terrain:", own, StringComparison.Ordinal);
         Assert.Null(BattleHexTooltip.UnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
         Assert.True(BattleHexTooltip.HasUnitTip(planning, empty, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
         Assert.False(BattleHexTooltip.HasUnitTip(planning, bare, _ => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null))));
         Assert.False(BattleHexTooltip.HasUnitTip(planning, empty, null));
+    }
+
+    /// <summary>A lone sub-unit's tip shows its own hits left with step losses on, and no Strength line with them off.</summary>
+    [Fact]
+    public void ALoneSubUnitsTipShowsItsOwnStrength()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit lone = state.Battle!.SubUnits.First(row => row.Owner == Owner.Of(PlanningBattles.One) && row.Type == UnitType.Armor);
+        HexCell empty = PlanningBattles.Rebuild(map, state).Context.Cells.First(cell => state.Battle.SubUnits.All(other => other.Cell != cell));
+        Battle spread = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == lone.Id ? row with { Cell = empty, StepsLost = 1 } : row)] };
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit unit) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        string Tip(bool stepLosses) => TextOf(BattleHexTooltip.UnitTip(
+            PlanningBattles.Rebuild(map, state with { Battle = spread, Settings = state.Settings with { StepLosses = stepLosses } }),
+            empty,
+            Identify)!);
+
+        Assert.Contains("2/3", Tip(true), StringComparison.Ordinal);
+        Assert.DoesNotContain("2/3", Tip(false), StringComparison.Ordinal);
+        Assert.DoesNotContain("repair", Tip(true), StringComparison.Ordinal);
     }
 
     /// <summary>The first line holds the cell's code, then its place name with the country's flag.</summary>
@@ -132,6 +155,94 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.True(far.Transient);
         Assert.StartsWith("Blocked:", TextOf(far.Text), StringComparison.Ordinal);
         Assert.Contains("Range", TextOf(far.Text), StringComparison.Ordinal);
+    }
+
+    /// <summary>Each row of a cell that holds several sub-units shows its parent's facts under its own sub-unit's name and hits left.</summary>
+    /// <param name="stepLosses">Whether step losses are on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SubUnitsThatShareACellEachHaveTheirOwnTip(bool stepLosses)
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit[] armor = [.. state.Battle!.SubUnits.Where(row => row.Owner == Owner.Of(PlanningBattles.One) && row.Type == UnitType.Armor).Take(3)];
+        Assert.Equal(3, armor.Length);
+        Battle stacked = state.Battle with
+        {
+            SubUnits = [.. state.Battle.SubUnits.Select(row => Array.FindIndex(armor, unit => unit.Id == row.Id) is var lost and >= 0 ? row with { Cell = armor[0].Cell, StepsLost = lost } : row)],
+        };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = stacked, Settings = state.Settings with { StepLosses = stepLosses } });
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit unit) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        string[] tips = [.. armor.Select(unit => TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), Identify)!))];
+
+        Assert.Null(BattleHexTooltip.UnitTip(planning, armor[0].Cell, Identify));
+        Assert.All(tips, tip => Assert.DoesNotContain("Test Unit", tip, StringComparison.Ordinal));
+        string[] numbers = ["3/3", "2/3", "1/3"];
+        for (int index = 0; index < tips.Length; index++)
+        {
+            Assert.StartsWith($"Unit: {BattleNames.Of(TacticalLossIds.Encode(armor[index].Id))}\nDOB: Year 1", tips[index], StringComparison.Ordinal);
+            Assert.Equal(stepLosses, tips[index].Contains($"DOB: Year 1\nStrength: {numbers[index]}", StringComparison.Ordinal));
+            Assert.Equal(stepLosses, tips[index].Contains("Strength:", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>A missile's tip names its sub-unit in place of its parent and has no Strength line.</summary>
+    [Fact]
+    public void AMissilesTipNamesItsSubUnitAndHasNoStrengthLine()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit chosen = state.Battle!.SubUnits.First(row => row.Owner == Owner.Of(PlanningBattles.One));
+        Battle armed = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == chosen.Id ? row with { Type = UnitType.Missile } : row)] };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = armed, Settings = state.Settings with { StepLosses = true } });
+        var identity = new UnitIdentity("Test Unit", "Year 1", null);
+        var birth = new BirthFacts(null, null, null, [], null);
+
+        string tip = TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(chosen.Id), _ => (identity, birth))!);
+        string world = TextOf(BonusesTip.Describe(birth, state.Settings.Bonuses, identity)!);
+
+        Assert.Contains($"Unit: {BattleLabels.Of(chosen.Id)}", tip, StringComparison.Ordinal);
+        Assert.DoesNotContain("Strength:", tip, StringComparison.Ordinal);
+        Assert.Equal(world.Replace("Test Unit", BattleLabels.Of(chosen.Id), StringComparison.Ordinal), tip);
+    }
+
+    /// <summary>An ID that names no sub-unit of the battle, and a unit with no known birth, have no tip.</summary>
+    [Fact]
+    public void ARowOfAnUnknownUnitHasNoTip()
+    {
+        BattlePlanning planning = Open();
+        SubUnit unit = planning.Battle.SubUnits[0];
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit row) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        Assert.NotNull(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), Identify));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), _ => (null, null)));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id with { Slot = 999 }), Identify));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, unit.Parent, Identify));
+    }
+
+    /// <summary>With step losses the kill chance of a shot uses the hits the target has left.</summary>
+    [Fact]
+    public void AShotsKillChanceUsesTheTargetsHitsLeft()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        state = state with { Settings = state.Settings with { StepLosses = true } };
+        BattlePlanning opened = PlanningBattles.Rebuild(map, state);
+        SubUnit unit = opened.Own.First(row => row.Type == UnitType.Infantry);
+        HexCell target = opened.Battle.SubUnits.Where(other => other.Owner != opened.Player && other.Type != UnitType.Missile).Select(other => other.Cell).Distinct().OrderBy(cell => HexLines.Distance(unit.Cell, cell) ?? 0).First();
+        SubUnit lone = state.Battle!.SubUnits.First(row => row.Cell == target && row.Owner != opened.Player);
+        state = state with { Battle = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Where(row => row.Cell != target || row.Id == lone.Id)] } };
+        Battle worn = state.Battle! with
+        {
+            SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == lone.Id ? row with { StepsLost = UnitStrength.MaxHits(state.Settings, row.Type) - 1 } : row)],
+        };
+
+        string Tip(MatchState from) => TextOf(BattleOrderTips.Build(PlanningBattles.Rebuild(map, from), BattleDrafts.Empty, new PlanRequest { Selection = Standing(unit), Target = target, Mode = AimMode.Ranged }, _ => "Foe")!.Text);
+
+        Assert.Contains("Kill: 0%", Tip(state), StringComparison.Ordinal);
+        Assert.DoesNotContain("Kill: 0%", Tip(state with { Battle = worn }), StringComparison.Ordinal);
     }
 
     /// <summary>No selection gives no tip, and every refused drop reads "Cannot strike here".</summary>

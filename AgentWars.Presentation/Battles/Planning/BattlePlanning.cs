@@ -120,7 +120,7 @@ public sealed class BattlePlanning
             {
                 SubUnitId id = SubUnitId.TryParse(row.Id) ?? throw new FormatException("A sub-unit's ID cannot be read.");
                 UnitOrigin? origin = birthOf.TryGetValue(id.Parent, out UnitBirth? birth) ? new UnitOrigin(birth.Cell, null, birth.Terrain, false) : null;
-                return new SubUnit(id, row.Owner, row.Type, row.Cell) { EmbarkedOn = SubUnitId.TryParse(row.EmbarkedOn), IsMercenary = row.IsMercenary, Origin = origin };
+                return new SubUnit(id, row.Owner, row.Type, row.Cell) { EmbarkedOn = SubUnitId.TryParse(row.EmbarkedOn), IsMercenary = row.IsMercenary, Origin = origin, StepsLost = row.StepsLost };
             }),
         ];
         MatchBonuses bonuses = world.Settings.Bonuses;

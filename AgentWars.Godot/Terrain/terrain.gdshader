@@ -6,10 +6,12 @@
 shader_type spatial;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
+#include "res://Terrain/border_glow.gdshaderinc"
 #include "res://Terrain/sea_look.gdshaderinc"
 #include "res://Terrain/ground_materials.gdshaderinc"
 #include "res://Terrain/haze.gdshaderinc"
 #include "res://Terrain/weather_look.gdshaderinc"
+#include "res://Terrain/dimming.gdshaderinc"
 
 // The selected hex's outline, in the viewing seat's map color.
 uniform vec3 selection_color = vec3(1.0, 0.85, 0.25);
@@ -90,7 +92,7 @@ void fragment() {
 	vec4 side = marks.side;
 	vec4 home = marks.home;
 
-	// Order: ground or water, the thin hex edge, the territory border, the home line, then the selection.
+	// Order: ground or water, the thin hex edge, the border glow, the territory border, the home line, then the selection.
 	// An unexplored cell, and the ground off the map, has a neutral gray land with fine dots and a sea lighter than the explored one.
 	float neutral = marks.neutral;
 	vec3 sea = mix(explored_sea, unexplored_sea, neutral);
@@ -109,6 +111,8 @@ void fragment() {
 	if (neutral > 0.0 && water < 1.0) {
 		color *= mix(1.0, DOT_INK, unexplored_dots(map_uv) * neutral * (1.0 - water));
 	}
+	// A hex out of sight is dimmed under the coastline and every mark, so the lines and seat colors keep theirs.
+	color = dimmed_color(color, texelFetch(cell_flags, ivec2(number, 0), 0).a);
 	// The coastline lies over ground and water and under every hex mark. Where the share of water is near 0 or 1 the
 	// contour is far away or a speck, so the line fades out there and small waters do not turn into blots.
 	if (coast_on > 0.0) {
@@ -125,11 +129,13 @@ void fragment() {
 	color = mix(color, hex_edge_color(neutral), hex_grid_cover(marks));
 	// The marks that tell a seat's color are drawn by emission, over the lit ground, so the sun and the sky do not wash
 	// them out: each layer is composited over the one before it, and the lit ground shows through what is left.
-	vec3 mark = vec3(0.0);
-	float mark_alpha = 0.0;
+	// The side's glow comes first, and its border line lies over it.
+	float glow_alpha = border_glow_at(number, map_uv) * side.a;
+	vec3 mark = side.rgb * glow_alpha;
+	float mark_alpha = glow_alpha;
 	float border_alpha = marks.border * BORDER_OPACITY;
-	mark = side.rgb * border_alpha;
-	mark_alpha = border_alpha;
+	mark = side.rgb * border_alpha + mark * (1.0 - border_alpha);
+	mark_alpha = border_alpha + mark_alpha * (1.0 - border_alpha);
 	// The dash is the home seat's own color.
 	float core_alpha = marks.dash * DASH_OPACITY;
 	mark = home.rgb * core_alpha + mark * (1.0 - core_alpha);

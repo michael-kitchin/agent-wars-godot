@@ -6,6 +6,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
@@ -95,7 +96,11 @@ internal static class BattleSituationSections
     public static string EnemyRoster(BattleView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        string Summary(SubUnit unit) => $"{unit.Id} ({StoredText.Of(unit.Type)}) at {Code(view, unit)}";
+        MatchSettings settings = view.Context.State.Settings;
+        string Strength(SubUnit unit) => settings.StepLosses
+            ? string.Create(CultureInfo.InvariantCulture, $", {UnitStrength.HitsLeft(settings, unit.Type, unit.StepsLost)}/{UnitStrength.MaxHits(settings, unit.Type)}")
+            : string.Empty;
+        string Summary(SubUnit unit) => $"{unit.Id} ({StoredText.Of(unit.Type)}{Strength(unit)}) at {Code(view, unit)}";
         List<(string Name, string Roster)> groups = [];
         foreach (MatchSeat seat in view.Context.State.Seats.Where(seat => seat.Id != view.Seat && seat.IsActive))
         {

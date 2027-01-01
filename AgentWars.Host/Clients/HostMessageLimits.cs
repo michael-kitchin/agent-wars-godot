@@ -50,7 +50,7 @@ internal static class HostMessageLimits
         SeatViewUpdate seat => Within(seat.Seats, MaxSeats),
         ObserverViewUpdate observer => Within(observer.Seats, MaxSeats),
         ReplayTurnsUpdate turns => Within(turns.Turns, MaxReplayTurns) && (turns.Refusal is null || Text(turns.Refusal)),
-        ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && (step.Refusal is null || Text(step.Refusal)),
+        ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && Within(step.Reports, MaxSeats) && (step.Refusal is null || Text(step.Refusal)),
         ReplayBeatsUpdate beats => Within(beats.Beats, MaxReplayTurns) && Text(beats.Battle) && (beats.Refusal is null || Text(beats.Refusal)),
         ReplayBeatUpdate beat => beat.Refusal is null || Text(beat.Refusal),
         RequestRejected rejected => rejected.Detail is null || Text(rejected.Detail),

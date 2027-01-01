@@ -38,11 +38,11 @@ internal static class ConsoleRail
         button.AddThemeFontSizeOverride("font_size", 9);
         button.AddThemeConstantOverride("icon_max_width", 18);
         button.AddThemeConstantOverride("h_separation", 0);
-        button.AddThemeStyleboxOverride("normal", RailBox(ChromeColors.Rail, false));
-        button.AddThemeStyleboxOverride("hover", RailBox(ChromeColors.Raised, false));
-        button.AddThemeStyleboxOverride("pressed", RailBox(ChromeColors.Panel, true));
-        button.AddThemeStyleboxOverride("hover_pressed", RailBox(ChromeColors.Panel, true));
-        button.AddThemeStyleboxOverride("disabled", RailBox(ChromeColors.Rail, false));
+        button.OverrideStylebox("normal", RailBox(ChromeColors.Rail, false));
+        button.OverrideStylebox("hover", RailBox(ChromeColors.Raised, false));
+        button.OverrideStylebox("pressed", RailBox(ChromeColors.Panel, true));
+        button.OverrideStylebox("hover_pressed", RailBox(ChromeColors.Panel, true));
+        button.OverrideStylebox("disabled", RailBox(ChromeColors.Rail, false));
         button.AddThemeColorOverride("font_color", ChromeTheme.ToColor(ChromeColors.MutedText));
         button.AddThemeColorOverride("font_disabled_color", ChromeTheme.ToColor(ChromeColors.DisabledGray));
         foreach (string state in new[] { "icon_normal_color", "icon_focus_color" })

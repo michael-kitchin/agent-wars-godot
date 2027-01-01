@@ -26,6 +26,15 @@ public sealed record SubUnit(SubUnitId Id, Owner Owner, UnitType Type, HexCell C
     /// </remarks>
     public SubUnitId? EmbarkedOn { get; init; }
 
+    /// <summary>The steps that the sub-unit has lost to hits.</summary>
+    /// <remarks>
+    /// <para>Purpose: With step losses on, a sub-unit takes as many hits as a unit of its type.</para>
+    /// <para>When to use: When a hit, an estimate or a view reads the sub-unit's strength.</para>
+    /// <para>Expected outcome: 0 for an undamaged sub-unit, and always 0 with step losses off.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public int StepsLost { get; init; }
+
     /// <summary>Whether the parent is a hired mercenary.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's <c>isMercenary</c>, for names and for the terrain and origin bonuses.</para>

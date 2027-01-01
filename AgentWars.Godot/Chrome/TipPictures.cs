@@ -118,6 +118,6 @@ internal static class TipPictures
             }
         }
 
-        return ImageTexture.CreateFromImage(image);
+        return HeldCalls.TextureOf(image);
     }
 }

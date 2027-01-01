@@ -165,7 +165,7 @@ public sealed class BattleViewsTests
         HexCell core = plain.Cells.First(cell => cell.IsCore && cell.Cell != hex).Cell;
         Owner opposing = battle.Parties.Opposing;
         SubUnit hidden = new(new SubUnitId(new UnitId(state.Seats[1].Code, UnitType.Infantry, 950), 1), opposing, UnitType.Infantry, margin);
-        SubUnit marked = new(new SubUnitId(new UnitId(state.Seats[1].Code, UnitType.Infantry, 951), 1), opposing, UnitType.Infantry, core) { IsMercenary = true, EmbarkedOn = battle.SubUnits[1].Id };
+        SubUnit marked = new(new SubUnitId(new UnitId(state.Seats[1].Code, UnitType.Infantry, 951), 1), opposing, UnitType.Infantry, core) { StepsLost = 1, IsMercenary = true, EmbarkedOn = battle.SubUnits[1].Id };
         SubUnit own = new(new SubUnitId(new UnitId(state.Seats[2].Code, UnitType.Infantry, 952), 1), Owner.Of(watcher), UnitType.Infantry, core) { IsMercenary = true };
         // The hex next door belongs to another side, so the watcher knows nothing of its cells.
         HexCell nextDoor = FogFixture.Map.Profile.Resolutions.StrategicParentCell(margin);
@@ -185,6 +185,7 @@ public sealed class BattleViewsTests
             RangedRemoved = [marked],
             AirStrikeAttempts = 3,
             OpposingFired = true,
+            Damaged = [new(marked.Id, opposing, margin), new(marked.Id, opposing, core)],
             DropMoves = [new(marked.Id, opposing, core, core, false, [hidden.Id])],
         };
 
@@ -194,6 +195,7 @@ public sealed class BattleViewsTests
         Assert.DoesNotContain(watched.Units, unit => unit.Id == hidden.Id.ToString());
         BattleUnitView other = watched.Units.Single(unit => unit.Id == marked.Id.ToString());
         Assert.True(other.EmbarkedOn is null && !other.IsMercenary);
+        Assert.Equal((1, 1), (whole.Units.Single(unit => unit.Id == marked.Id.ToString()).StepsLost, other.StepsLost));
         Assert.True(watched.Units.Single(unit => unit.Id == own.Id.ToString()).IsMercenary);
         BattleCellView far = watched.Cells.Single(cell => cell.Cell == margin);
         Assert.True(!far.Rubble && far.Fortified is null);
@@ -206,5 +208,6 @@ public sealed class BattleViewsTests
         Assert.True(cut.AirStrikeAttempts == 0 && !cut.OpposingFired);
         Assert.Equal([core], cut.RangedCasualtyCells);
         Assert.Empty(cut.DropMoves.Single().Infantry);
+        Assert.Equal([core], cut.Damaged.Select(row => row.Cell));
     }
 }

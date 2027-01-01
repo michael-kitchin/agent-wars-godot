@@ -203,7 +203,7 @@ The rules are unchanged, but the reference assumes exactly one human seat. In th
 
 The rules of §12 are the reference's. These are the places where the port differs on purpose, and none of them changes a result that the recorded battles compare:
 
-- **Damaged units (step losses).** With step losses on, a damaged parent brings fewer sub-units (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
+- **Damaged units (step losses).** With step losses on, a damaged parent brings all its sub-units, each with the hits it has left (§12.2), its sub-units take more than one hit (§12.2), and a battle's end sets each survivor's steps in place of the less-than-half pass (§12.9).
 - **No clock in the battle id.** The id is `tb-{hex}-{turn}-{n}`. The reference adds a time stamp.
 - **One battle from planning per human per turn.** A human who has fought a battle cannot start another from planning in the same turn, and a battle from the list counts for the turn that it opens in. The reference lets a human start one again after an exit. The list is not limited by this: a human picks at most one hex each time, and a hex that the human left during planning can be offered again when that turn resolves, as in the reference.
 - **A beat refused as it resolves.** The host refuses a beat as it plays it only for a reason that no dice decide, such as a boarding that is wrong before the beat or a bad row of a human party of a two-party battle. A refused beat changes nothing and draws no die. The host takes the refused party's orders back and sends that human the refusal text, which the client shows as a toast. A refusal at commit is answered with its reason.
@@ -990,16 +990,16 @@ Strategic units entering the tactical battle are decomposed into sub-units on th
 | Naval | 4 | 3 | 10 |
 | Missile | 1 | 0 (does not march or fire) | — |
 
-**With step losses on (a rule of the port),** a damaged parent brings fewer sub-units (`BattleStrength` in `AgentWars.Core/Strength/`). The count goes by the hits it has left, and the counts of an AI-only offer use the same table:
+**With step losses on (a rule of the port),** a damaged parent brings the full number of sub-units of the table above, each with the hits the parent has left: a parent with one hit left brings sub-units with one hit left. The counts of an AI-only offer use the same table.
 
-| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
-| --- | --- | --- | --- |
-| Infantry | — | 8 | 4 |
-| Armor and naval | 4 | 3 | 2 |
-| Air | — | 3 | 2 |
-| Missile | — | — | 1 |
+**Hits on sub-units (step losses).** With step losses on, a sub-unit takes as many hits as a unit of its type: infantry 2, armor 3, naval 3, air 2, missile 1. A sub-unit with more than one hit left loses a step and stays.
 
-A sub-unit still falls to one hit.
+- **Who takes a hit.** The world map's rule of §4.9 holds: the casualty order picks the type, within a type the hit goes to the sub-unit with the most hits left, ties keep the battle's order, and a fortification absorbs a hit before any sub-unit does.
+- **What damage changes.** Nothing but the hits left. A damaged sub-unit fights, moves and reaches as a whole one. Nothing is repaired during a battle, and weather wears nothing down.
+- **Losses that are not hits** destroy outright: cargo that goes down with its carrier, a failed ferry, and air units on a destroyed airport.
+- **Melee.** Every hit is applied before the next is assigned, and a damaged victim stays in the three-side draw.
+- **Aircraft.** Each anti-air success costs an aircraft one step and the next defender still fires, until it is destroyed, in a strike and in a drop, where a carrier that survives lands its infantry. A successful counter-fire roll costs the striker one step, unless the strike already destroyed it.
+- **What is told.** The beat records each step that left its sub-unit standing, and a watcher gets only those on hexes it sees. A commander whose sub-unit was only damaged counts it as the enemy having acted when the game decides whether to consult it again.
 
 Sub-units inherit their parent's unit type for combat resolution. Each sub-unit fights as one unit in the A&A-style dice system (same attack/defense values as the strategic parent). A missile sub-unit is one unit, placed on its birth cell when that cell is in the battle core and passable (urban or rubble, otherwise a generic passable cell). It does not move or fire, and a consult whose only remaining sub-units are missiles is not called. Standing orders do **not** move sub-units during a beat; they can still generate DEFEND fire. A missile's order stays `hold_fire`.
 
@@ -1058,7 +1058,7 @@ At the tactical level, all unit types have a positive ranged baseline (`RANGED_R
 - Return fire uses the same range + LOS rules (planning parity).
 - **Air-strike AA:** tactical infantry may counter-fire when an air strike targets their hex, because infantry has a positive tactical ranged baseline.
 - Legal targets include enemy-occupied cells anywhere in the footprint, including a margin cell, **and** strikeable infrastructure (urban, airport, seaport, or active non-rubble road/rail) on the enclosing hex's own tactical cells. A margin city or road still slows movement and still gives cover. It is not a legal infrastructure target, and a shot there does not change a strategic hex. A fortified margin cell is never a target and never soaks.
-- A fortified core cell absorbs one hit aimed at the controller's sub-units on that cell, for ranged fire and for an air strike against units (`createTacticalFortificationHooks`). The sub-unit stays and `is_fortified` is cleared. The next hit is not absorbed. An attacker's sub-unit is never absorbed. Melee does not soak: two players cannot stand on the cell, so `runMeleePhase` is not given those hooks. Fire at the cell as infrastructure removes the fortification and leaves the city, airport, or seaport. Each absorbed hit is listed in that beat's report.
+- A fortified core cell absorbs one hit aimed at the controller's sub-units on that cell, for ranged fire and for an air strike against units (`createTacticalFortificationHooks`). The sub-unit stays, with all its hits, and `is_fortified` is cleared. The next hit is not absorbed. An attacker's sub-unit is never absorbed. Melee does not soak: two players cannot stand on the cell, so `runMeleePhase` is not given those hooks. Fire at the cell as infrastructure removes the fortification and leaves the city, airport, or seaport. Each absorbed hit is listed in that beat's report.
 
 Ranged attacks use the same A&A-style dice as strategic combat. Casualty assignment follows the standard fixed priority. With the origin bonus or the terrain bonus on, a unit on a cell in the area where it was built, or on a cell whose terrain kind matches its birth terrain, adds 2 (Default) or 4 (High) to its rolls there (§4.9, "Origin bonus and terrain bonus"). That area is its birth country on the global map and its origin area on a regional map. An Advanced unit adds its tech bonus on top (§4.9, "Tech bonus").
 
@@ -1073,7 +1073,7 @@ The tactical game uses **WEGO** simultaneous resolution — the same model as th
 1. **Planning:** Both sides issue movement, ranged, air strike, air drop, ferry, and sealift orders. The LLM is consulted at most once per beat under event-driven policy. An AI-only battle consults each of its two commanders at most once. `tacticalTurnNumber` increments each beat.
 2. **Embark.** In the port, a boarding that the beat's fire, a head-on stop or the opposing march makes impossible is dropped, and the beat goes on (Tactical Battles in the Port).
 3. **Air strike phase.**
-4. **Air drops.** The air sub-unit stays on its cell. Every embarked infantry sub-unit lands on a land cell in the footprint, including an enemy cell. A cell fortified by the other side is illegal. Each enemy sub-unit on the target that can fire at air rolls a d20 against its hit number, until one hits (`BattleAirDrops`). A shot-down drop destroys all of that infantry, and none of it lands.
+4. **Air drops.** The air sub-unit stays on its cell. Every embarked infantry sub-unit lands on a land cell in the footprint, including an enemy cell. A cell fortified by the other side is illegal. Each enemy sub-unit on the target that can fire at air rolls a d20 against its hit number, until the air sub-unit is destroyed (`BattleAirDrops`). With step losses off one hit destroys it, and with them on each hit takes one step. A shot-down drop destroys all of that infantry, and none of it lands.
 5. **Ranged phase.**
 6. **Movement phase** (first-leg truncation as in §12.4). Head-on contact (§4.3) runs first, comparing each sub-unit's start cell with the cell its first leg stops on this beat, for both sides. The roll's seed also includes the battle id and the beat.
 7. **Ferry** (tactical air ferry is only between intact airport cells of the enclosing hex, not a neighbor airport in the margin, and not the strategic 4-hex airport hop). If the destination is illegal and the origin airport is gone, the air unit and infantry embarked on it are destroyed; if the origin is still intact, it stays. Infantry aboard a completed hop moves with the air unit and stays aboard.
@@ -1111,10 +1111,16 @@ With step losses off, strategic units remain binary, alive or dead, as in the re
 **With step losses on (a rule of the port),** the less-than-half pass does not run. Every way a battle ends, including elimination and mutual loss, instead sets the steps of each parent that has a sub-unit left:
 
 - A parent with no sub-unit left was destroyed during the beats, as before.
-- A parent that lost none keeps its hits left.
-- Otherwise let the sub-units not lost be the count for the hits it entered with, less the placed sub-units it lost. A sub-unit that found no room was never lost. The parent's hits left are the most, no more than it entered with, for which the table's count one level lower is smaller than the sub-units not lost.
+- Otherwise add up the hits left of its living sub-units, plus the hits it entered with for each sub-unit that found no room, and read its hits left from this table (`BattleStrength` in `AgentWars.Core/Strength/`). The result is never more than it entered with.
 
-So an armor unit that entered at full strength keeps 3 hits with all 4 sub-units, has 2 with 3, and has 1 with 2 or 1. A battle wears a unit down and never removes it while a sub-unit survives.
+| Unit Type | 3 Hits Left | 2 Hits Left | 1 Hit Left |
+| --- | --- | --- | --- |
+| Armor and naval | 10 to 12 | 7 to 9 | 1 to 6 |
+| Infantry | — | 9 to 16 | 1 to 8 |
+| Air | — | 5 or 6 | 1 to 4 |
+| Missile | — | — | 1 |
+
+So a unit whose sub-units took no damage leaves as it entered, and damage that destroys no sub-unit can still cost a step. A battle wears a unit down and never removes it while a sub-unit survives.
 
 On annihilation, the empty side's parents are already gone with their last sub-units; the surviving side's parents remain.
 

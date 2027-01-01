@@ -8,6 +8,7 @@ using AgentWars.Core.Combat;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
 using AgentWars.Core.State;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 
@@ -252,7 +253,7 @@ internal static class BattleEstimateTool
     private static EstimateUnit Assumed(string id, string typeName, BattleEstimateField field)
     {
         UnitType? known = Enum.GetValues<UnitType>().Cast<UnitType?>().FirstOrDefault(candidate => candidate is { } named && string.Equals(named.ToString().ToLowerInvariant(), typeName, StringComparison.Ordinal));
-        return new EstimateUnit(id, typeName, known ?? UnitType.Infantry, null, field.Target, []);
+        return new EstimateUnit(id, typeName, known ?? UnitType.Infantry, null, field.Target, []) { HitsLeft = UnitStrength.MaxHits(field.View.Context.State.Settings, known ?? UnitType.Infantry) };
     }
 
     /// <summary>Predicts a ranged engagement.</summary>
@@ -288,7 +289,7 @@ internal static class BattleEstimateTool
         }
 
         int attackerCount = attackers.Combat.Length;
-        EngagementPrediction prediction = EngagementOdds.Predict(EngagementOdds.Chances(attackers.Combat.Select(unit => unit.AttackThreshold())), returnChances, attackerCount, defenders.Combat.Length, soak);
+        EngagementPrediction prediction = EngagementOdds.Predict(EngagementOdds.Chances(attackers.Combat.Select(unit => unit.AttackThreshold())), returnChances, (EstimateCombatTool.Ladder(attackers.Combat, true), EstimateCombatTool.Ladder(defenders.Combat, false)), soak);
         string lead = attackers.Combat.FirstOrDefault()?.TypeName ?? "attacker";
         int leadAttack = attackerCount > 0 ? attackers.Combat[0].AttackThreshold() : 0;
         double percent = ReferenceNumbers.Round(EngagementOdds.HitChance(leadAttack) * 100);
@@ -315,10 +316,9 @@ internal static class BattleEstimateTool
         ImmutableArray<double> attackerDefense = EngagementOdds.Chances(attackers.Combat.Select(unit => unit.DefenseThreshold()));
         ImmutableArray<double> defenderAttack = EngagementOdds.Chances(defenders.Combat.Select(unit => unit.AttackThreshold()));
         ImmutableArray<double> defenderDefense = EngagementOdds.Chances(defenders.Combat.Select(unit => unit.DefenseThreshold()));
-        int attackerCount = attackers.Combat.Length;
-        int defenderCount = defenders.Combat.Length;
-        EngagementPrediction first = EngagementOdds.Predict(attackerAttack, defenderDefense, attackerCount, defenderCount, soak);
-        EngagementPrediction second = EngagementOdds.Predict(attackerDefense, defenderAttack, attackerCount, defenderCount, soak);
+        (ImmutableArray<int>, ImmutableArray<int>) ladders = (EstimateCombatTool.Ladder(attackers.Combat, false), EstimateCombatTool.Ladder(defenders.Combat, false));
+        EngagementPrediction first = EngagementOdds.Predict(attackerAttack, defenderDefense, ladders, soak);
+        EngagementPrediction second = EngagementOdds.Predict(attackerDefense, defenderAttack, ladders, soak);
         EngagementPrediction prediction = EngagementOdds.Average(first, second);
         var roles = new JsonObject { ["attackersRollAttack"] = EstimateCombatTool.Case(first), ["attackersRollDefense"] = EstimateCombatTool.Case(second) };
         string reasoning = "Melee roles are random: half the time the attackers roll attack values and the defenders roll defense values, "

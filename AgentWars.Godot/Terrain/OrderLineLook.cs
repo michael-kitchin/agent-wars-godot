@@ -110,6 +110,8 @@ internal static class OrderLineLook
             CustomAabb = RibbonMeshes.Box(part.Points),
             Position = new Vector3(0f, (float)lift, 0f),
         };
+        GC.KeepAlive(mesh);
+        GC.KeepAlive(material);
         terrain.ColumnAt(part.Column).AddChild(node);
         return node;
     }

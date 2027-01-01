@@ -34,6 +34,9 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private CellLookLayer _looks = null!;
 
+    /// <summary>The border glow of this scene's terrain.</summary>
+    private BorderGlowLayer _glow = null!;
+
     /// <summary>The picker of this scene's surface.</summary>
     /// <remarks>
     /// <para>Purpose: Turns a ray into a cell.</para>
@@ -43,20 +46,8 @@ internal sealed partial class MapScene : Node3D
     /// </remarks>
     private SurfacePicker _picker = null!;
 
-    /// <summary>The layers that stand on the ground.</summary>
-    /// <remarks>
-    /// <para>Purpose: Each follows the relief when it changes.</para>
-    /// <para>When to use: By <see cref="SetExaggeration"/>.</para>
-    /// <para>Expected outcome: The trees, and whatever <see cref="AddLayer"/> added.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private readonly List<IGroundLayer> _layers = [];
-
-    /// <summary>The layers that take their colors from the palette.</summary>
-    private readonly List<IPaletteLayer> _palettes = [];
-
-    /// <summary>The layers that show a visual effect.</summary>
-    private readonly List<ILookSwitchLayer> _switches = [];
+    /// <summary>The layers of the scene, which follow the relief, the palette and the MAP EFFECTS rows.</summary>
+    private readonly SceneLayers _layers = new();
 
     /// <summary>The proof's coins and route, or null in a match.</summary>
     private ProofLayer? _proofLayer;
@@ -91,6 +82,7 @@ internal sealed partial class MapScene : Node3D
         _lights?.Follow(pose, aspect);
         _smoke?.Follow(pose, aspect);
         _hints.Glow(Chrome.MotionSetting.Reduced);
+        _miniature?.Follow(pose.Tilt);
     }
 
     /// <summary>The terrain view of the scene.</summary>
@@ -177,14 +169,20 @@ internal sealed partial class MapScene : Node3D
     private void FinishBuild(SceneContent content)
     {
         _terrain.ShowCoastline(!content.Battle);
+        _miniature = new MiniatureBlur();
+        AddChild(_miniature);
+        _layers.AddSwitched(_miniature);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
+        _glow = new BorderGlowLayer(_terrain);
+        _layers.AddSwitched(_glow);
         Weather = new MapWeather(_terrain) { Name = "Weather" };
         AddChild(Weather);
         AddLayer(Weather);
         _hints.Build(_terrain, content.Hints, UnexploredIn(looks));
         AddLayer(_hints);
+        _layers.AddSwitched(new DimmingLayer(_terrain, _hints.Materials));
         if (!content.Streets.IsDefaultOrEmpty)
         {
             _streets = new StreetLayer(_terrain, content.Streets);
@@ -204,12 +202,15 @@ internal sealed partial class MapScene : Node3D
             AddLayer(_smoke);
         }
 
+        _fronts = new FrontLineLayer(_terrain);
+        AddLayer(_fronts);
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
             _proofLayer = layer;
             AddChild(layer);
-            _layers.Add(layer);
+            AddLayer(layer);
         }
 
         _built = true;
@@ -224,6 +225,9 @@ internal sealed partial class MapScene : Node3D
         }
     }
 
+    /// <summary>The miniature look's blur, set once the scene is built.</summary>
+    private MiniatureBlur? _miniature;
+
     /// <summary>The streets of the urban cells, or null for a scene with none.</summary>
     private StreetLayer? _streets;
 
@@ -235,6 +239,13 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>The smoke over rubble, or null for a scene with none.</summary>
     public SmokeLayer? Smoke => _smoke;
+
+    /// <summary>The front lines, set once the scene is built.</summary>
+    private FrontLineLayer? _fronts;
+
+    /// <summary>Lights the edges where the board's opposing units stand face to face.</summary>
+    /// <param name="board">The board of the map or battle.</param>
+    public void ShowFronts(IUnitBoard board) => _fronts?.Show(board);
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;
@@ -253,19 +264,7 @@ internal sealed partial class MapScene : Node3D
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="layer">The layer.</param>
-    public void AddLayer(IGroundLayer layer)
-    {
-        _layers.Add(layer);
-        if (layer is IPaletteLayer palette)
-        {
-            _palettes.Add(palette);
-        }
-
-        if (layer is ILookSwitchLayer switched)
-        {
-            _switches.Add(switched);
-        }
-    }
+    public void AddLayer(IGroundLayer layer) => _layers.Add(layer);
 
     /// <summary>Colors the scene again from the palette in force.</summary>
     /// <remarks>
@@ -285,11 +284,7 @@ internal sealed partial class MapScene : Node3D
         _repaintWanted = false;
         _terrain.Repaint();
         _looks.Repaint();
-        foreach (IPaletteLayer layer in _palettes)
-        {
-            layer.Repaint();
-        }
-
+        _layers.Repaint();
         NotifyOwner();
     }
 
@@ -310,11 +305,7 @@ internal sealed partial class MapScene : Node3D
 
         _switchesWanted = false;
         _terrain.ApplySwitches();
-        foreach (ILookSwitchLayer layer in _switches)
-        {
-            layer.ApplySwitches();
-        }
-
+        _layers.ApplySwitches();
         NotifyOwner();
     }
 
@@ -380,6 +371,10 @@ internal sealed partial class MapScene : Node3D
         _streets?.Hide(unexplored);
         _looks.Update(CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
     }
+
+    /// <summary>Lets each known side's color glow along the edges of its territory.</summary>
+    /// <param name="board">The board.</param>
+    public void ShowGlow(MapBoard board) => _glow.Show(board);
 
     /// <summary>Turns the sample pieces of a map proof to the camera.</summary>
     /// <param name="pose">The camera's pose.</param>
@@ -521,10 +516,6 @@ internal sealed partial class MapScene : Node3D
     public void SetExaggeration(double exaggeration)
     {
         _terrain.SetExaggeration(exaggeration);
-        DrawnGround ground = _terrain.Ground!;
-        foreach (IGroundLayer layer in _layers)
-        {
-            layer.Refresh(ground);
-        }
+        _layers.Refresh(_terrain.Ground!);
     }
 }

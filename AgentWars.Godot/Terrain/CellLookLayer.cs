@@ -65,10 +65,10 @@ internal sealed class CellLookLayer
         _material = material;
         int width = flags.Length / 4;
         _colorsImage = Image.CreateFromData(width, 3, false, Image.Format.Rgba8, colors);
-        _colorsTexture = ImageTexture.CreateFromImage(_colorsImage);
+        _colorsTexture = HeldCalls.TextureOf(_colorsImage);
         material.SetShaderParameter("cell_colors", _colorsTexture);
         _flagsImage = Image.CreateFromData(width, 1, false, Image.Format.Rgba8, flags);
-        _flagsTexture = ImageTexture.CreateFromImage(_flagsImage);
+        _flagsTexture = HeldCalls.TextureOf(_flagsImage);
         material.SetShaderParameter("cell_flags", _flagsTexture);
         SetSeaColors();
     }

@@ -28,8 +28,8 @@ public static class BattleRangedPhase
     /// </remarks>
     /// <param name="context">The battle with the sub-units as they stand, and the live match state.</param>
     /// <param name="orders">The ranged orders to fight.</param>
-    /// <param name="roll">The dice of the phase and the fortification soak that spends hits.</param>
-    public static RangedOutcome Run(BattleContext context, IReadOnlyList<BeatFire> orders, (BattleDice Dice, FortificationSoak Soak) roll)
+    /// <param name="roll">The dice of the phase, the fortification soak that spends hits and the ledger of the steps lost.</param>
+    public static RangedOutcome Run(BattleContext context, IReadOnlyList<BeatFire> orders, (BattleDice Dice, FortificationSoak Soak, SubUnitHits Hits) roll)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(orders);
@@ -132,11 +132,11 @@ public static class BattleRangedPhase
     /// </remarks>
     /// <param name="context">The battle with the live state.</param>
     /// <param name="sides">The attackers, the defenders and the defenders' cell.</param>
-    /// <param name="roll">The dice and the soak.</param>
-    private static (List<SubUnit> Defenders, List<SubUnit> Attackers) Engage(BattleContext context, (List<SubUnit> Attackers, List<SubUnit> Defenders, HexCell Cell) sides, (BattleDice Dice, FortificationSoak Soak) roll)
+    /// <param name="roll">The dice, the soak and the hit ledger.</param>
+    private static (List<SubUnit> Defenders, List<SubUnit> Attackers) Engage(BattleContext context, (List<SubUnit> Attackers, List<SubUnit> Defenders, HexCell Cell) sides, (BattleDice Dice, FortificationSoak Soak, SubUnitHits Hits) roll)
     {
         (List<SubUnit> attackers, List<SubUnit> defenders, HexCell cell) = sides;
-        (BattleDice dice, FortificationSoak soak) = roll;
+        (BattleDice dice, FortificationSoak soak, SubUnitHits ledger) = roll;
         int attackerHits = 0;
         foreach (SubUnit unit in attackers.Where(row => CombatValues.RollsInCombat(row.Type)))
         {
@@ -157,8 +157,7 @@ public static class BattleRangedPhase
             }
         }
 
-        List<SubUnit> ordered = [.. defenders.OrderBy(unit => unit, Casualties)];
-        List<SubUnit> lostDefenders = TakeHits(ordered, attackerHits, soak);
+        List<SubUnit> lostDefenders = TakeHits(defenders, attackerHits, (soak, ledger));
         List<SubUnit> lostAttackers = [];
         for (int hit = 0; hit < defenderHits; hit++)
         {
@@ -169,8 +168,8 @@ public static class BattleRangedPhase
                 break;
             }
 
-            SubUnit victim = best.OrderBy(unit => unit, Casualties).First();
-            if (!soak.Absorb(victim.Owner, victim.Cell))
+            SubUnit victim = ledger.NextVictim(best)!;
+            if (!soak.Absorb(victim.Owner, victim.Cell) && ledger.Hit(victim, victim.Cell))
             {
                 lostAttackers.Add(victim);
             }
@@ -179,41 +178,29 @@ public static class BattleRangedPhase
         return (lostDefenders, lostAttackers);
     }
 
-    /// <summary>Spends hits on a sorted list, one victim at a time.</summary>
+    /// <summary>Applies the hits of the attackers to the defenders.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's <c>takeHitsInCasualtyOrder</c>. A hit that a fortified cell absorbs leaves the victim in place.</para>
-    /// <para>When to use: For the hits of one side in one engagement.</para>
-    /// <para>Expected outcome: The victims in the order they were lost.</para>
+    /// <para>Purpose: Each hit goes to the next victim. A fortification takes it first, and the victim leaves the list only when it is destroyed.</para>
+    /// <para>When to use: After both sides have rolled.</para>
+    /// <para>Expected outcome: The destroyed defenders in the order that they fell. Hits with nobody left are lost.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="sorted">The candidates in casualty order.</param>
-    /// <param name="hits">The number of hits.</param>
-    /// <param name="soak">The fortification soak.</param>
-    private static List<SubUnit> TakeHits(List<SubUnit> sorted, int hits, FortificationSoak soak)
+    /// <param name="defenders">The defenders in battle order.</param>
+    /// <param name="hits">The hits scored.</param>
+    /// <param name="guard">The fortifications and the phase's hit ledger.</param>
+    private static List<SubUnit> TakeHits(List<SubUnit> defenders, int hits, (FortificationSoak Soak, SubUnitHits Hits) guard)
     {
+        List<SubUnit> living = [.. defenders];
         List<SubUnit> lost = [];
-        int index = 0;
-        for (int hit = 0; hit < hits && index < sorted.Count; hit++)
+        for (int hit = 0; hit < hits && guard.Hits.NextVictim(living) is { } victim; hit++)
         {
-            SubUnit victim = sorted[index];
-            if (soak.Absorb(victim.Owner, victim.Cell))
+            if (!guard.Soak.Absorb(victim.Owner, victim.Cell) && guard.Hits.Hit(victim, victim.Cell))
             {
-                continue;
+                living.Remove(victim);
+                lost.Add(victim);
             }
-
-            lost.Add(victim);
-            index++;
         }
 
         return lost;
     }
-
-    /// <summary>Orders sub-units by who is lost first.</summary>
-    /// <remarks>
-    /// <para>Purpose: The reference's <c>compareCasualtyOrder</c>, compared by type.</para>
-    /// <para>When to use: In every sort of casualties. The sort must be stable, so use <c>OrderBy</c>.</para>
-    /// <para>Expected outcome: Negative when the left unit is lost first.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private static readonly Comparer<SubUnit> Casualties = Comparer<SubUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type));
 }
