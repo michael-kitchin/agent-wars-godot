@@ -204,6 +204,45 @@ internal sealed partial class ChildProcess : IAsyncDisposable
         return _process.ExitCode;
     }
 
+    /// <summary>Waits until every program has ended well, and fails as soon as one has not.</summary>
+    /// <remarks>
+    /// <para>Purpose: The programs of a match wait for each other, so after one of them fails the rest would only run into the time limit, which hides the cause.</para>
+    /// <para>When to use: For programs that must all exit with 0.</para>
+    /// <para>Expected outcome: Every program exited with 0. Otherwise the test fails with the output of every program.</para>
+    /// <para>Exceptions: An assertion failure for another exit code or when the token is cancelled.</para>
+    /// </remarks>
+    /// <param name="processes">The programs, in the order to name them.</param>
+    /// <param name="cancellationToken">The time limit of the test.</param>
+    public static async Task AllSucceedAsync(IReadOnlyList<ChildProcess> processes, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await foreach (Task<int> exit in Task.WhenEach(processes.Select(process => process.WaitForExitAsync(cancellationToken))))
+            {
+                int code = await exit;
+                if (code != 0)
+                {
+                    Assert.Fail($"A program exited with {code}.{Environment.NewLine}{Describe(processes)}");
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Assert.Fail($"The programs did not end in time.{Environment.NewLine}{Describe(processes)}");
+        }
+    }
+
+    /// <summary>Writes out what every program has printed.</summary>
+    /// <remarks>
+    /// <para>Purpose: A failure on a check machine can be read only from its message.</para>
+    /// <para>When to use: By <see cref="AllSucceedAsync"/>.</para>
+    /// <para>Expected outcome: The lines of each program under its number and state, with their time stamps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="processes">The programs.</param>
+    private static string Describe(IReadOnlyList<ChildProcess> processes) =>
+        string.Join(Environment.NewLine, processes.SelectMany((process, index) => process.RawOutput.Prepend($"--- Program {index + 1} ({(process._process.HasExited ? $"exited with {process._process.ExitCode}" : "still running")}) ---")));
+
     /// <summary>Kills the process tree if it is still running.</summary>
     /// <remarks>
     /// <para>Purpose: Leaves no program running after a test.</para>

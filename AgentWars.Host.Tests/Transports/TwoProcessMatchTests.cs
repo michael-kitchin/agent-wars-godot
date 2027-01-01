@@ -51,9 +51,8 @@ public sealed class TwoProcessMatchTests
                 processes.Add(ChildProcess.Start("join", "--seat", seatNumber, "--port", port));
             }
 
-            int[] exitCodes = await Task.WhenAll(processes.Select(process => process.WaitForExitAsync(limit.Token)));
+            await ChildProcess.AllSucceedAsync(processes, limit.Token);
 
-            Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("seat1 finished 10 turns", host.Output);
             Assert.Contains("Match finished after 10 turns", host.Output);
             Assert.Single(Directory.GetFiles(folder.Path, "*.sqlite"));
@@ -95,13 +94,12 @@ public sealed class TwoProcessMatchTests
             ChildProcess joiner = ChildProcess.StartWith(password, "join", "--seat", "2", "--port", port);
             processes.Add(joiner);
 
-            int[] exitCodes = await Task.WhenAll(host.WaitForExitAsync(limit.Token), joiner.WaitForExitAsync(limit.Token));
+            await ChildProcess.AllSucceedAsync([host, joiner], limit.Token);
 
             Assert.NotEqual(0, refused);
             Assert.Contains(stranger.Output, line => line.Contains("The password is wrong.", StringComparison.Ordinal));
             Assert.DoesNotContain(stranger.Output, line => line.TrimStart().StartsWith("at ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
             Assert.Equal(1, refused);
-            Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("seat2 finished 10 turns", joiner.Output);
             Assert.DoesNotContain(host.Output.Concat(joiner.Output).Concat(stranger.Output), line => line.Contains("an invented long password", StringComparison.Ordinal));
         }
@@ -136,9 +134,8 @@ public sealed class TwoProcessMatchTests
             ChildProcess joiner = ChildProcess.Start("join", "--seat", "2", "--port", port);
             processes.Add(joiner);
 
-            int[] exitCodes = await Task.WhenAll(processes.Select(process => process.WaitForExitAsync(limit.Token)));
+            await ChildProcess.AllSucceedAsync(processes, limit.Token);
 
-            Assert.All(exitCodes, code => Assert.Equal(0, code));
             Assert.Contains("seat1 received 6 lines from other sides", host.Output);
             Assert.Contains("seat2 received 6 lines from other sides", joiner.Output);
             Assert.DoesNotContain("A word for", host.Output);

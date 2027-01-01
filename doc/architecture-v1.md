@@ -389,7 +389,7 @@ A close ends the sending side of the socket before it closes it, and a close wit
 
 #### Where the Host Listens
 
-`SocketListener` takes a `ListenScope`: `ThisComputer` (the default, the IPv4 loopback address) or `EveryNetwork` (all interfaces, on IPv6 in dual mode when the system has IPv6). `ListenAddresses` is the one class that maps a scope to an address, so a test checks the choice without opening a socket. `--listen network`, `listen` in a dedicated host's settings file and the client's Open to players choose `EveryNetwork`. `SocketConnector` makes one attempt to a `HostAddress` (a name or IPv4 address with an optional port, or an IPv6 address in brackets, at most 255 characters); `ConnectionRetry` is the caller's own loop, and a failed handshake is never retried. `OwnAddresses` lists this computer's usable addresses, private IPv4 first, from its own interfaces only.
+`SocketListener` takes a `ListenScope`: `ThisComputer` (the default, the IPv4 loopback address) or `EveryNetwork` (all interfaces, on IPv6 in dual mode when the system has IPv6). `ListenAddresses` is the one class that maps a scope to an address, so a test checks the choice without opening a socket. `--listen network`, `listen` in a dedicated host's settings file and the client's Open to players choose `EveryNetwork`. `SocketConnector` makes one attempt to a `HostAddress` (a name or IPv4 address with an optional port, or an IPv6 address in brackets, at most 255 characters); `ConnectionRetry` is the caller's own loop over refused sockets, and `FirstConnection` tries a handshake again only when it ran out of time (`SecureChannelException.TimedOut`). `OwnAddresses` lists this computer's usable addresses, private IPv4 first, from its own interfaces only.
 
 #### Limits on What a Stranger Can Cost
 
@@ -457,6 +457,7 @@ Every end that the host chooses sends a `goodbye` first:
 `RemoteConnection` (`AgentWars.Host/Clients`) is the one object that a client of another computer holds.
 
 - It opens the connection (`SocketConnector.ConnectOnceAsync`, or a test's `HostConnector`), checks that the certificate is the first connection's before any proof is sent, signs in with `SignInClient`, and gives a new `SeatClient` each connection. It reads each in order through `TryRead`, and the end of a connection is told by `State` and never by `ConnectionClosed`.
+- The first connection runs in `FirstConnection`, which starts again from a new socket when the handshake ran out of time or the sign-in got no answer, until `FirstConnectTimeout` (30 seconds) is over. The system accepts a socket before the host's accept loop does, so a host that is busy or still starting looks like this. A refusal, or a program that is no host, ends it at once. `HostMatch` logs `Listening on port N` only once its accept loop runs.
 - Its supervisor task waits for `SeatClient.Closed`, reads the goodbye that a tap on the client's reading thread noted, and either ends (goodbye, no token) or runs `ReconnectSchedule`.
 - `SeatClient` bounds what it reads: `HostMessageLimits` for lists and texts, and `UpdateBacklog` for 1,024 updates or 64 MiB.
 - `LobbyRequests` and `HostControls` (`SeatClient.Lobby` and `SeatClient.Controls`) hold the requests that a player makes before a match and about other players.
