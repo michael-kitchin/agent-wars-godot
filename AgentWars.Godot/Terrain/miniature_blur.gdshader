@@ -12,7 +12,7 @@ uniform float strength = 0.0;
 // The shares of the view's height that the bands take, and the largest radius as a share of that height.
 uniform float top_band = 0.34;
 uniform float bottom_band = 0.3;
-uniform float radius_share = 0.0055;
+uniform float radius_share = 0.00275;
 
 const int SAMPLES = 16;
 // The angle between two samples, which spreads them evenly over the disk.

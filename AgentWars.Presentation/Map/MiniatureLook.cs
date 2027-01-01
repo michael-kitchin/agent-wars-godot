@@ -22,7 +22,7 @@ public static class MiniatureLook
     public const double BottomBand = 0.30;
 
     /// <summary>The largest radius of the blur, at the edge of the screen, as a share of the view's height.</summary>
-    public const double RadiusShare = 0.0055;
+    public const double RadiusShare = 0.00275;
 
     /// <summary>The blur's strength at a tilt.</summary>
     /// <remarks>
