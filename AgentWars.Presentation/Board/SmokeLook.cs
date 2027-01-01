@@ -9,7 +9,11 @@ namespace AgentWars.Presentation.Board;
 /// <param name="X">The place across the map in world units.</param>
 /// <param name="Z">The place down the map.</param>
 /// <param name="Top">The height above the ground that the smoke starts from.</param>
-public readonly record struct SmokeSource(string Hex, int Index, double X, double Z, double Top);
+public readonly record struct SmokeSource(string Hex, int Index, double X, double Z, double Top)
+{
+    /// <summary>How much larger than a single heap's plume the source's plume is.</summary>
+    public double Growth { get; init; } = 1.0;
+}
 
 /// <summary>One plume of smoke.</summary>
 /// <param name="X">The place across the map in world units.</param>
@@ -18,7 +22,11 @@ public readonly record struct SmokeSource(string Hex, int Index, double X, doubl
 /// <param name="Seed">A share from 0 up to 1 that shapes its puffs.</param>
 /// <param name="Period">The seconds that one puff takes to rise and fade.</param>
 /// <param name="Phase">The share of a period by which the plume is ahead.</param>
-public readonly record struct SmokePlume(double X, double Z, double Base, double Seed, double Period, double Phase);
+public readonly record struct SmokePlume(double X, double Z, double Base, double Seed, double Period, double Phase)
+{
+    /// <summary>How much larger than a single heap's plume it is, which a merged heap's plume is.</summary>
+    public double Growth { get; init; } = 1.0;
+}
 
 /// <summary>How the smoke over rubble looks and which plumes rise.</summary>
 /// <remarks>
@@ -99,14 +107,27 @@ public static class SmokeLook
     /// <param name="sources">Every place that smoke may rise from.</param>
     /// <param name="perHex">The most plumes of one hex.</param>
     /// <param name="most">The most plumes of the map.</param>
-    public static IEnumerable<SmokePlume> Choose(IEnumerable<SmokeSource> sources, int perHex, int most)
+    public static IEnumerable<SmokePlume> Choose(IEnumerable<SmokeSource> sources, int perHex, int most) => Choose(sources, _ => perHex, most);
+
+    /// <summary>Picks the plumes from the sources, with a limit of each hex's own.</summary>
+    /// <remarks>
+    /// <para>Purpose: A hex whose heaps are merged has fewer and larger plumes.</para>
+    /// <para>When to use: When the rubble of the world map changes.</para>
+    /// <para>Expected outcome: As the other form, with <paramref name="perHex"/> asked for each hex.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
+    /// </remarks>
+    /// <param name="sources">Every place that smoke may rise from.</param>
+    /// <param name="perHex">Gives the most plumes of a hex.</param>
+    /// <param name="most">The most plumes of the map.</param>
+    public static IEnumerable<SmokePlume> Choose(IEnumerable<SmokeSource> sources, Func<string, int> perHex, int most)
     {
         ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(perHex);
         return sources
             .GroupBy(source => source.Hex, StringComparer.Ordinal)
             .SelectMany(hex => hex
                 .OrderBy(source => HintPlacement.Unit($"{source.Hex}:smoke", source.Index, 0))
-                .Take(perHex)
+                .Take(perHex(hex.Key))
                 .Select((source, rank) => (Source: source, Rank: rank)))
             .OrderBy(pick => pick.Rank)
             .ThenBy(pick => HintPlacement.Unit($"{pick.Source.Hex}:smoke", 0, 1))
@@ -124,6 +145,9 @@ public static class SmokeLook
             source.Top,
             HintPlacement.Unit(text, source.Index, 2),
             PeriodMin + ((PeriodMax - PeriodMin) * HintPlacement.Unit(text, source.Index, 3)),
-            HintPlacement.Unit(text, source.Index, 4));
+            HintPlacement.Unit(text, source.Index, 4))
+        {
+            Growth = source.Growth,
+        };
     }
 }

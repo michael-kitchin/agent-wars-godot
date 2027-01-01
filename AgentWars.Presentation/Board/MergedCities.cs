@@ -85,6 +85,54 @@ public sealed class MergedCities
     /// <param name="lost">The cities that the hex has lost.</param>
     public UrbanBlocks Blocks(int step, HexCell hex, int lost) => Of(step, hex, lost).Drawn;
 
+    /// <summary>Gives the clearance lights of a hex at a step.</summary>
+    /// <remarks>
+    /// <para>Purpose: The merged form of <see cref="UrbanSpots.Lights"/>: the tallest high merged blocks carry the lights, at most <see cref="CityLightLook.MostPerHex"/> in a hex, with ties broken by a hash of the group, so that a block that turns into a heap passes its light on.</para>
+    /// <para>When to use: For each explored hex, for each step above 1.</para>
+    /// <para>Expected outcome: No light for a hex without a high merged block.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    public ImmutableArray<CityLight> Lights(int step, HexCell hex, int lost)
+    {
+        Shown shown = Of(step, hex, lost);
+        return
+        [
+            .. shown.Blocks
+                .Where(block => block.Spot.Variant == HintMeshData.SteppedVariant)
+                .Select(block => (Block: block, Text: $"{hex}:{step}:{_groups[(step, hex)].Groups[block.Group].Column}:{_groups[(step, hex)].Groups[block.Group].Row}:light"))
+                .OrderByDescending(pick => pick.Block.Spot.Scale * pick.Block.Spot.Height)
+                .ThenBy(pick => HintPlacement.Unit(pick.Text, 0, 0))
+                .Take(CityLightLook.MostPerHex)
+                .Select(pick => CityLightLook.On(pick.Block.Tallest, pick.Text, pick.Block.Spot) with { Block = pick.Block.Spot }),
+        ];
+    }
+
+    /// <summary>Gives the merged heaps that smoke may rise from.</summary>
+    /// <remarks>
+    /// <para>Purpose: The merged form of <see cref="UrbanSpots.Smoking"/>: a heap under the hex's piece gives no smoke while another can. A heap keeps the number of its group, so that its plume stays when another heap is added.</para>
+    /// <para>When to use: For each explored hex that lost a city, for each step above 1.</para>
+    /// <para>Expected outcome: Each heap with its group's number, none for a hex without a merged heap.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="lost">The cities that the hex has lost.</param>
+    public ImmutableArray<(int Group, HintSpot Heap)> Smoking(int step, HexCell hex, int lost)
+    {
+        ImmutableArray<(int Group, HintSpot Heap)> heaps = Of(step, hex, lost).Heaps;
+        if (heaps.IsEmpty)
+        {
+            return heaps;
+        }
+
+        WorldPoint coin = _spots.Of(hex)!.Coin;
+        ImmutableArray<(int Group, HintSpot Heap)> beside = [.. heaps.Where(heap => !UrbanSpots.IsUnderPiece(coin, heap.Heap.Point))];
+        return beside.IsEmpty ? heaps : beside;
+    }
+
     /// <summary>Gives the height factor of a merged block of a level.</summary>
     /// <param name="level">The highest level of the group's standing blocks.</param>
     private static double FactorOf(HintLevel level) => level switch

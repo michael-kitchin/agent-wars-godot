@@ -58,6 +58,9 @@ public sealed class SmokeLookTests(MapFixture maps)
 
         Assert.Equal(3, alone.Length);
         Assert.Equal(6, both.Length);
+        Assert.All(alone, plume => Assert.Equal(1.0, plume.Growth));
+        Assert.Equal(alone, SmokeLook.Choose(Sources("a", 20), _ => 3, 100));
+        Assert.Equal(4, SmokeLook.Choose(Sources("a", 20).Concat(Sources("b", 20)), hex => hex == "a" ? 3 : 1, 100).Count());
         Assert.All(alone, plume => Assert.Contains(plume, both));
         Assert.All(both, plume =>
         {
