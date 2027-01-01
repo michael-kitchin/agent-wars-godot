@@ -66,7 +66,7 @@ public enum LookEffect
     /// <summary>The shimmer of the air over heat at the closest views.</summary>
     Shimmer,
 
-    /// <summary>The blur at the top and bottom of a tilted view.</summary>
+    /// <summary>The blur at the top of a tilted view.</summary>
     Miniature,
 
     /// <summary>The smoke over rubble and the glowing cinders of its heaps.</summary>

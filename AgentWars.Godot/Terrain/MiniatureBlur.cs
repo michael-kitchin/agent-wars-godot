@@ -3,7 +3,7 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>Draws the miniature look: a blur over the top and bottom of a tilted view.</summary>
+/// <summary>Draws the miniature look: a blur over the top of a tilted view.</summary>
 /// <remarks>
 /// <para>Purpose: One quad over the whole view, which redraws the ground behind it blurred (<c>miniature_blur.gdshader</c>). It is hidden where the blur has no strength, so it then costs nothing.</para>
 /// <para>When to use: One for each <see cref="MapScene"/>, which gives it the pose's tilt each frame.</para>
@@ -30,7 +30,6 @@ internal sealed partial class MiniatureBlur : MeshInstance3D, ILookSwitchLayer
         Name = "Miniature";
         var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/miniature_blur.gdshader"), RenderPriority = MapDrawOrder.MiniatureBlur };
         material.SetShaderParameter("top_band", (float)MiniatureLook.TopBand);
-        material.SetShaderParameter("bottom_band", (float)MiniatureLook.BottomBand);
         material.SetShaderParameter("radius_share", (float)MiniatureLook.RadiusShare);
         var quad = new QuadMesh { Size = new Vector2(2f, 2f) };
         Mesh = quad;

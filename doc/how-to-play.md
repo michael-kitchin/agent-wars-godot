@@ -122,7 +122,7 @@ Some of the map's effects tell you something, and some are only for looks. Each 
 - **Out of sight dimming:** with fog of war on, hexes that you have explored but cannot see now are darker and grayer, so you know that what you last saw there may have changed. Hexes you have never seen keep their pale, dotted look.
 - **Front lines:** where units of different sides stand in neighboring hexes, a neon line lights the edge between them, on the world map and in battles.
 - **Seasonal light:** the light follows the season of the place in the middle of the view: cool in winter and amber in autumn, so January in Australia looks like summer. It is only a look and changes no rule; the weather has [rules of its own](#weather).
-- **Miniature look:** when the camera tilts, the top and bottom of the map are a little out of focus, like a photo of a model. Streets, units and names stay sharp.
+- **Miniature look:** when the camera tilts, the top of the map is a little out of focus, like a photo of a model. Streets, units and names stay sharp.
 - **Smoke:** smoke rises from a fallen city, and cinders glow in its rubble (see below).
 
 The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box turns off both the smoke and the cinders.

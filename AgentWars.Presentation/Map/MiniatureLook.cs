@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Map;
 
 /// <summary>The blur that makes a tilted view look like a photo of a model.</summary>
 /// <remarks>
-/// <para>Purpose: The strength of the blur by the camera's tilt, and the numbers of its bands, apart from Godot so that they can be tested.</para>
+/// <para>Purpose: The strength of the blur by the camera's tilt, and the size of its band at the top, apart from Godot so that they can be tested.</para>
 /// <para>When to use: Each frame, with the pose's tilt.</para>
 /// <para>Expected outcome: No blur where the camera looks down or nearly so, and the full blur from a little before the fullest tilt.</para>
 /// <para>Exceptions: None.</para>
@@ -15,13 +15,10 @@ public static class MiniatureLook
     /// <summary>The tilt, in degrees, from which down the blur is full.</summary>
     public const double FullTiltDegrees = 60.0;
 
-    /// <summary>The share of the view's height that the blurred band at the top takes.</summary>
+    /// <summary>The share of the view's height that the blurred band at the top takes. The rest of the view, the near ground at the bottom included, stays sharp.</summary>
     public const double TopBand = 0.34;
 
-    /// <summary>The share of the view's height that the blurred band at the bottom takes.</summary>
-    public const double BottomBand = 0.30;
-
-    /// <summary>The largest radius of the blur, at the edge of the screen, as a share of the view's height.</summary>
+    /// <summary>The largest radius of the blur, at the top edge of the screen, as a share of the view's height.</summary>
     public const double RadiusShare = 0.00275;
 
     /// <summary>The blur's strength at a tilt.</summary>
