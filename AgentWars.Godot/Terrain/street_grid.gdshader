@@ -23,6 +23,9 @@ uniform float line_share = 0.09;
 // The line spacing on screen, in pixels, from which the lines show in full, and at which they are gone.
 uniform float full_px = 6.0;
 uniform float gone_px = 3.0;
+// How strongly the lines show, whatever their size on screen. The strategic map lowers it before blocks merge, and a
+// battle leaves it at 1.
+uniform float line_strength = 1.0;
 // How far toward the camera the overlay's depth is moved, in world units, so that the terrain between two corners,
 // which is sampled more finely, does not cut through it.
 uniform float depth_lift = 0.4;
@@ -47,7 +50,7 @@ void fragment() {
 	// Half a line in grid units, never under half a pixel.
 	vec2 half_width = max(vec2(line_share * 0.5), px * 0.5);
 	vec2 cover_line = 1.0 - smoothstep(half_width - px * 0.5, half_width + px * 0.5, to_line);
-	float fade = smoothstep(gone_px, full_px, 1.0 / max(px.x, px.y));
+	float fade = smoothstep(gone_px, full_px, 1.0 / max(px.x, px.y)) * line_strength;
 	float line_alpha = line_color.a * max(cover_line.x, cover_line.y) * fade;
 	float alpha = line_alpha + tint_color.a * (1.0 - line_alpha);
 	vec3 color = (line_color.rgb * line_alpha + tint_color.rgb * tint_color.a * (1.0 - line_alpha)) / max(alpha, 1e-6);

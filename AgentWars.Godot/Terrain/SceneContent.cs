@@ -105,6 +105,15 @@ internal sealed record SceneContent
     /// </remarks>
     public UrbanSpots? Urban { get; init; }
 
+    /// <summary>The merged blocks and heaps of <see cref="Urban"/>, or null where it is null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Prepared on the loading worker, so a zoom only shows and hides groups.</para>
+    /// <para>When to use: Read by <see cref="MapScene"/>. A battle has none and never merges.</para>
+    /// <para>Expected outcome: Null for the map proof and a battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public MergedCities? Merged { get; init; }
+
     /// <summary>The streets of the urban cells, or empty for the map proof and while the Urban blocks and rubble effect is off at launch.</summary>
     /// <remarks>
     /// <para>Purpose: The set of urban cells never changes, so the patches are made once on the loading worker (<see cref="StreetGrid"/>).</para>

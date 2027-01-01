@@ -318,12 +318,15 @@ public sealed class UrbanSpotsTests
         StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
         Assert.All(whole.Values, item => Assert.Empty(item.Fallen));
         Assert.Empty(changes.PieceCells);
+        Assert.Equal(0, changes.LostIn(hex.Cell));
 
         HexInfrastructure after = hex.Infrastructure with { UrbanCells = 0 };
         int all = hex.Infrastructure.UrbanCells;
         IReadOnlyDictionary<HexCell, UrbanBlocks> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
 
         Assert.NotEmpty(hit[hex.Cell].Fallen);
+        Assert.Equal(all, changes.LostIn(hex.Cell));
+        Assert.Null(changes.LostIn(default));
         Assert.Equal(spots.FallenCells(hex.Cell, all).Distinct().Count(), changes.PieceCells.Count);
         Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }

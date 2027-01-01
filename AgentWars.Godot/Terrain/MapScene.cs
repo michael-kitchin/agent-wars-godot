@@ -202,6 +202,11 @@ internal sealed partial class MapScene : Node3D
             AddLayer(_smoke);
         }
 
+        if (content.Merged is { } merged)
+        {
+            _cities = new CityStepView(merged, _hints, _streets);
+        }
+
         _fronts = new FrontLineLayer(_terrain);
         AddLayer(_fronts);
 
@@ -239,6 +244,20 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>The smoke over rubble, or null for a scene with none.</summary>
     public SmokeLayer? Smoke => _smoke;
+
+    /// <summary>The merged city of a strategic map, or null for a battle, the map proof and a map drawn without blocks.</summary>
+    private CityStepView? _cities;
+
+    /// <summary>Shows the merge step that belongs to the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Neighboring blocks are drawn as one as the view pulls back.</para>
+    /// <para>When to use: Each frame that a match's map is shown. A scene without a merged city ignores it, as every scene does before its first board.</para>
+    /// <para>Expected outcome: The blocks, rubble and street lines of the step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pose">The camera's pose.</param>
+    /// <param name="viewportHeight">The height of the view in pixels.</param>
+    public void FollowCities(CameraPose pose, double viewportHeight) => _cities?.Follow(pose, viewportHeight);
 
     /// <summary>The front lines, set once the scene is built.</summary>
     private FrontLineLayer? _fronts;
@@ -416,7 +435,9 @@ internal sealed partial class MapScene : Node3D
     {
         if (_content?.Urban is UrbanSpots spots)
         {
-            _hints.ShowBlocks(_blocks.Next(board, spots));
+            IReadOnlyDictionary<HexCell, UrbanBlocks> changed = _blocks.Next(board, spots);
+            _hints.ShowBlocks(changed);
+            _cities?.ShowBlocks(changed.Keys, _blocks);
             _lights?.Show(
             [
                 .. board.Marks.Where(marks => spots.Has(marks.Cell) && board.IsExplored(marks.Cell))

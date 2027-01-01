@@ -52,6 +52,9 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
 
+    /// <summary>The merge step whose blocks and rubble show.</summary>
+    private int _step = 1;
+
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
 
@@ -301,7 +304,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = heaps, Mesh = mesh, InstanceCount = visible.Length };
         HintGroupPlacer.Paint(multi, key.Kind, visible);
 
-        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}{(key.Step > 1 ? $"_{key.Step}" : string.Empty)}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
+        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}{(key.Step > 1 ? $"_{key.Step}" : string.Empty)}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key) };
         GC.KeepAlive(multi);
         if (HintKinds.ShadesSides(key.Kind))
         {
@@ -381,9 +384,24 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         {
             if (key.Kind == kind)
             {
-                node.Visible = ShownAt(kind);
+                node.Visible = ShownAt(key);
             }
         }
+    }
+
+    /// <summary>Shows the blocks and rubble of one merge step and hides those of the others.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every step's groups are built with the board, so a zoom only shows and hides them.</para>
+    /// <para>When to use: When the camera's step changes.</para>
+    /// <para>Expected outcome: Only that step's blocks and rubble show, by the switches and the distance. Other models are not touched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    public void ShowStep(int step)
+    {
+        _step = step;
+        SetVisible(HintKind.Block);
+        SetVisible(HintKind.Rubble);
     }
 
     /// <summary>Holds the cinders of the heaps steady while motion is reduced.</summary>
@@ -425,4 +443,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// </remarks>
     /// <param name="kind">The kind.</param>
     private bool ShownAt(HintKind kind) => Allowed(kind) && (!_shown.TryGetValue(kind, out bool shown) || shown);
+
+    /// <summary>Tells whether a group is shown: its kind is, and a group of blocks or rubble is of the step that shows.</summary>
+    /// <param name="key">The group.</param>
+    private bool ShownAt(HintGroupKey key) => ShownAt(key.Kind) && (key.Kind is not (HintKind.Block or HintKind.Rubble) || key.Step == _step);
 }

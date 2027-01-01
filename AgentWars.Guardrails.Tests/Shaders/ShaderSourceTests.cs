@@ -119,6 +119,17 @@ public sealed partial class ShaderSourceTests
         Assert.DoesNotContain("stencil_mode", Read("ground_line.gdshader"), StringComparison.Ordinal);
     }
 
+    /// <summary>A battle's street lines are at full strength, because only the strategic map lowers them.</summary>
+    /// <remarks>
+    /// <para>Purpose: A scene that never sets the uniform must draw what it drew before.</para>
+    /// <para>When to use: Run with the guardrail tests.</para>
+    /// <para>Expected outcome: The default is 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void TheStreetLinesShowInFullUnlessTheMapLowersThem() =>
+        Assert.Matches(@"uniform float line_strength = 1\.0;", Read("street_grid.gdshader"));
+
     /// <summary>A clearance light's bead keeps the side's color through its whole pulse.</summary>
     /// <remarks>
     /// <para>Purpose: The bead's color says who holds the city, so mixing it toward white as it brightens turns a side's light into a pale one that no side owns. No other test sees a shader's colors.</para>

@@ -17,7 +17,7 @@ internal static class HintGroupPlacer
     /// <remarks>
     /// <para>Purpose: Shared by the relief change and the rebuild of one group, so a turn that changes a few hexes does not move every model of the map again.</para>
     /// <para>When to use: After a group is made, and for every group when the relief changes.</para>
-    /// <para>Expected outcome: Every instance stands on the ground.</para>
+    /// <para>Expected outcome: Every instance stands on the ground, and a spot that starts at the lowest ground under it keeps its roof at its height over its middle (<see cref="SlopedBase"/>).</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="node">The group's node.</param>
@@ -36,10 +36,11 @@ internal static class HintGroupPlacer
         for (int index = 0; index < spots.Length; index++)
         {
             HintSpot spot = spots[index];
-            var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).ScaledLocal(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)(spot.Scale * spot.Height), blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
+            (double low, double height) = SlopedBase.Of(ground, spot, blockWidth);
+            var origin = new Vector3((float)spot.Point.X, (float)low, (float)spot.Point.Z);
+            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).ScaledLocal(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)height, blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)height, (float)spot.Scale)), origin));
             // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
-            float tall = (float)(spot.Scale * spot.Height);
+            float tall = (float)height;
             float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);
             minX = Math.Min(minX, origin.X - reach);
             minY = Math.Min(minY, origin.Y);
