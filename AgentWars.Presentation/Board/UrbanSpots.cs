@@ -15,11 +15,8 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public sealed class UrbanSpots
 {
-    /// <summary>The urban cells of each hex in cell order, without airports and seaports, each with its level and its blocks' spots, none for a cell that takes none.</summary>
-    private readonly Dictionary<HexCell, ImmutableArray<UrbanCell>> _cells;
-
-    /// <summary>The middle of each of those hexes, where its piece hovers.</summary>
-    private readonly Dictionary<HexCell, WorldPoint> _middles;
+    /// <summary>What was prepared for each hex that has urban cells.</summary>
+    private readonly Dictionary<HexCell, PreparedHex> _hexes;
 
     /// <summary>The street overlay of each hex that has a square where a block may stand.</summary>
     /// <remarks>
@@ -32,20 +29,40 @@ public sealed class UrbanSpots
 
     /// <summary>Makes the list.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the prepared cells.</para>
+    /// <para>Purpose: Keeps the prepared hexes.</para>
     /// <para>When to use: By <see cref="Prepare"/>.</para>
     /// <para>Expected outcome: A list.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="cells">The cells of each hex.</param>
-    /// <param name="middles">The middle of each of those hexes.</param>
+    /// <param name="hexes">What was prepared for each hex.</param>
     /// <param name="streets">The street patches.</param>
-    private UrbanSpots(Dictionary<HexCell, ImmutableArray<UrbanCell>> cells, Dictionary<HexCell, WorldPoint> middles, ImmutableArray<StreetPatch> streets)
+    private UrbanSpots(Dictionary<HexCell, PreparedHex> hexes, ImmutableArray<StreetPatch> streets)
     {
-        _cells = cells;
-        _middles = middles;
+        _hexes = hexes;
         Streets = streets;
+        SquareSize = Median([.. hexes.Values.Where(hex => hex.Cells.Any(cell => !cell.Spots.Blocks.IsEmpty)).Select(hex => hex.Lattice!.Spacing).Order()]);
     }
+
+    /// <summary>The side of a typical street square of the map, in world units, which is the median of the hexes that have a block, and 0 when none does.</summary>
+    /// <remarks>
+    /// <para>Purpose: One size for a whole map, so that panning never changes which blocks merge.</para>
+    /// <para>When to use: By the strategic map, to turn the camera's distance into pixels.</para>
+    /// <para>Expected outcome: A value in world units.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double SquareSize { get; }
+
+    /// <summary>Gives the hexes that have urban cells, in cell order.</summary>
+    internal IEnumerable<PreparedHex> Hexes => _hexes.Values.OrderBy(hex => hex.Hex);
+
+    /// <summary>Gives what was prepared for a hex, or null for one without urban cells.</summary>
+    /// <param name="hex">The strategic hex.</param>
+    internal PreparedHex? Of(HexCell hex) => _hexes.GetValueOrDefault(hex);
+
+    /// <summary>Gives the middle value of sorted numbers, or 0 for none.</summary>
+    /// <param name="sorted">The numbers in order.</param>
+    private static double Median(IReadOnlyList<double> sorted) =>
+        sorted.Count == 0 ? 0.0 : (sorted[(sorted.Count - 1) / 2] + sorted[sorted.Count / 2]) / 2.0;
 
     /// <summary>Reads the urban cells of every hex that has any.</summary>
     /// <remarks>
@@ -62,8 +79,7 @@ public sealed class UrbanSpots
         ArgumentNullException.ThrowIfNull(surface);
         SurfaceFrame frame = surface.Frame;
         IReadOnlyDictionary<HexCell, HintLevel> levels = TerrainLevels.OfUrban(map);
-        var cells = new Dictionary<HexCell, ImmutableArray<UrbanCell>>();
-        var middles = new Dictionary<HexCell, WorldPoint>();
+        var hexes = new Dictionary<HexCell, PreparedHex>();
         ImmutableArray<StreetPatch>.Builder streets = ImmutableArray.CreateBuilder<StreetPatch>();
         foreach (StrategicHex hex in map.Hexes.Values.Where(item => item.Infrastructure.UrbanCells > 0))
         {
@@ -86,8 +102,7 @@ public sealed class UrbanSpots
 
             if (urban.Count > 0)
             {
-                cells[hex.Cell] = urban.ToImmutable();
-                middles[hex.Cell] = ground.Coin;
+                hexes[hex.Cell] = new PreparedHex(hex.Cell, ground.Coin, lattice, [.. squares], urban.ToImmutable());
                 if (lattice is not null && StreetGrid.Patch(lattice, hex.Cell, squares, lattice.Spacing / StreetSizes.WorldSpacingShare) is { } patch)
                 {
                     streets.Add(patch);
@@ -95,7 +110,7 @@ public sealed class UrbanSpots
             }
         }
 
-        return new UrbanSpots(cells, middles, streets.ToImmutable());
+        return new UrbanSpots(hexes, streets.ToImmutable());
     }
 
     /// <summary>Stands a cell's blocks in squares of the hex's streets, and finds the places where only rubble may lie.</summary>
@@ -153,18 +168,19 @@ public sealed class UrbanSpots
         }
 
         WorldPoint middle = lattice.Frame.WorldAt(HexGrid.Center(cell));
-        if (blocks.Count + ruins.Count == 0 && !HintPlacement.IsWaterAt(ground.Surface, middle))
+        bool atMiddle = blocks.Count + ruins.Count == 0 && !HintPlacement.IsWaterAt(ground.Surface, middle);
+        if (atMiddle)
         {
             ruins.Add(Block(new BlockPlace(middle, lattice.Yaw, side), cell, level, 0));
         }
 
-        return new CellSpots(blocks.ToImmutable(), ruins.ToImmutable());
+        return new CellSpots(blocks.ToImmutable(), ruins.ToImmutable()) { RuinAtMiddle = atMiddle };
     }
 
     /// <summary>Says whether a point is in the circle that a hex keeps free of blocks for its piece.</summary>
     /// <param name="coin">The hex's middle, where its piece hovers.</param>
     /// <param name="point">The point.</param>
-    private static bool IsUnderPiece(WorldPoint coin, WorldPoint point) =>
+    internal static bool IsUnderPiece(WorldPoint coin, WorldPoint point) =>
         Math.Sqrt(Math.Pow(point.X - coin.X, 2) + Math.Pow(point.Z - coin.Z, 2)) < HintPlacement.FreeRadius;
 
     /// <summary>Says whether a block, and the heap that would replace it, may stand in a square.</summary>
@@ -200,9 +216,7 @@ public sealed class UrbanSpots
         double half = side / 2.0 / lattice.Spacing;
         foreach ((double du, double dv) in (ReadOnlySpan<(double, double)>)[(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)])
         {
-            WorldPoint edge = lattice.PointAt(u + (du * half), v + (dv * half));
-            HexCell under = HexGrid.CellAt(ground.Surface.Frame.LatLngAtWorld(edge.X, edge.Z), cell.Resolution);
-            if (HexGrid.Parent(under, ground.Hex.Resolution) != ground.Hex)
+            if (!IsInHex(ground.Surface, ground.Hex, cell.Resolution, lattice.PointAt(u + (du * half), v + (dv * half))))
             {
                 return true;
             }
@@ -210,6 +224,14 @@ public sealed class UrbanSpots
 
         return false;
     }
+
+    /// <summary>Says whether the tactical cell under a point belongs to a strategic hex.</summary>
+    /// <param name="surface">The surface, which places the point.</param>
+    /// <param name="hex">The strategic hex.</param>
+    /// <param name="resolution">The resolution of the map's tactical cells.</param>
+    /// <param name="point">The point.</param>
+    internal static bool IsInHex(MapSurface surface, HexCell hex, int resolution, WorldPoint point) =>
+        HexGrid.Parent(HexGrid.CellAt(surface.Frame.LatLngAtWorld(point.X, point.Z), resolution), hex.Resolution) == hex;
 
     /// <summary>Gives the turn of a heap, which keeps its own and not the city's.</summary>
     /// <param name="cell">The cell.</param>
@@ -270,7 +292,7 @@ public sealed class UrbanSpots
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="hex">The hex.</param>
-    public bool Has(HexCell hex) => _cells.ContainsKey(hex);
+    public bool Has(HexCell hex) => _hexes.ContainsKey(hex);
 
     /// <summary>Gives the blocks that stand in a hex.</summary>
     /// <remarks>
@@ -282,9 +304,7 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<HintSpot> Standing(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
-            ? [.. list.Skip(Math.Max(0, lost)).SelectMany(entry => entry.Spots.Blocks)]
-            : [];
+        [.. CellsOf(hex).Skip(Math.Max(0, lost)).SelectMany(entry => entry.Spots.Blocks)];
 
     /// <summary>Gives the clearance lights of a hex.</summary>
     /// <remarks>
@@ -296,18 +316,15 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     public ImmutableArray<CityLight> Lights(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list)
-            ?
-            [
-                .. list.Skip(Math.Max(0, lost))
-                    .Where(entry => entry.Spots.Blocks.Any(IsTall))
-                    .Select(entry => (entry.Cell, Spot: entry.Spots.Blocks.Where(IsTall).OrderByDescending(spot => spot.Scale * spot.Height).First()))
-                    .OrderByDescending(pick => pick.Spot.Scale * pick.Spot.Height)
-                    .ThenBy(pick => HintPlacement.Unit($"{pick.Cell}:light", 0, 0))
-                    .Take(CityLightLook.MostPerHex)
-                    .Select(pick => CityLightLook.On(pick.Cell, $"{pick.Cell}:light", pick.Spot)),
-            ]
-            : [];
+    [
+        .. CellsOf(hex).Skip(Math.Max(0, lost))
+            .Where(entry => entry.Spots.Blocks.Any(IsTall))
+            .Select(entry => (entry.Cell, Spot: entry.Spots.Blocks.Where(IsTall).OrderByDescending(spot => spot.Scale * spot.Height).First()))
+            .OrderByDescending(pick => pick.Spot.Scale * pick.Spot.Height)
+            .ThenBy(pick => HintPlacement.Unit($"{pick.Cell}:light", 0, 0))
+            .Take(CityLightLook.MostPerHex)
+            .Select(pick => CityLightLook.On(pick.Cell, $"{pick.Cell}:light", pick.Spot)),
+    ];
 
     /// <summary>Gives the pieces of rubble that lie in a hex.</summary>
     /// <remarks>
@@ -338,7 +355,7 @@ public sealed class UrbanSpots
             return heaps;
         }
 
-        ImmutableArray<HintSpot> beside = [.. heaps.Where(heap => !IsUnderPiece(_middles[hex], heap.Point))];
+        ImmutableArray<HintSpot> beside = [.. heaps.Where(heap => !IsUnderPiece(_hexes[hex].Coin, heap.Point))];
         return beside.IsEmpty ? heaps : beside;
     }
 
@@ -361,25 +378,11 @@ public sealed class UrbanSpots
     /// <param name="hex">The strategic hex.</param>
     /// <param name="lost">The cities that the hex has lost.</param>
     private IEnumerable<UrbanCell> LostEntries(HexCell hex, int lost) =>
-        _cells.TryGetValue(hex, out ImmutableArray<UrbanCell> list) ? list.Take(Math.Max(0, lost)) : [];
+        CellsOf(hex).Take(Math.Max(0, lost));
 
-    /// <summary>One urban cell of a hex.</summary>
-    /// <param name="Cell">The cell.</param>
-    /// <param name="Level">The cell's level, from the map's start data.</param>
-    /// <param name="Spots">The cell's blocks and its places for rubble.</param>
-    private readonly record struct UrbanCell(HexCell Cell, HintLevel Level, CellSpots Spots);
-
-    /// <summary>What stands in a cell, and what more lies there once it is lost.</summary>
-    /// <param name="Blocks">The cell's blocks, each of which leaves a heap. Empty when the cell takes none.</param>
-    /// <param name="Ruins">The places that take a heap and never a block.</param>
-    private sealed record CellSpots(ImmutableArray<HintSpot> Blocks, ImmutableArray<HintSpot> Ruins)
-    {
-        /// <summary>A cell that shows neither blocks nor heaps.</summary>
-        public static CellSpots None { get; } = new([], []);
-
-        /// <summary>Every place where a heap lies once the cell is lost, the blocks' first.</summary>
-        public IEnumerable<HintSpot> All => Blocks.Concat(Ruins);
-    }
+    /// <summary>Gives the urban cells of a hex in the order that cities are lost, none for a hex that is not in the list.</summary>
+    /// <param name="hex">The strategic hex.</param>
+    private ImmutableArray<UrbanCell> CellsOf(HexCell hex) => _hexes.TryGetValue(hex, out PreparedHex? prepared) ? prepared.Cells : [];
 
     /// <summary>What placing a hex's blocks needs to know about the hex.</summary>
     /// <param name="Surface">The surface, for water.</param>

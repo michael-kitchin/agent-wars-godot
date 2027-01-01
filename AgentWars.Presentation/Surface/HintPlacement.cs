@@ -198,12 +198,24 @@ public static class HintPlacement
     /// <param name="heap">The heap.</param>
     /// <param name="cell">Its cell.</param>
     /// <param name="index">The heap's number in its cell.</param>
-    public static HintSpot ShapeHeap(HintSpot heap, HexCell cell, int index)
+    public static HintSpot ShapeHeap(HintSpot heap, HexCell cell, int index) => ShapeHeap(heap, $"{cell}:{HintKind.Rubble}", index, HintKinds.RubbleSpread);
+
+    /// <summary>Gives a heap its shape, its squash, its widening and its height from any hash text, with its own range of widening.</summary>
+    /// <remarks>
+    /// <para>Purpose: A merged heap takes the same shapes as a single one and spreads less.</para>
+    /// <para>When to use: By the other form of this method and for merged heaps.</para>
+    /// <para>Expected outcome: The spot shaped as by the other form, with its width times a factor in <paramref name="spreadRange"/>.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null spot.</para>
+    /// </remarks>
+    /// <param name="heap">The heap.</param>
+    /// <param name="text">The hash text.</param>
+    /// <param name="index">The heap's number.</param>
+    /// <param name="spreadRange">The range of the widening.</param>
+    internal static HintSpot ShapeHeap(HintSpot heap, string text, int index, (double Low, double High) spreadRange)
     {
         ArgumentNullException.ThrowIfNull(heap);
-        string text = $"{cell}:{HintKind.Rubble}";
         double Within((double Low, double High) range, int axis) => range.Low + (Unit(text, index, axis) * (range.High - range.Low));
-        double spread = Within(HintKinds.RubbleSpread, 9);
+        double spread = Within(spreadRange, 9);
         return heap with
         {
             Width = heap.Width * spread,
