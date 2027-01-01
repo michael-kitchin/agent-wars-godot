@@ -1,4 +1,3 @@
-using AgentWars.Core.Strength;
 using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Core.Battles.Tools;
@@ -7,6 +6,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Prompts;
 using AgentWars.Core.State;
 using AgentWars.Core.Storage;
+using AgentWars.Core.Strength;
 using AgentWars.Core.Text;
 using AgentWars.Core.Units;
 

@@ -163,7 +163,7 @@ public static class BattleAirDrops
 
     /// <summary>Plays the drop orders of a beat.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's <c>resolveTacticalAirDrops</c>. Each drop is checked again against the units as they stand, skipped when its air unit strikes or was lost, and shot at by every enemy on the target cell that can fire at air, one die each until one hits.</para>
+    /// <para>Purpose: The reference's <c>resolveTacticalAirDrops</c>. Each drop is checked again against the units as they stand, skipped when its air unit strikes or was lost, and shot at by every enemy on the target cell that can fire at air, one die each until the air unit is destroyed.</para>
     /// <para>When to use: After the strikes of the beat, with the live sub-units.</para>
     /// <para>Expected outcome: A shot-down air unit and its infantry are removed. Otherwise every infantry sub-unit aboard lands on the target and the air unit stays.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>

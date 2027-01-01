@@ -327,7 +327,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         // The world map takes no click while a turn plays back or waits on others, so a battle opens no popup then.
-        parts.Theater.PopupsHeld = playing || _past is not null || (party && pressed);
+        parts.Theater.PopupsHeld = BattlePopups.Held(playing, _past is not null, party && pressed);
         BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, shown, moment, party ? world.Viewer : null);
         BattleHeaderModel model = BattleHeaderModel.Create(input);
         if (model != _shown)

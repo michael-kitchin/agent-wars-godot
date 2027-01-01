@@ -11,12 +11,40 @@ namespace AgentWars.Core.Strength;
 /// </remarks>
 public static class BattleStrength
 {
+    /// <summary>The most hits in total that leave armor or a ship with one hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Half of the 12 hits of four whole sub-units.</para>
+    /// <para>When to use: By <see cref="MostFor"/>.</para>
+    /// <para>Expected outcome: A larger total leaves at least two hits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MostForArmorWithOneHit = 6;
 
+    /// <summary>The most hits in total that leave armor or a ship with two hits.</summary>
+    /// <remarks>
+    /// <para>Purpose: Three quarters of the 12 hits of four whole sub-units.</para>
+    /// <para>When to use: By <see cref="MostFor"/>.</para>
+    /// <para>Expected outcome: A larger total leaves all three hits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MostForArmorWithTwoHits = 9;
 
+    /// <summary>The most hits in total that leave infantry with one hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Half of the 16 hits of eight whole sub-units.</para>
+    /// <para>When to use: By <see cref="MostFor"/>.</para>
+    /// <para>Expected outcome: A larger total leaves both hits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MostForInfantryWithOneHit = 8;
 
+    /// <summary>The most hits in total that leave an air unit with one hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Two thirds of the 6 hits of three whole sub-units.</para>
+    /// <para>When to use: By <see cref="MostFor"/>.</para>
+    /// <para>Expected outcome: A larger total leaves both hits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const int MostForAirWithOneHit = 4;
 
     /// <summary>The hits a unit has left after a battle it survived.</summary>

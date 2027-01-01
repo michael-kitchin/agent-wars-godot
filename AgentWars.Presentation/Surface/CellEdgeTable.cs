@@ -28,8 +28,24 @@ public sealed class CellEdgeTable
     /// <summary>The rows of the encoded texture, one for each edge a hex can have.</summary>
     public const int Rows = 6;
 
+    /// <summary>The edges of each cell, in cell order.</summary>
+    /// <remarks>
+    /// <para>Purpose: The table's contents.</para>
+    /// <para>When to use: Read through <see cref="Edge"/> and <see cref="EdgeCount"/>.</para>
+    /// <para>Expected outcome: Six edges for a hex and five for a pentagon. Cell number n is at n - 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ImmutableArray<ImmutableArray<CellEdge>> _edges;
 
+    /// <summary>Keeps a finished table.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only <see cref="Build"/> makes one.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The table.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="cells">The cells in cell order.</param>
+    /// <param name="edges">The edges of each of those cells.</param>
     private CellEdgeTable(ImmutableArray<HexCell> cells, ImmutableArray<ImmutableArray<CellEdge>> edges)
     {
         Cells = cells;
@@ -101,6 +117,17 @@ public sealed class CellEdgeTable
         return table;
     }
 
+    /// <summary>Gives one edge as a line seen from the middle of its hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shader needs a normal and a distance, and not two corners.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: A unit normal that points out of the hex, with a distance of 0 or more.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="middle">The middle of the hex in world units.</param>
+    /// <param name="edge">The edge.</param>
+    /// <param name="numbers">The number of each cell on the map.</param>
     private static CellEdge LineOf(SurfaceFrame frame, WorldPoint middle, HexEdge edge, Dictionary<HexCell, int> numbers)
     {
         ImmutableArray<LatLng> corners = HexGrid.EdgeBoundary(edge);
@@ -118,6 +145,16 @@ public sealed class CellEdgeTable
         return new CellEdge(nx, nz, distance, numbers.GetValueOrDefault(HexGrid.EdgeCells(edge).Destination, -1));
     }
 
+    /// <summary>Gives the place of a corner from the middle of its hex.</summary>
+    /// <remarks>
+    /// <para>Purpose: On a map that wraps, a corner can lie on the other side of the world from the middle.</para>
+    /// <para>When to use: By <see cref="LineOf"/>.</para>
+    /// <para>Expected outcome: World units east and south of the middle, by the short way round.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The surface frame.</param>
+    /// <param name="middle">The middle of the hex in world units.</param>
+    /// <param name="corner">The corner.</param>
     private static (double X, double Z) FromMiddle(SurfaceFrame frame, WorldPoint middle, LatLng corner)
     {
         WorldPoint at = frame.WorldAt(corner);

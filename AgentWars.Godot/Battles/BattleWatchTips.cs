@@ -38,6 +38,15 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// </remarks>
     public Func<SubUnit, (UnitIdentity? Identity, BirthFacts? Birth)>? IdentityOf { get; set; }
 
+    /// <summary>Gets or sets whether a beat plays back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit's tip on a piece waits for the beat to end, as on the world map.</para>
+    /// <para>When to use: Set by the wiring each frame.</para>
+    /// <para>Expected outcome: While true the pointer on a piece gets the hex's tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Playing { get; set; }
+
     /// <summary>Gives the tip the battle as the latest view shows it.</summary>
     /// <remarks>
     /// <para>Purpose: The facts of a hex come from the battle as the rules see it.</para>
@@ -46,9 +55,6 @@ internal sealed class BattleWatchTips(BattleMap map, GameMap gameMap, Func<bool>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="planning">The battle built from the view.</param>
-    /// <summary>Gets or sets whether a beat plays back, which the unit's tip on a piece waits out, as on the world map.</summary>
-    public bool Playing { get; set; }
-
     public void Show(BattlePlanning planning)
     {
         _planning = planning;

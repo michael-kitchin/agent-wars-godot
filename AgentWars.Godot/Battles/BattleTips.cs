@@ -77,10 +77,22 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
     /// </remarks>
     public bool Transient => _transient;
 
-    /// <summary>Gets or sets whether a beat plays back, which the unit's tip on a piece waits out, as on the world map.</summary>
+    /// <summary>Gets or sets whether a beat plays back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The unit's tip on a piece waits for the beat to end, as on the world map.</para>
+    /// <para>When to use: Set by the wiring each frame.</para>
+    /// <para>Expected outcome: While true the pointer on a piece gets the hex's tip.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool Playing { get; set; }
 
-    /// <summary>Gets or sets the past beat that the replay of the beats shows, whose units the tips then describe, or null for the live beat.</summary>
+    /// <summary>Gets or sets the past beat that the replay of the beats shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: A tip describes the units on screen, which during a replay are a past beat's.</para>
+    /// <para>When to use: Set by the wiring when a past beat is drawn, and cleared when the replay is left.</para>
+    /// <para>Expected outcome: Null for the live beat. While set, the tips read it and no order tip shows.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public BattlePlanning? Past { get; set; }
 
     /// <summary>The flags that the tip's text draws.</summary>

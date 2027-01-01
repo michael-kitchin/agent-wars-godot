@@ -15,6 +15,13 @@ internal sealed partial class MiniatureBlur : MeshInstance3D, ILookSwitchLayer
     /// <summary>A box that the camera is always in, so that the quad is never culled.</summary>
     private const float Everywhere = 1.0e5f;
 
+    /// <summary>The blur's strength at the last tilt.</summary>
+    /// <remarks>
+    /// <para>Purpose: The shader is told only when it changes.</para>
+    /// <para>When to use: By <see cref="Follow"/> and <see cref="ApplySwitches"/>.</para>
+    /// <para>Expected outcome: From 0 to 1, and 0 before the first pose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private double _strength;
 
     /// <summary>Makes the quad and its material, hidden.</summary>

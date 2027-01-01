@@ -16,10 +16,31 @@ namespace AgentWars.Core.Battles.Fire;
 /// <param name="settings">The options of the match.</param>
 public sealed class SubUnitHits(MatchSettings settings)
 {
+    /// <summary>Orders sub-units by who is lost first.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reference's <c>compareCasualtyOrder</c>, compared by type.</para>
+    /// <para>When to use: By <see cref="NextVictim"/>. The sort must be stable, so use <c>OrderBy</c>.</para>
+    /// <para>Expected outcome: Negative when the left sub-unit is lost first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly Comparer<SubUnit> Casualties = Comparer<SubUnit>.Create((left, right) => CombatValues.CompareCasualtyOrder(left.Type, right.Type));
 
+    /// <summary>The whole number of steps lost by each sub-unit that this phase hit.</summary>
+    /// <remarks>
+    /// <para>Purpose: A sub-unit can be hit again before its row is written back.</para>
+    /// <para>When to use: Read through <see cref="StepsLost"/>.</para>
+    /// <para>Expected outcome: No entry for a sub-unit that was not hit, or that its first hit destroyed.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly Dictionary<SubUnitId, int> _lost = [];
 
+    /// <summary>The rows behind <see cref="Damage"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps the order of the hits.</para>
+    /// <para>When to use: Added to by <see cref="Hit"/>.</para>
+    /// <para>Expected outcome: One row for each step lost.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly List<SubUnitDamage> _damage = [];
 
     /// <summary>The steps taken so far that left their sub-unit standing, in order.</summary>
@@ -85,5 +106,13 @@ public sealed class SubUnitHits(MatchSettings settings)
     public ImmutableArray<SubUnit> Write(ImmutableArray<SubUnit> units) =>
         _lost.Count == 0 ? units : [.. units.Select(unit => _lost.TryGetValue(unit.Id, out int steps) && steps != unit.StepsLost ? unit with { StepsLost = steps } : unit)];
 
+    /// <summary>The steps that a sub-unit has lost at this point of the phase.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ledger is newer than the row that a caller holds.</para>
+    /// <para>When to use: By every method that needs a sub-unit's strength.</para>
+    /// <para>Expected outcome: The ledger's number, or the row's for a sub-unit that was not hit.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="unit">The sub-unit.</param>
     private int StepsLost(SubUnit unit) => _lost.GetValueOrDefault(unit.Id, unit.StepsLost);
 }

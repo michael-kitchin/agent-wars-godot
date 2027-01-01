@@ -225,6 +225,17 @@ public static class FrontLineStrips
             return Math.Abs(across) * side;
         }
 
+        /// <summary>Tells whether two line ends are the same corner.</summary>
+        /// <remarks>
+        /// <para>Purpose: The corners of neighboring edges can differ by a rounding error.</para>
+        /// <para>When to use: By <see cref="At"/>.</para>
+        /// <para>Expected outcome: True when they are within <see cref="CornerTolerance"/> of the edge's length, by the short way round a map that wraps.</para>
+        /// <para>Exceptions: None.</para>
+        /// </remarks>
+        /// <param name="frame">The surface frame.</param>
+        /// <param name="corner">The corner.</param>
+        /// <param name="point">The other line's end.</param>
+        /// <param name="length">The length of the edge.</param>
         private static bool Near(SurfaceFrame frame, WorldPoint corner, WorldPoint point, double length)
         {
             double x = Across(frame, corner, point);

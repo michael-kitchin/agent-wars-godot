@@ -38,11 +38,11 @@ public static class UnitStrength
     /// </remarks>
     /// <param name="type">The unit type.</param>
     public static int MaxHitsWithStepLosses(UnitType type) => type switch
-        {
-            UnitType.Armor or UnitType.Naval => 3,
-            UnitType.Infantry or UnitType.Air => 2,
-            _ => 1,
-        };
+    {
+        UnitType.Armor or UnitType.Naval => 3,
+        UnitType.Infantry or UnitType.Air => 2,
+        _ => 1,
+    };
 
     /// <summary>The hits that a unit can still take, the last of which destroys it.</summary>
     /// <remarks>

@@ -36,8 +36,22 @@ internal sealed class PlayTheater : IDisposable
 
     private MapInput? _battleInput;
 
+    /// <summary>The input of a battle that the player watches, whose popup requests are forwarded, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A watched battle is not the active map, so its input is held apart from <see cref="_battleInput"/>.</para>
+    /// <para>When to use: Set by <see cref="WatchInput"/>.</para>
+    /// <para>Expected outcome: Null outside a watched battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private MapInput? _watchedInput;
 
+    /// <summary>Reads the watched battle as the popup needs it, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: The popup of a watched battle lists that battle's units.</para>
+    /// <para>When to use: Read by <see cref="PopupBattle"/>.</para>
+    /// <para>Expected outcome: Null outside a watched battle.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Func<BattleFace?>? _watchedFace;
 
     private Func<BattleFace?>? _face;
@@ -140,10 +154,22 @@ internal sealed class PlayTheater : IDisposable
     /// </remarks>
     public BattleFace? Battle => _battleInput is null ? null : _face?.Invoke();
 
-    /// <summary>Gets the battle that a popup belongs to: the one the player fights or the one they watch, or null on the world map.</summary>
+    /// <summary>Gets the battle that a popup belongs to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A popup opens over a battle that the player fights and over one that they watch.</para>
+    /// <para>When to use: By the callout host.</para>
+    /// <para>Expected outcome: The battle the player fights or watches, or null on the world map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public BattleFace? PopupBattle => Battle ?? _watchedFace?.Invoke();
 
-    /// <summary>Gets or sets whether a battle opens no popup now, as while a beat plays back.</summary>
+    /// <summary>Gets or sets whether a battle opens no popup now.</summary>
+    /// <remarks>
+    /// <para>Purpose: The world map takes no click while a turn plays back or waits on others, and a battle matches it (<see cref="AgentWars.Presentation.Battles.BattlePopups"/>).</para>
+    /// <para>When to use: Set by the wiring each frame of a battle.</para>
+    /// <para>Expected outcome: While true a click in a battle opens nothing. An open popup stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public bool PopupsHeld { get; set; }
 
     /// <summary>Whether a battle that the player fights is the active map.</summary>
@@ -318,6 +344,13 @@ internal sealed class PlayTheater : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Releases the input of a watched battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: No event of a closed battle stays subscribed, and its popup closes.</para>
+    /// <para>When to use: By <see cref="LeaveBattle"/>.</para>
+    /// <para>Expected outcome: Nothing is forwarded from it any more. Does nothing with no watched input.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private void StopWatchingInput()
     {
         if (_watchedInput is null)
@@ -428,6 +461,16 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnBattleChanged() => Changed?.Invoke();
 
+    /// <summary>Forwards a popup request of a battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: One handler for a battle that the player fights and for one that they watch.</para>
+    /// <para>When to use: Subscribed by <see cref="EnterBattle"/> and <see cref="WatchInput"/>.</para>
+    /// <para>Expected outcome: The request is dropped while <see cref="PopupsHeld"/> is true.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="pile">The stack.</param>
+    /// <param name="at">Where the popup opens.</param>
+    /// <param name="shift">Whether Shift was held.</param>
     private void OnBattleCallout(UnitPile pile, Vector2 at, bool shift)
     {
         if (!PopupsHeld)

@@ -130,6 +130,29 @@ public sealed class BattlePanelModelTests(MapFixture maps)
         Assert.Null(TransportTabModel.ForBattle(planning, planning.Own.First(unit => unit.Type == UnitType.Armor).Cell));
     }
 
+    /// <summary>A player who watches a battle gets rows with no toggle and no Transport tab, also on a cell with a ship and a unit to load.</summary>
+    [Fact]
+    public void AWatchersPopupGivesNoOrderControl()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, true);
+        SubUnit ship = state.Battle!.SubUnits.First(unit => unit.Type == UnitType.Naval && unit.Owner == Owner.Of(PlanningBattles.One));
+        SubUnit land = state.Battle.SubUnits.First(unit => unit.Type == UnitType.Infantry && unit.Owner == ship.Owner);
+        Battle stacked = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(unit => unit.Id == land.Id ? unit with { Cell = ship.Cell } : unit)] };
+        MatchState fought = state with { Battle = stacked };
+        var watcher = new SeatId(3);
+        BattleView view = BattleViews.For(map, fought, PlanningBattles.One)!.View!;
+        BattlePlanning planning = BattlePlanning.From(map, MatchViewProjection.For(map, fought, PlanningBattles.One), view, [], watcher);
+        UnitPile pile = BattleUnitBoard.Create(view, watcher, new HashSet<SeatId>()).PileAt(ship.Cell)!;
+
+        StackCalloutModel model = StackCalloutModel.Create(owner => "Side", false, pile, UnitSelection.Empty, watcher, fought.Settings);
+
+        Assert.NotEmpty(model.Rows);
+        Assert.All(model.Rows, row => Assert.False(row.HasToggle));
+        Assert.False(model.HasAll);
+        Assert.Null(TransportTabModel.ForBattle(planning, ship.Cell));
+    }
+
     /// <summary>A loaded ship offers its landing button where the battle's hex allows unloading, and not where it does not, and the press passes the client's own check only where it shows.</summary>
     [Fact]
     public void ALoadedShipOffersLandingOnlyWhereItsHexAllowsIt()

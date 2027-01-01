@@ -82,14 +82,6 @@ internal static class MapLighting
     /// <param name="lights">The lights of the view.</param>
     public static void Recolor(MapLights lights) => lights.Environment.BackgroundColor = ToColor(MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea));
 
-    /// <summary>Converts linear channels to sRGB channels.</summary>
-    /// <remarks>
-    /// <para>Purpose: The engine takes a light's color as sRGB, and <see cref="MapLight"/> holds linear values.</para>
-    /// <para>When to use: For the light colors of <see cref="AddTo"/>.</para>
-    /// <para>Expected outcome: The same color in sRGB.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="linear">The linear channels.</param>
     /// <summary>Gives the sun, the ambient light and the background a tint.</summary>
     /// <remarks>
     /// <para>Purpose: All three take it, or a seam would show at the edge of the map, where the background goes on from the sea.</para>
@@ -113,6 +105,14 @@ internal static class MapLighting
         lights.Environment.BackgroundEnergyMultiplier = (float)seaEnergy;
     }
 
+    /// <summary>Converts linear channels to sRGB channels.</summary>
+    /// <remarks>
+    /// <para>Purpose: The engine takes a light's color as sRGB, and <see cref="MapLight"/> holds linear values.</para>
+    /// <para>When to use: For the light colors of <see cref="AddTo"/>.</para>
+    /// <para>Expected outcome: The same color in sRGB.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="linear">The linear channels.</param>
     private static (double R, double G, double B) LinearToSrgb((double R, double G, double B) linear) =>
         (ColorSpace.LinearToSrgb(linear.R), ColorSpace.LinearToSrgb(linear.G), ColorSpace.LinearToSrgb(linear.B));
 

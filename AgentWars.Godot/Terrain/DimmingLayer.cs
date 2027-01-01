@@ -12,6 +12,13 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class DimmingLayer : ILookSwitchLayer
 {
+    /// <summary>The materials that follow the switch.</summary>
+    /// <remarks>
+    /// <para>Purpose: The ground and the models are dimmed together.</para>
+    /// <para>When to use: By <see cref="ApplySwitches"/>.</para>
+    /// <para>Expected outcome: The terrain's material, then the models'.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly ShaderMaterial[] _materials;
 
     /// <summary>Takes the materials to switch.</summary>

@@ -14,6 +14,13 @@ namespace AgentWars.Godot.Terrain;
 /// </remarks>
 internal sealed class BorderGlowLayer : ILookSwitchLayer
 {
+    /// <summary>The terrain whose material glows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the surface and the shader parameters.</para>
+    /// <para>When to use: By every method.</para>
+    /// <para>Expected outcome: The built terrain of the scene.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly TerrainView _terrain;
 
     /// <summary>The map's edges, made when the first board arrives.</summary>
@@ -22,6 +29,13 @@ internal sealed class BorderGlowLayer : ILookSwitchLayer
     /// <summary>The image behind the masks texture, kept for updates.</summary>
     private Image? _image;
 
+    /// <summary>The masks texture that the shader reads.</summary>
+    /// <remarks>
+    /// <para>Purpose: Updated in place, so the shader is given it once.</para>
+    /// <para>When to use: By <see cref="Show"/>.</para>
+    /// <para>Expected outcome: Null before the first board.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private ImageTexture? _texture;
 
     /// <summary>The masks that the texture holds.</summary>
@@ -69,6 +83,13 @@ internal sealed class BorderGlowLayer : ILookSwitchLayer
     /// <inheritdoc/>
     public void ApplySwitches() => _terrain.Material!.SetShaderParameter("glow_on", LookSwitches.IsOn(LookEffect.Glow) ? 1f : 0f);
 
+    /// <summary>Works out the map's edges and gives them to the shader.</summary>
+    /// <remarks>
+    /// <para>Purpose: The edges never change, so this runs once, and never in a scene that shows no board.</para>
+    /// <para>When to use: By <see cref="Show"/>, for the first board.</para>
+    /// <para>Expected outcome: The table, with the <c>glow_edges</c> texture set.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private CellEdgeTable MakeTable()
     {
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
