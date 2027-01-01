@@ -105,12 +105,19 @@ public sealed class MergedLightTests(MapFixture maps)
         }
     }
 
+    /// <summary>Gives the damage of a hex that lost some of its cities.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="hex">The hex.</param>
+    /// <param name="lost">The cities lost.</param>
     private static HexDamage Damage(GameMap map, HexCell hex, int lost)
     {
         HexInfrastructure start = map.Hexes[hex].Infrastructure;
         return new HexDamage(hex, start with { UrbanCells = start.UrbanCells - lost });
     }
 
+    /// <summary>Gives the opening board of a match without fog where one hex is damaged.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="damage">The damage.</param>
     private static MapBoard BoardOf(GameMap map, HexDamage damage)
     {
         MatchView view = OpeningMatch.ViewOf(map, OpeningMatch.Start(map, false, SeatKind.Human, SeatKind.Ai), 1);

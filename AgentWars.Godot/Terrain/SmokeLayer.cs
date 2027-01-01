@@ -132,6 +132,7 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
         return material;
     }
 
+    /// <summary>Shows the plumes of the merge steps that show, while the effect is on and the view is close enough.</summary>
     private void ShowNodes()
     {
         bool shown = _strength > 0.0 && LookSwitches.IsOn(LookEffect.Smoke);
@@ -182,6 +183,10 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
         ShowNodes();
     }
 
+    /// <summary>Stands each plume on its heap at the current relief, and gives the mesh a box that holds its largest plume.</summary>
+    /// <param name="node">The mesh.</param>
+    /// <param name="plumes">Its plumes.</param>
+    /// <param name="ground">The drawn ground.</param>
     private void Place(MultiMeshInstance3D node, ImmutableArray<SmokePlume> plumes, DrawnGround ground)
     {
         var box = default(Aabb);
