@@ -13,7 +13,7 @@ The hex tooltip shows in a match and in a replay while the pointer rests on a he
 - over a panel, the console, the top bar or a dialog;
 - while the stack callout, the build popup or the Settings dialog is open;
 - while a button is held, so a drag or a turn of the camera never shows it;
-- while a unit is selected and no turn plays back, unless Shift is held, because the pointer is then aiming and the order tips take the hex;
+- while a unit is selected and no turn plays back, unless Shift is held, because the pointer is then aiming and the order tips take the hex, except on a piece that stands alone on its hex or cell, which still shows that unit's tip;
 - while a control tip shows.
 
 ## Information Displayed
@@ -67,7 +67,11 @@ The tips serve the strategic map and the cells of a battle that the player fight
 - **Weather,** while the weather bonus is on;
 - **Effects:** what the cell's ground does to movement and range, such as `All Movement` and `Infantry Range`, with an up arrow for a help and a down arrow for a hindrance, then the ground and naval cover and the air cover.
 
-It has no Control, Production or Tech line. With no units selected, the pointer on the piece of a cell that holds one unit shows that unit's own tip, its Unit, DOB and Mercenary lines and its Bonuses, as on the world map (`BattleHexTooltip.UnitTip`), in a battle that the player fights. With step losses on, its "Strength:" line shows that sub-unit's own hits left out of its hits and the damage mark, such as "2/3", with no repair price, and a missile has no such line. A battle that an observer watches shows the same tips on hover, with no order tips, because the observer holds no units to order. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
+It has no Control, Production or Tech line.
+
+In a battle that the player fights, the pointer on the piece of a cell that holds one sub-unit shows that sub-unit's tip (`BattleHexTooltip.SubUnitTip`), with units selected or not. It is the parent unit's tip as on the world map, with two lines of its own above the Bonuses: "Sub-unit:" with the name that the battle's rows and reports write, such as "1st Infantry (02)", and, with step losses on, "Strength:" with that sub-unit's hits left out of its hits and the damage mark, such as "2/3", with no repair price. A missile has the name line and no strength line. While a selection is aiming at that cell and the order has a tip, such as the reason that it is blocked, that tip stands above the unit's in one panel. A cell that holds several sub-units shows theirs from the rows of the stack callout ([stack-callout.md](stack-callout.md)).
+
+A battle that an observer watches has the hex tip with the lone sub-unit's tip below it, and no order tips, because the observer holds no units to order. An observer has no stack callout in a battle, so a cell that holds several sub-units shows the hex tip alone. While units are selected, the order tips work as on the world map, with the opponents and the odds of a legal ranged aim.
 
 ## Several Humans
 

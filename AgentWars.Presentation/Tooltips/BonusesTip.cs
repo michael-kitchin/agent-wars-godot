@@ -95,9 +95,9 @@ public static class BonusesTip
 
     /// <summary>Writes the lines above the bonuses.</summary>
     /// <remarks>
-    /// <para>Purpose: Unit, DOB and Mercenary, each only when it has a value.</para>
+    /// <para>Purpose: Unit, DOB, Mercenary, a battle's Sub-unit and Strength, each only when it has a value.</para>
     /// <para>When to use: By <see cref="Describe"/>.</para>
-    /// <para>Expected outcome: Zero to three lines.</para>
+    /// <para>Expected outcome: Zero to five lines.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="birth">The birth, for the flag.</param>
@@ -124,6 +124,11 @@ public static class BonusesTip
         if (!string.IsNullOrWhiteSpace(identity.Mercenary))
         {
             lines.Add(HexTooltipLine.Labeled("Mercenary", identity.Mercenary.Trim()));
+        }
+
+        if (identity.SubUnit is { } subUnit)
+        {
+            lines.Add(HexTooltipLine.Labeled("Sub-unit", subUnit));
         }
 
         if (identity.Strength is { } strength)

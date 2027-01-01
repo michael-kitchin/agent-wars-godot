@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Battles;
 using AgentWars.Core.Bonuses;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
@@ -121,6 +122,22 @@ public sealed class UnitBonusTipsTests
         string[] one = Lines(new UnitBonusTips(map, terrainOnly).For(unit));
         Assert.Single(one, line => line.StartsWith("Terrain: ", StringComparison.Ordinal));
         Assert.DoesNotContain(one, line => line.StartsWith("Origin: ", StringComparison.Ordinal) || line == "None");
+    }
+
+    /// <summary>A battle sub-unit takes its identity and birth facts from its parent, and has none when the parent has none.</summary>
+    [Fact]
+    public void ASubUnitHasItsParentsFacts()
+    {
+        (GameMap map, MatchView view) = Open(MatchBonuses.Off);
+        var tips = new UnitBonusTips(map, view);
+        OwnUnit own = view.Own.Units.First(candidate => candidate.BirthCell is not null);
+        SeenUnit other = view.OtherUnits.First();
+
+        (UnitIdentity? identity, BirthFacts? birth) = tips.FactsForSubUnit(new SubUnit(new SubUnitId(own.Id, 2), Owner.Of(view.Seat), own.Id.Type, own.Cell));
+
+        Assert.Equal(UnitLabels.Of(own.Id), identity?.Name);
+        Assert.NotNull(birth);
+        Assert.Equal((null, null), tips.FactsForSubUnit(new SubUnit(new SubUnitId(other.Id, 1), other.Owner, other.Id.Type, other.Cell)));
     }
 
     /// <summary>A unit that the view says nothing about has no tip, whatever part of its row the pointer rests on.</summary>

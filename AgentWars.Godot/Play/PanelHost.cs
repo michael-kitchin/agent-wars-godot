@@ -274,7 +274,7 @@ internal sealed class PanelHost
             return;
         }
 
-        _panel.Show(model, context.Atlas, context.Input.Aim, _dismissSent);
+        _panel.Show(model, context.Input.Battle is { } shown ? context.Atlas.ForBattle(shown.Planning) : context.Atlas, context.Input.Aim, _dismissSent);
     }
 
     /// <summary>Makes the panel's model for a battle that the player fights.</summary>

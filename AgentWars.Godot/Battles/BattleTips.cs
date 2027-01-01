@@ -102,10 +102,10 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
 
         bool ordering = !face.Playing && !theater.Selection.IsEmpty && !Input.IsKeyPressed(Key.Shift);
 
-        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map, when no order is being aimed.
-        if (!ordering && input.LonePiece is { } lone && BattleHexTooltip.HasUnitTip(face.Planning, lone.Cell, IdentityOf))
+        // The pointer on a lone unit's coin shows that unit's own tip, as on the world map. While an order is being aimed, its hint stands above the unit's tip.
+        if (input.LonePiece is { } lone && BattleHexTooltip.HasUnitTip(face.Planning, lone.Cell, IdentityOf))
         {
-            return new HexTipTarget(lone.Cell, false, lone.Unit);
+            return new HexTipTarget(ordering ? hex : lone.Cell, ordering, lone.Unit);
         }
 
         return new HexTipTarget(hex, ordering);
@@ -127,17 +127,19 @@ internal sealed class BattleTips(BattleMap map, PlayTheater theater, GameMap gam
             return null;
         }
 
-        if (target.Unit is not null)
-        {
-            return BattleHexTooltip.UnitTip(face.Planning, target.Cell, IdentityOf);
-        }
-
+        TipText? unit = target.Unit is { } standIn ? BattleHexTooltip.SubUnitTip(face.Planning, standIn, IdentityOf) : null;
         if (!target.Ordering)
         {
-            return BattleHexTooltip.Build(face.Planning, target.Cell, IdentityOf);
+            return unit ?? BattleHexTooltip.Build(face.Planning, target.Cell, IdentityOf);
         }
 
         OrderTip? tip = BattleOrderTips.Build(face.Planning, face.Drafts, new PlanRequest { Selection = theater.Selection.Units, Target = target.Cell, Mode = theater.Aim, StrikeTarget = strikeTarget() }, sideName);
+        if (unit is not null)
+        {
+            // A refusal's hint would fade and take the unit's facts with it, so the joined tip stays.
+            return tip?.Text is { } hint ? BattleHexTooltip.Followed(hint, unit) : unit;
+        }
+
         _transient = tip?.Transient ?? false;
         return tip?.Text;
     }

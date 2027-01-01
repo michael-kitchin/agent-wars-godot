@@ -163,7 +163,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
-        _tips!.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
+        _tips!.IdentityOf = bonuses.FactsForSubUnit;
         map.ShowWeather(ShownWeather.ForBattle(parts.Map, strategic, view));
         // A match loaded in the middle of a battle has not drawn its world map, which would set the season.
         map.SetSeason(SeasonLight.ShareFor(parts.Map, strategic));
@@ -191,7 +191,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         _watch ??= new BattleWatchTips(map, parts.Map, () => parts.Chrome.PopupOpen);
         UnitBonusTips bonuses = new(parts.Map, match.Strategic, match.World.Births);
-        _watch.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
+        _watch.IdentityOf = bonuses.FactsForSubUnit;
         _watch.Show(BattlePlanning.From(parts.Map, match.Strategic, view, match.World.Births, match.World.Viewer ?? view.Lead.Seat ?? view.Opposing.Seat ?? new SeatId(1)));
         parts.Theater.WatchBattle(_watch);
     }

@@ -1,5 +1,6 @@
 using AgentWars.Core.Orders;
 using AgentWars.Core.Units;
+using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Orders;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Selection;
@@ -291,8 +292,7 @@ internal sealed partial class SelectionPanel : PanelContainer
         _first.AddChild(SemiBoldLabel(model.IsHexOnly ? $"({model.HexCode})" : $"({model.HexCode}) ·"));
         if (model.OnlyUnit is { } only)
         {
-            _first.AddChild(atlas.Make(only.Id, only.OriginCode));
-            _first.AddChild(SemiBoldLabel(only.Name));
+            _first.AddChild(OnlyUnitPart(only, atlas));
         }
         else if (model.CountText is { } count)
         {
@@ -303,6 +303,27 @@ internal sealed partial class SelectionPanel : PanelContainer
         {
             _first.AddChild(SemiBoldLabel($"· {elsewhere}"));
         }
+    }
+
+    /// <summary>Makes the flag and name of the only selected unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The flag, the name and the gap between them are one target for the unit's tip, as a row of the stack callout is. A flag with its own copy would be a second target, which closes the tip and starts its delay again.</para>
+    /// <para>When to use: By <see cref="FillFirstLine"/> with one unit selected.</para>
+    /// <para>Expected outcome: A box with the line's own spacing, so the line looks as two separate pieces would.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="only">The unit.</param>
+    /// <param name="atlas">The flag index.</param>
+    private static HBoxContainer OnlyUnitPart(BoardUnit only, UnitFlags atlas)
+    {
+        var part = new HBoxContainer { Name = "OnlyUnit" };
+        part.AddThemeConstantOverride("separation", 6);
+        OriginFlag flag = atlas.Make(only.Id, only.OriginCode);
+        flag.ClearTip();
+        part.AddChild(flag);
+        part.AddChild(SemiBoldLabel(only.Name));
+        part.SetTip(() => atlas.TipFor(only.Id));
+        return part;
     }
 
     /// <summary>Makes one piece of the first line, which the reference sets in semibold.</summary>

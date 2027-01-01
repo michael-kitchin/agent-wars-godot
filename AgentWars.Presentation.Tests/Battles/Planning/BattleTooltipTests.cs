@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Battles;
+using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Battles.Briefing;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Losses;
@@ -154,6 +155,84 @@ public sealed class BattleTooltipTests(MapFixture maps)
         Assert.True(far.Transient);
         Assert.StartsWith("Blocked:", TextOf(far.Text), StringComparison.Ordinal);
         Assert.Contains("Range", TextOf(far.Text), StringComparison.Ordinal);
+    }
+
+    /// <summary>Each row of a cell that holds several sub-units shows its parent, then its own sub-unit's name and hits left.</summary>
+    /// <param name="stepLosses">Whether step losses are on.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SubUnitsThatShareACellEachHaveTheirOwnTip(bool stepLosses)
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit[] armor = [.. state.Battle!.SubUnits.Where(row => row.Owner == Owner.Of(PlanningBattles.One) && row.Type == UnitType.Armor).Take(3)];
+        Assert.Equal(3, armor.Length);
+        Battle stacked = state.Battle with
+        {
+            SubUnits = [.. state.Battle.SubUnits.Select(row => Array.FindIndex(armor, unit => unit.Id == row.Id) is var lost and >= 0 ? row with { Cell = armor[0].Cell, StepsLost = lost } : row)],
+        };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = stacked, Settings = state.Settings with { StepLosses = stepLosses } });
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit unit) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        string[] tips = [.. armor.Select(unit => TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), Identify)!))];
+
+        Assert.Null(BattleHexTooltip.UnitTip(planning, armor[0].Cell, Identify));
+        Assert.All(tips, tip => Assert.Contains("Unit: Test Unit", tip, StringComparison.Ordinal));
+        string[] numbers = ["3/3", "2/3", "1/3"];
+        for (int index = 0; index < tips.Length; index++)
+        {
+            string named = $"Sub-unit: {BattleNames.Of(TacticalLossIds.Encode(armor[index].Id))}";
+            Assert.Contains(named, tips[index], StringComparison.Ordinal);
+            Assert.Equal(stepLosses, tips[index].Contains($"{named}\nStrength: {numbers[index]}", StringComparison.Ordinal));
+            Assert.Equal(stepLosses, tips[index].Contains("Strength:", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>A missile's tip names its sub-unit and has no Strength line, and the world map's facts have neither line.</summary>
+    [Fact]
+    public void AMissilesTipNamesItAndHasNoStrengthLine()
+    {
+        GameMap map = maps.Map("western_europe");
+        MatchState state = PlanningBattles.Start(map, false, false);
+        SubUnit chosen = state.Battle!.SubUnits.First(row => row.Owner == Owner.Of(PlanningBattles.One));
+        Battle armed = state.Battle with { SubUnits = [.. state.Battle.SubUnits.Select(row => row.Id == chosen.Id ? row with { Type = UnitType.Missile } : row)] };
+        BattlePlanning planning = PlanningBattles.Rebuild(map, state with { Battle = armed, Settings = state.Settings with { StepLosses = true } });
+        var identity = new UnitIdentity("Test Unit", "Year 1", null);
+        var birth = new BirthFacts(null, null, null, [], null);
+
+        string tip = TextOf(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(chosen.Id), _ => (identity, birth))!);
+        string world = TextOf(BonusesTip.Describe(birth, state.Settings.Bonuses, identity)!);
+
+        Assert.Contains($"Sub-unit: {BattleLabels.Of(chosen.Id)}", tip, StringComparison.Ordinal);
+        Assert.DoesNotContain("Strength:", tip, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sub-unit:", world, StringComparison.Ordinal);
+    }
+
+    /// <summary>Two tips joined keep every line of both, with a gap between them.</summary>
+    [Fact]
+    public void AJoinedTipKeepsBothParts()
+    {
+        var hint = TipText.Plain("Blocked: Range");
+        var unit = TipText.Plain("Unit: Test Unit");
+
+        TipText joined = BattleHexTooltip.Followed(hint, unit);
+
+        Assert.Equal("Blocked: Range\n\nUnit: Test Unit", TextOf(joined));
+    }
+
+    /// <summary>An ID that names no sub-unit of the battle, and a unit with no known birth, have no tip.</summary>
+    [Fact]
+    public void ARowOfAnUnknownUnitHasNoTip()
+    {
+        BattlePlanning planning = Open();
+        SubUnit unit = planning.Battle.SubUnits[0];
+        (UnitIdentity?, BirthFacts?) Identify(SubUnit row) => (new UnitIdentity("Test Unit", "Year 1", null), new BirthFacts(null, null, null, [], null));
+
+        Assert.NotNull(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), Identify));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id), _ => (null, null)));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, TacticalLossIds.Encode(unit.Id with { Slot = 999 }), Identify));
+        Assert.Null(BattleHexTooltip.SubUnitTip(planning, unit.Parent, Identify));
     }
 
     /// <summary>With step losses the kill chance of a shot uses the hits the target has left.</summary>
