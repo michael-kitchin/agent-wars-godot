@@ -125,7 +125,7 @@ Some of the map's effects tell you something, and some are only for looks. Each 
 - **Miniature look:** when the camera tilts, the top and bottom of the map are a little out of focus, like a photo of a model. Streets, units and names stay sharp.
 - **Smoke:** smoke rises from a fallen city, and cinders glow in its rubble (see below).
 
-The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box turns off both the smoke and the cinders.
+The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box turns off both the smoke and the cinders. As you zoom out, neighboring blocks and heaps are drawn as larger ones, with their lights and smoke, so a distant city still reads as a city. Battle maps do not merge them.
 
 ### The Camera
 
