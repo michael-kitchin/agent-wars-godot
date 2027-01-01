@@ -114,17 +114,18 @@ In a match between computers only the host seat can change these options, and ev
 | 8 | Console | Right | Tabs on its rail: **Orders** (what you've queued), **Reports** (every report and message this match), **Command** (the commanders), **Build** (every build queue you own), **Players** (the people of a match between computers, greyed out in solo play) and **Forces** (every unit you own). Click the selected tab to fold the console away. |
 | 9 | Ready | Bottom of the console | Ends your planning. The line above it says whether the commanders are still planning. |
 
-Each side's color glows inward from the edges of its territory, so you can see where one side ends and the next begins. The Border glow box under MAP EFFECTS turns it off.
+### What the Map Shows You
 
-With fog of war on, hexes that you have explored but cannot see now are darker and grayer, so you know that what you last saw there may have changed. Hexes you have never seen keep their pale, dotted look. The Out of sight dimming box under MAP EFFECTS turns it off.
+Some of the map's effects tell you something, and some are only for looks. Each has a box under MAP EFFECTS on the Settings tab that turns it off, named in bold here:
 
-Where units of different sides stand in neighboring hexes, a neon line lights the edge between them, on the world map and in battles. The Front lines box under MAP EFFECTS turns it off.
+- **Border glow:** each side's color glows inward from the edges of its territory, so you can see where one side ends and the next begins.
+- **Out of sight dimming:** with fog of war on, hexes that you have explored but cannot see now are darker and grayer, so you know that what you last saw there may have changed. Hexes you have never seen keep their pale, dotted look.
+- **Front lines:** where units of different sides stand in neighboring hexes, a neon line lights the edge between them, on the world map and in battles.
+- **Seasonal light:** the light follows the season of the place in the middle of the view: cool in winter and amber in autumn, so January in Australia looks like summer. It is only a look and changes no rule; the weather has [rules of its own](#weather).
+- **Miniature look:** when the camera tilts, the top and bottom of the map are a little out of focus, like a photo of a model. Streets, units and names stay sharp.
+- **Smoke:** smoke rises from a fallen city, and cinders glow in its rubble (see below).
 
-The light follows the season of the place in the middle of the view: cool in winter and amber in autumn, so January in Australia looks like summer. It is only a look and changes no rule; the weather has rules of its own. The Seasonal light box under MAP EFFECTS turns it off.
-
-When the camera tilts, the top and bottom of the map are a little out of focus, like a photo of a model. The Miniature look box under MAP EFFECTS turns it off.
-
-The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box under MAP EFFECTS on the Settings tab turns off both the smoke and the cinders.
+The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box turns off both the smoke and the cinders.
 
 ### The Camera
 
@@ -148,9 +149,9 @@ You can play all you want with the AI off, and it's a great way to get used to t
 3. **Move it.** Point at a hex. A line shows the fastest path, solid for this turn and dashed beyond. Double-click to order the move. It's listed on the console's Orders tab.
 4. **Queue a build.** Click the panel on one of your cities, add a row with **+**, and pick Infantry.
 5. **Press Ready.** The turn plays back: missiles, air, fire, movement, then combat. You can pan, zoom, and read tooltips while it plays.
-6. **Read the report.** The map toast at the lower right says what was lost, taken, built, and hired. The Reports tab keeps a copy.
+6. **Read the report.** The map toast at the lower right says what was lost, damaged, taken, built, and hired. The Reports tab keeps a copy.
 
-![The end-of-turn update at the lower right of the map says what was lost, taken, built and hired.](media/status-popup.png)
+![The end-of-turn update at the lower right of the map: a damaged unit of yours, a damaged enemy unit that you saw being hit, and a battle you could not see.](media/status-popup.png)
 
 Once you've got the hang of it, start a real match with a model on each opponent.
 
@@ -261,7 +262,7 @@ A missile is built at an Advanced city. It never moves, sees nothing, and launch
 
 ## Damage and Repair
 
-Most units take more than one hit to destroy. Each hit takes one step off a unit, and losing the last one destroys it. A damaged unit moves, sees, carries, and rolls the same as a whole one, so it's still dangerous, but it brings less to a [battle](#units-in-battles).
+Most units take more than one hit to destroy. Each hit takes one step off a unit, and losing the last one destroys it. A damaged unit moves, sees, carries, and rolls the same as a whole one, so it's still dangerous, but its units in a [battle](#units-in-battles) start as damaged as it is.
 
 This is the **Step losses** option, which is on by default. With it off, one hit destroys any unit, units cost less, and there's no damage to see or repair.
 
@@ -511,12 +512,12 @@ The console's **Command** tab (its header reads Commanders) is where you run the
 
 ### Turn Reports
 
-After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, had a unit damaged or worn by weather, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. A side's section also lists its units that were damaged or worn by weather. **Updates** lists which of your units were repaired, what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
+After Ready, the map toast and the Reports tab give each side a section when it lost a visible unit, had a unit damaged or worn by weather, lost hexes, was hit by a missile you could see, or lost fortifications. A report names the side that took a hex only when you know who holds it after the turn, and names every loss of yours and the side that caused it, but never an attacker you couldn't see. **Updates** lists which of your units were repaired, what you fortified, credits added, mercenaries hired or deserted, hire orders that couldn't be filled, and queues that paused, naming each hex by its code. The Reports tab keeps everything from this match, newest first, with unread entries marked by a dot.
 
 ### Tooltips, Map Modes, and the Legend
 
 - **Hex tooltips:** rest the pointer on a hex for its place name, control, production, tech, features, terrain, weather, and effects.
-- **Unit tooltips:** rest the pointer on a unit's flag, in the stack list or anywhere else it appears, for its strength and the bonuses it was born with. Your own units' tips end with their [service record](#service-and-ranks).
+- **Unit tooltips:** rest the pointer anywhere on a unit's row in the stack list, on a piece that stands alone, or on a unit's flag elsewhere, for its strength and the bonuses it was born with. It works the same in a battle. Your own units' tips end with their [service record](#service-and-ranks).
 - **Hold T** to hide terrain fill and show hex codes and tech icons.
 - **Map modes:** click the toggle on the minimap's lower-left corner to show the buttons under it. **Weather** shows the weather icon of every hex (off by default), **Tech** each hex's tech tier, **Control** who holds each hex (on by default), **Production** a production panel on every hex, and **Legend** the terrain key. The legend shows the colors of the map palette in force. The Map palette setting of the Settings tab chooses the palette, and a new pick recolors the map at once.
 - **An enemy you lose sight of** stays at its last known hex as a faded piece for two turns, then it's gone.
@@ -554,7 +555,7 @@ Press **P**, or tick **Playback…** in the game menu, to look back at turns alr
 | ![Expanded: type a turn, or drag the slider, to jump to it. The buttons rewind, step back, step forward, play, and fast forward.](media/playback-expanded.png) | ![Collapsed, on the last turn: there's nothing ahead, so Step forward, Play, and Fast forward are off.](media/playback-last-turn.png) |
 
 
-Each step shows the map as you saw it then, with that turn's messages. After the match, or while you're watching, replay shows every side. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
+Each step shows the map as you saw it then, with that turn's update and messages. After the match, or while you're watching, replay shows every side. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
 
 Inside a battle, **P** replays that battle's beats instead. The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn you're viewing, and follow the slider. On the result screen, **P** opens the last turn, and a finished match that you saved and loaded again replays the same way.
 
@@ -886,6 +887,6 @@ Map keys do nothing while you're typing in a field. The full input map is in [ux
 - **Playback blocks orders:** while a turn plays back, you can pan, zoom, and read tooltips, but not give orders.
 - **A queue can pause:** a queue outside your home with no units or fortifications of yours keeps its rows, but its map label shows ∞t. A queue whose next unit is at your cap waits too, and says `Queue paused: unit cap reached.`
 - **A shared hex fights:** a deserter or a dismissed mercenary left beside your units, or a Neutral unit you rehire into a hex that holds another side, fights at the next resolution.
-- **A damaged unit hits as hard as a whole one:** on the world map, damage changes how long a unit lasts, not how it fights. See [Damage and Repair](#damage-and-repair).
+- **A damaged unit hits as hard as a whole one:** on the world map and in battles, damage changes how long a unit lasts, not how it fights. See [Damage and Repair](#damage-and-repair).
 - **Weather wears units down:** infantry and armor left out in weather they weren't born to can lose a step each turn. See [Weather Attrition](#weather-attrition).
 - **Land-locked ports:** a seaport with no water or coast in or next to its hex can't build ships. Its tooltip reads Seaports (no sea access).

@@ -810,20 +810,29 @@ Every view meets the 16.7 ms target, except one run of Western Europe's close vi
 
 **Under load.** `python -m tools.measure_busy_map` measures the same three views while the client sends model calls to a server on a loopback port and saves a copy of a six-seat match file twice a second, both on the thread pool. On the GTX 1060 at 1,920 by 1,080 the worst frame of any view on the global map and Western Europe was 15.3 ms when run from the project and 12.3 ms in the exported client. The limit is 100 ms. The calls and saves do not touch Godot's main thread, which only reads their counters.
 
-**The five map effects.** On December 31, 2026, with Godot 4.8, `measure=` timed a loaded 40-turn match on the global map (six sides) and one on Western Europe (four sides), three runs each with the border glow, dimming, front lines, seasonal light and miniature look on and three with `effects-off=glow,dimming,frontlines,season,miniature`, in turn, at 1,920 by 1,080. A virtual machine and a screen recorder were running. The owner allows a looser target on this older machine than the one above: a 99th percentile of about 20 to 25 ms at the global map's wide view, with no visible stutter. Each value is the median 99th percentile of three runs, with the median average in brackets:
+**The five map effects.** On December 31, 2026, with Godot 4.8, `measure=` timed a loaded 40-turn match on the global map (six sides) and one on Western Europe (four sides) at 1,920 by 1,080, in two sessions. The five effects are the border glow, dimming, front lines, seasonal light and miniature look.
 
-| Map | View | Effects off | Effects on |
-|---|---|---|---|
-| Global | Wide | 34.3 ms (22.2) | 31.1 ms (22.2) |
-| Global | Middle | 21.8 ms (17.7) | 22.1 ms (18.6) |
-| Global | Close | 22.3 ms (17.9) | 24.4 ms (18.8) |
-| Global | Closest | 15.4 ms (11.9) | 16.7 ms (12.9) |
-| Western Europe | Wide | 21.5 ms (15.4) | 21.3 ms (15.6) |
-| Western Europe | Middle | 22.6 ms (18.2) | 22.3 ms (19.0) |
-| Western Europe | Close | 24.5 ms (14.9) | 20.5 ms (15.4) |
-| Western Europe | Closest | 16.2 ms (10.6) | 14.9 ms (11.5) |
+- **First session, in the afternoon:** three runs of each match with the effects on and three with `effects-off=glow,dimming,frontlines,season,miniature`, in turn. A virtual machine and a screen recorder were running.
+- **Second session, in the evening:** three runs of each match with the effects on, as they are now. Between the sessions the blur's largest radius was halved, the front lines became steady and half as wide, and the street grid moved above the blur. What else was running then was not noted.
 
-Together the effects add at most 1.0 ms to the average of any view. The global map's wide view was over 25 ms with the effects off as well, so this run cannot judge the target there. Of the five, the miniature look costs the most, up to 1.4 ms of average at a tilted view when it was measured alone.
+The owner allows a looser target on this older machine than the one above: a 99th percentile of about 20 to 25 ms at the global map's wide view, with no visible stutter. Each value is the median 99th percentile of three runs, with the median average in brackets:
+
+| Map | View | Off, first session | On, first session | On as now, second session |
+|---|---|---|---|---|
+| Global | Wide | 34.3 ms (22.2) | 31.1 ms (22.2) | 27.7 ms (20.8) |
+| Global | Middle | 21.8 ms (17.7) | 22.1 ms (18.6) | 20.5 ms (17.9) |
+| Global | Close | 22.3 ms (17.9) | 24.4 ms (18.8) | 20.0 ms (18.0) |
+| Global | Closest | 15.4 ms (11.9) | 16.7 ms (12.9) | 13.9 ms (12.1) |
+| Western Europe | Wide | 21.5 ms (15.4) | 21.3 ms (15.6) | 18.7 ms (15.2) |
+| Western Europe | Middle | 22.6 ms (18.2) | 22.3 ms (19.0) | 21.3 ms (18.8) |
+| Western Europe | Close | 24.5 ms (14.9) | 20.5 ms (15.4) | 19.0 ms (14.9) |
+| Western Europe | Closest | 16.2 ms (10.6) | 14.9 ms (11.5) | 12.7 ms (10.8) |
+
+- **The cost of the effects** is the difference between the two columns of the first session: at most 1.0 ms on the average of any view. Of the five, the miniature look cost the most, up to 1.4 ms of average at a tilted view when it was measured alone, before its radius was halved.
+- **The sessions are not comparable with each other,** because other programs load this machine differently from hour to hour. The second had no runs with the effects off, so it doesn't show what the three changes saved.
+- **The street grid's move** was timed in the second session against the same build without it. It moved no median average by more than 0.4 ms.
+- **The target at the global map's wide view is not met in these runs.** It was over 25 ms with the effects off as well, so they cannot say whether a quiet machine meets it.
+- **Slow spells.** In the second session, one Western Europe run had a 99th percentile of 153 ms at the middle view and 69 ms at the close view, and another had 43 ms at the closest. The other runs did not repeat them, and their cause is not known.
 
 ### What Stays Out of the Core
 

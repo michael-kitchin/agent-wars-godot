@@ -26,7 +26,7 @@ The client shows a battle to an observer of a match with AI-only battles on ([ne
 - A march's line is solid for this beat and dashed for the beats after it, along the way that the unit will take. Units of one stack that march to different cells each show their own line.
 - When a beat resolves, its orders leave the Orders tab and its count before the beat plays back. Only the marches that go on stay, for units that are still in the battle.
 
-A neon line lies on each edge between neighboring cells that hold opposing sub-units, as on the world map (Front lines, [map-surface.md](map-surface.md)).
+A neon line lies on each edge between neighboring cells that hold opposing sub-units, as on the world map (Front Lines, [map-surface.md](map-surface.md)).
 
 The battle's map shows the weather of its hex for its strategic turn on every one of its hexes, as the world map draws it ([map-surface.md](map-surface.md), Weather).
 
@@ -80,7 +80,7 @@ Battles of AI commanders are seen only by an observer, and the observer's client
 - The battle's updates are held until Watch is pressed, so it never opens by itself over the watcher's own planning.
 - A click on a piece opens the unit popup as on the world map, read-only ([stack-callout.md](stack-callout.md)). An observer opens none, there or here.
 - The watcher's header carries a "Watching" tag whose tip says that nothing here can be changed. The beats left show, Ready is disabled and reads "Watching", and the exit reads "World map (view only)".
-- That exit and Escape only close the view on this client and send nothing, so the battle goes on for its parties.
+- That exit and Escape only close the view on this client and send nothing, so the battle goes on for its parties. While a popup is open, Escape closes the popup only, and the next press closes the view (`WatchEscape`).
 - The view closes by itself when the battle ends or the seat loses sight of the hex.
 
 **The beat clock.** When it runs out, the host asks the party for its draft (`sendNow`) and the client answers with `timedBeatReady`. A draft the host cannot keep is dropped with a toast.
