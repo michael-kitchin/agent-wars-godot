@@ -80,6 +80,7 @@ internal sealed partial class MapScene : Node3D
     {
         Weather.Follow(pose, aspect);
         _lights?.Follow(pose, aspect);
+        _fronts?.Follow();
         _smoke?.Follow(pose, aspect);
         _hints.Glow(Chrome.MotionSetting.Reduced);
     }
@@ -198,6 +199,9 @@ internal sealed partial class MapScene : Node3D
             AddLayer(_smoke);
         }
 
+        _fronts = new FrontLineLayer(_terrain);
+        AddLayer(_fronts);
+
         if (content.Proof is ProofContent proof)
         {
             var layer = new ProofLayer(_terrain, proof) { Name = "Proof" };
@@ -229,6 +233,13 @@ internal sealed partial class MapScene : Node3D
 
     /// <summary>The smoke over rubble, or null for a scene with none.</summary>
     public SmokeLayer? Smoke => _smoke;
+
+    /// <summary>The front lines, set once the scene is built.</summary>
+    private FrontLineLayer? _fronts;
+
+    /// <summary>Lights the edges where the board's opposing units stand face to face.</summary>
+    /// <param name="board">The board of the map or battle.</param>
+    public void ShowFronts(IUnitBoard board) => _fronts?.Show(board);
 
     /// <summary>Whether the last step of the build has run.</summary>
     private bool _built;

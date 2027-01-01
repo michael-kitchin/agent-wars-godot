@@ -33,6 +33,9 @@ public static class MapDrawOrder
     /// <summary>Railways.</summary>
     public const int Railways = -21;
 
+    /// <summary>The front lines where opposing units stand side by side, over roads and railways and under the city lights and clouds.</summary>
+    public const int FrontLines = -20;
+
     /// <summary>The clearance lights on the tallest city blocks, over the ground lines and under the cloud sheets.</summary>
     public const int CityLights = -19;
 
@@ -172,6 +175,7 @@ public static class MapDrawOrder
         DisputedNationalBorders,
         Roads,
         Railways,
+        FrontLines,
         CityLights,
         LowerCloudSheet,
         UpperCloudSheet,

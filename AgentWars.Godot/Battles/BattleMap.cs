@@ -388,6 +388,7 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     {
         _board = board;
         _view = view;
+        _scene.ShowFronts(board);
         _units.Show(board);
         _input?.SetBoard(board);
         _marks.Show(_held ? [] : BattleGround.Walls(view));

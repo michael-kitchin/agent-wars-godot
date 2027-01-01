@@ -39,6 +39,7 @@ public static class EffectRows
         new(LookEffect.Haze, "Haze", "Fades the far part of the map toward a pale blue."),
         new(LookEffect.MarkMotion, "Mark motion", "Moves the combat and loss marks." + MotionNote),
         new(LookEffect.LostCoins, "Lost pieces", "Shows a lost piece flashing, shrinking and sinking."),
+        new(LookEffect.FrontLines, "Front lines", "Lights a flickering band where units of different sides stand in neighboring hexes." + MotionNote),
         new(LookEffect.RouteFlow, "Route flow", "Makes the march and ferry lines flow toward their targets." + MotionNote),
         new(LookEffect.Clouds, "Clouds", "Draws the patchy cloud that hangs under the pieces in rain and snow. Reduce motion holds it still."),
         new(LookEffect.Precipitation, "Falling rain and snow", "Draws rain and snow falling at the closest views." + MotionNote),

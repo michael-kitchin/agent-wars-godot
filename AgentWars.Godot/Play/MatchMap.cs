@@ -306,6 +306,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         ApplyLooks();
         _scene.ShowGlow(board);
         _marks.Show(board);
+        _scene.ShowFronts(board);
         _infra.Show(board);
         _infra.SetPieces(_scene.ShowBlocks(board));
         _details.SetExplored(board.IsExplored);

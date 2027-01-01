@@ -48,6 +48,9 @@ public enum LookEffect
     /// <summary>The lost coins' flash, shrink, sink and burst.</summary>
     LostCoins,
 
+    /// <summary>The burning edges where opposing units stand in neighboring hexes.</summary>
+    FrontLines,
+
     /// <summary>The slow flow of march and ferry lines.</summary>
     RouteFlow,
 
