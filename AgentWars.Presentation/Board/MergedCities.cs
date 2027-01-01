@@ -23,6 +23,12 @@ public sealed class MergedCities
     /// <summary>The factor for a high one.</summary>
     public const double HighHeight = 1.35;
 
+    /// <summary>The least height of a merged block as a share of its shorter side, so that a wide group of low blocks never becomes a slab.</summary>
+    public const double LeastHeightShare = 0.35;
+
+    /// <summary>The highest that <see cref="LeastHeightShare"/> raises a block, in world units, which is below every high merged block.</summary>
+    public const double MostRaisedHeight = 0.6;
+
     /// <summary>The prepared city.</summary>
     private readonly UrbanSpots _spots;
 
@@ -199,7 +205,9 @@ public sealed class MergedCities
         GroupSquare tallest = standing.MaxBy(square => square.Block!.Scale * square.Block.Height);
         HintSpot single = tallest.Block!;
         BlockFootprint footprint = group.Footprint;
-        var spot = new HintSpot(footprint.Center, single.Yaw, single.Scale * single.Height * FactorOf(level), single.Shade)
+        double shorter = HintKinds.BlockWidth * footprint.Width * Math.Min(footprint.StretchX, footprint.StretchZ);
+        double height = Math.Max(single.Scale * single.Height * FactorOf(level), Math.Min(LeastHeightShare * shorter, MostRaisedHeight));
+        var spot = new HintSpot(footprint.Center, single.Yaw, height, single.Shade)
         {
             Width = footprint.Width,
             StretchX = footprint.StretchX,

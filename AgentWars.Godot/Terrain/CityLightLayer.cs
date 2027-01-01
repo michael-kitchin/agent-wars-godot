@@ -75,6 +75,12 @@ internal sealed class CityLightLayer : IGroundLayer, ILookSwitchLayer
     }
 
     /// <summary>Shows the lights of the merge steps that a blend holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lights of every step are built with the board, and a zoom only shows and hides them.</para>
+    /// <para>When to use: On each frame of a change of step, and once on the frame that ends it.</para>
+    /// <para>Expected outcome: The lights of the shown and leaving steps show, by their presence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="merge">The blend, which is kept for the lights that are made later.</param>
     public void ShowSteps(CityMergeBlend merge)
     {

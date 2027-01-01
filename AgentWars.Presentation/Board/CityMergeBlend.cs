@@ -67,6 +67,12 @@ public sealed class CityMergeBlend
     }
 
     /// <summary>Gives how much of a step shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Both steps of a change are drawn, each partly.</para>
+    /// <para>When to use: By the layers that draw a step.</para>
+    /// <para>Expected outcome: A share from 0 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="step">The step.</param>
     /// <returns><see cref="Progress"/> for the shown step, the rest of it for the leaving one and 0 for the others.</returns>
     public double PresenceOf(int step) => step == Shown ? Progress : step == Leaving ? 1.0 - Progress : 0.0;

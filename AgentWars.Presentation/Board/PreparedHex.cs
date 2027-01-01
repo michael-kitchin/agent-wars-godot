@@ -6,7 +6,7 @@ namespace AgentWars.Presentation.Board;
 
 /// <summary>What was prepared for the urban cells of one hex.</summary>
 /// <remarks>
-/// <para>Purpose: The blocks and heaps of a hex, its street grid and the squares where a block may stand, which the merging of distant blocks reads again.</para>
+/// <para>Purpose: The blocks and heaps of a hex, its street grid and the cells that stay free, which the merging of distant blocks reads again.</para>
 /// <para>When to use: Made by <see cref="UrbanSpots.Prepare"/>.</para>
 /// <para>Expected outcome: A value that never changes.</para>
 /// <para>Exceptions: None.</para>
@@ -14,9 +14,9 @@ namespace AgentWars.Presentation.Board;
 /// <param name="Hex">The strategic hex.</param>
 /// <param name="Coin">The hex's middle, where its piece hovers.</param>
 /// <param name="Lattice">The hex's street grid, or null when it has no city on land.</param>
-/// <param name="ClearSquares">The middles of the squares where a block may stand, filled or not.</param>
+/// <param name="Kept">The cells that nothing may cover: those with a city name, an airport or a seaport.</param>
 /// <param name="Cells">The urban cells in cell order, which is the order that cities are lost.</param>
-internal sealed record PreparedHex(HexCell Hex, WorldPoint Coin, StreetLattice? Lattice, ImmutableArray<WorldPoint> ClearSquares, ImmutableArray<UrbanCell> Cells);
+internal sealed record PreparedHex(HexCell Hex, WorldPoint Coin, StreetLattice? Lattice, IReadOnlySet<HexCell> Kept, ImmutableArray<UrbanCell> Cells);
 
 /// <summary>One urban cell of a hex.</summary>
 /// <param name="Cell">The cell.</param>

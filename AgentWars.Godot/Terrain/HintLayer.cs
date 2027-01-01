@@ -412,6 +412,12 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     }
 
     /// <summary>Says how a change of merge step is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reduce motion draws a change of merge step in place.</para>
+    /// <para>When to use: When the setting is first read and when it changes.</para>
+    /// <para>Expected outcome: The block and rubble materials of the strategic map hold the setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="crossFade">True to fade the two steps in place, and false to sink one and raise the other.</param>
     public void CrossFade(bool crossFade)
     {

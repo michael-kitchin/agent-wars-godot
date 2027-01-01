@@ -40,6 +40,12 @@ public static class CityMergeScale
     private static readonly ImmutableArray<double> Below = [double.PositiveInfinity, MergePixels, 8.0, 5.0, 3.3, 2.5];
 
     /// <summary>Gives the width of a street square on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The merge step and the street lines follow how large a square is on screen.</para>
+    /// <para>When to use: Each frame, before the step is chosen.</para>
+    /// <para>Expected outcome: The size in pixels, as at the middle of a view that looks straight down.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="squareSize">The square's side in world units.</param>
     /// <param name="distance">The camera's distance from its target.</param>
     /// <param name="viewportHeight">The height of the view in pixels.</param>
@@ -47,11 +53,23 @@ public static class CityMergeScale
         squareSize * viewportHeight / (2.0 * distance * Math.Tan(CameraPose.FieldOfViewDegrees * Math.PI / 360.0));
 
     /// <summary>Gives the square size that decides whether anything merges, which never falls below the boundary while the close view shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Nothing may merge in the close view, however small its squares are on screen.</para>
+    /// <para>When to use: To decide whether anything merges and how strong the street lines are.</para>
+    /// <para>Expected outcome: The larger of the real size and the size that holds the close view at a single block.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="squarePixels">The square's size on screen (<see cref="SquarePixels"/>).</param>
     /// <param name="distance">The camera's distance.</param>
     public static double NearPixels(double squarePixels, double distance) => Math.Max(squarePixels, MergePixels * CloseEnd / distance);
 
     /// <summary>Gives the step of a square size with no hold.</summary>
+    /// <remarks>
+    /// <para>Purpose: The one table of pixel boundaries.</para>
+    /// <para>When to use: Through StepFor, which adds the hold.</para>
+    /// <para>Expected outcome: One of Steps.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="squarePixels">The square's size on screen.</param>
     /// <param name="distance">The camera's distance.</param>
     public static int TableStep(double squarePixels, double distance)
@@ -103,6 +121,12 @@ public static class CityMergeScale
     }
 
     /// <summary>Gives the strength of the street lines, which are gone before any block merges.</summary>
+    /// <remarks>
+    /// <para>Purpose: A merged block spans the lines between its squares, so they fade out first.</para>
+    /// <para>When to use: Each frame.</para>
+    /// <para>Expected outcome: A share from 0 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="squarePixels">The square's size on screen.</param>
     /// <param name="distance">The camera's distance.</param>
     /// <returns>0 at <see cref="MergePixels"/> near pixels, 1 at the nearest zoom or at <see cref="FullLinePixels"/> when that comes first, and a straight line between.</returns>
@@ -113,10 +137,22 @@ public static class CityMergeScale
     }
 
     /// <summary>Gives how much larger the lights and plumes of a step are than those of single blocks.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lights and plumes on a merged block keep about their size against it.</para>
+    /// <para>When to use: When the lights and plumes of a step are made.</para>
+    /// <para>Expected outcome: 1 for single blocks, growing up to the step of 4.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="step">The step.</param>
     public static double Growth(int step) => 1.0 + (GrowthPerSquare * (Math.Min(step, LastGrowingStep) - 1));
 
     /// <summary>Gives the most plumes of one hex at a step, so that the amount of smoke stays about the same.</summary>
+    /// <remarks>
+    /// <para>Purpose: Larger plumes are fewer, so a lost district smokes about as much as before.</para>
+    /// <para>When to use: When the plumes of a step are chosen.</para>
+    /// <para>Expected outcome: At least 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="step">The step.</param>
     public static int PlumesPerHex(int step) => Math.Max(1, (int)Math.Round(SmokeLook.PlumesPerHex / (Growth(step) * Growth(step)), MidpointRounding.AwayFromZero));
 

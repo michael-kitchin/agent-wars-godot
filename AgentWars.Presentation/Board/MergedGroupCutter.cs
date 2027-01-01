@@ -13,13 +13,10 @@ namespace AgentWars.Presentation.Board;
 /// </remarks>
 public static class MergedGroupCutter
 {
-    /// <summary>The share of a group's squares that must hold blocks for it to be drawn as a block.</summary>
-    public const double BuiltShare = 0.35;
-
     /// <summary>The share of a rectangle of squares that its block or heap covers, which leaves a gap between neighbors.</summary>
     public const double FootprintShare = 0.78;
 
-    /// <summary>The most that a fitted block or heap is narrowed, as a share of its first size.</summary>
+    /// <summary>The most that a fitted block or heap is narrowed, as a share of its size before any spread.</summary>
     public const double LeastShare = 0.25;
 
     /// <summary>The highest a merged heap may stand, in world units, just under its limit of 0.75.</summary>
@@ -28,8 +25,21 @@ public static class MergedGroupCutter
     /// <summary>The factor by which a block or heap is narrowed at each try.</summary>
     private const double Narrowing = 0.9;
 
-    /// <summary>The range of a merged heap's widening, less than a single heap's, so that it does not cover the blocks beside it.</summary>
-    private static readonly (double Low, double High) HeapSpread = (1.0, 1.5);
+    /// <summary>The side of a heap, in squares, for the square root of the squares that it stands for. With it the rubble of a lost city covers about as much ground at every step.</summary>
+    private const double HeapSidePerSquare = 1.25;
+
+    /// <summary>The most times that the longer side of a merged block may be its shorter one, so that a row of blocks never becomes a bar.</summary>
+    private const int MostLonger = 2;
+
+    /// <summary>Gives the block squares from which a group is drawn as one, and the lost squares from which a group with fewer shows its heap.</summary>
+    /// <remarks>
+    /// <para>Purpose: A spread-out city has only a few blocks in each group. Asking for a share of the group's squares thinned such a city to a few buildings at wide views, so the number stays about the blocks of one urban cell.</para>
+    /// <para>When to use: For each step above 1.</para>
+    /// <para>Expected outcome: 2 for the two finest steps, where groups are many and small, and 3 from 4 on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The squares along each side of a group.</param>
+    public static int NeededFor(int step) => step < 4 ? 2 : 3;
 
     /// <summary>Gives the groups of a hex at a step.</summary>
     /// <remarks>
@@ -51,7 +61,8 @@ public static class MergedGroupCutter
             return [];
         }
 
-        int needed = (int)Math.Ceiling(BuiltShare * step * step);
+        var ground = new MergeGround(surface, prepared);
+        int needed = NeededFor(step);
         GroupSquare[] squares = [.. SquaresOf(prepared, lattice).Values.OrderBy(square => square.Column).ThenBy(square => square.Row)];
         var groups = squares
             .GroupBy(square => (Column: FloorDivide(square.Column, step), Row: FloorDivide(square.Row, step)))
@@ -70,14 +81,13 @@ public static class MergedGroupCutter
         (int Column, int Row)? first = !anyBlocks && squares.Length > 0
             ? squares.OrderBy(square => square.Place).ThenBy(square => square.Order).Select(square => (FloorDivide(square.Column, step), FloorDivide(square.Row, step))).First()
             : null;
-        HashSet<(int, int)> clear = [.. prepared.ClearSquares.Select(square => SquareOf(lattice, square))];
         return
         [
             .. groups.Select(group =>
             {
                 bool built = group.Blocks > 0 && (group.Blocks >= needed || fullest == (group.Column, group.Row));
-                var merged = new MergedGroup(group.Column, group.Row, built, first == (group.Column, group.Row) ? 1 : needed, group.Squares, HeapOf(surface, prepared, group.Squares, Text(hex, step, group.Column, group.Row)));
-                return built ? merged with { Footprint = BlockOf(surface, prepared, group.Squares, clear) } : merged;
+                var merged = new MergedGroup(group.Column, group.Row, built, first == (group.Column, group.Row) ? 1 : needed, group.Squares, HeapOf(ground, group.Squares, Text(hex, step, group.Column, group.Row)));
+                return built ? merged with { Footprint = BlockOf(ground, group.Squares, step) } : merged;
             }),
         ];
     }
@@ -90,40 +100,41 @@ public static class MergedGroupCutter
     internal static string Text(HexCell hex, int step, int column, int row) => $"{hex}:merge:{step}:{column}:{row}";
 
     /// <summary>Divides and rounds down, so that groups keep their size on both sides of the hex's middle.</summary>
+    /// <remarks>
+    /// <para>Purpose: C# division rounds toward zero, which would make one group twice as large where the coordinates change sign.</para>
+    /// <para>When to use: To find the group of a square.</para>
+    /// <para>Expected outcome: The quotient, rounded down.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="value">The square's coordinate.</param>
     /// <param name="step">The step.</param>
     public static int FloorDivide(int value, int step) => (int)Math.Floor((double)value / step);
 
-    /// <summary>Finds the largest rectangle of allowed squares inside the span of some squares.</summary>
+    /// <summary>Finds the largest rectangle of allowed squares inside a span, at most twice as long as it is wide.</summary>
     /// <remarks>
-    /// <para>Purpose: A block or heap covers only squares that passed their tests, so it is fitted to such a rectangle.</para>
+    /// <para>Purpose: A block or heap covers only ground that is free, so it is fitted to such a rectangle.</para>
     /// <para>When to use: For each group.</para>
-    /// <para>Expected outcome: The rectangle of the most squares, with ties broken by the most counted squares inside, then the lowest column, the lowest row and the larger width. A width of 0 when no square of the span is allowed.</para>
-    /// <para>Exceptions: None.</para>
+    /// <para>Expected outcome: The rectangle of the most squares that holds a counted one, with ties broken by the most counted squares inside, then the lowest column, the lowest row and the larger width. A width of 0 when no counted square is allowed.</para>
+    /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
-    /// <param name="span">The squares whose span is searched.</param>
+    /// <param name="span">The span that is searched.</param>
     /// <param name="allowed">Says whether a square may be covered.</param>
-    /// <param name="counted">The squares that break a tie.</param>
-    public static (int Column, int Row, int Width, int Height) LargestRectangle(IReadOnlyCollection<(int Column, int Row)> span, Func<(int Column, int Row), bool> allowed, IReadOnlySet<(int Column, int Row)> counted)
+    /// <param name="counted">The squares that the block or heap stands for.</param>
+    public static (int Column, int Row, int Width, int Height) LargestRectangle(SquareSpan span, Func<(int Column, int Row), bool> allowed, IReadOnlySet<(int Column, int Row)> counted)
     {
-        ArgumentNullException.ThrowIfNull(span);
         ArgumentNullException.ThrowIfNull(allowed);
         ArgumentNullException.ThrowIfNull(counted);
         (int Column, int Row, int Width, int Height) best = default;
         (int Area, int Counted) score = default;
-        int left = span.Min(square => square.Column);
-        int right = span.Max(square => square.Column);
-        int top = span.Min(square => square.Row);
-        int bottom = span.Max(square => square.Row);
 
         // Columns, then rows, then widths from the largest: the first rectangle of a score is the one that wins its ties.
-        for (int column = left; column <= right; column++)
+        for (int column = span.Left; column <= span.Right; column++)
         {
-            for (int row = top; row <= bottom; row++)
+            for (int row = span.Top; row <= span.Bottom; row++)
             {
-                for (int width = right - column + 1; width >= 1; width--)
+                for (int width = span.Right - column + 1; width >= 1; width--)
                 {
-                    for (int height = 1; height <= bottom - row + 1; height++)
+                    for (int height = 1; height <= Math.Min(span.Bottom - row + 1, MostLonger * width); height++)
                     {
                         (bool clear, int inside) = Read(column, row, width, height);
                         if (!clear)
@@ -131,7 +142,7 @@ public static class MergedGroupCutter
                             break;
                         }
 
-                        if (width * height > score.Area || (width * height == score.Area && inside > score.Counted))
+                        if (width <= MostLonger * height && inside > 0 && (width * height > score.Area || (width * height == score.Area && inside > score.Counted)))
                         {
                             (best, score) = ((column, row, width, height), (width * height, inside));
                         }
@@ -201,29 +212,27 @@ public static class MergedGroupCutter
         return squares;
     }
 
-    /// <summary>Fits the block of a built group to a rectangle of clear squares inside the span of its blocks.</summary>
+    /// <summary>Fits the block of a built group to a rectangle of free squares inside the span of its blocks.</summary>
     /// <remarks>
-    /// <para>Purpose: A merged block covers no square that a single block could not stand in. Where its sides still reach over the hex's edge or water it is narrowed, and where that never helps it takes the place of its tallest single block.</para>
+    /// <para>Purpose: A merged block spans the open ground between its blocks, as a city does, and keeps off everything that a single block keeps off (<see cref="MergeGround.TakesBlock"/>). Where its sides still reach over the hex's edge or water it is narrowed, and where that never helps it takes the place of its tallest single block.</para>
     /// <para>When to use: For each built group.</para>
     /// <para>Expected outcome: A footprint whose sides lie in the hex on dry land.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="surface">The surface.</param>
-    /// <param name="prepared">The hex.</param>
+    /// <param name="ground">The hex's ground.</param>
     /// <param name="squares">The group's squares.</param>
-    /// <param name="clear">The hex's clear squares.</param>
-    private static BlockFootprint BlockOf(MapSurface surface, PreparedHex prepared, ImmutableArray<GroupSquare> squares, HashSet<(int, int)> clear)
+    /// <param name="step">The squares along each side of the group.</param>
+    private static BlockFootprint BlockOf(MergeGround ground, ImmutableArray<GroupSquare> squares, int step)
     {
-        StreetLattice lattice = prepared.Lattice!;
-        (int Column, int Row)[] blocks = [.. squares.Where(square => square.Block is not null).Select(square => (square.Column, square.Row))];
-        var rectangle = LargestRectangle(blocks, clear.Contains, blocks.ToHashSet());
+        StreetLattice lattice = ground.Lattice;
+        HashSet<(int Column, int Row)> blocks = [.. squares.Where(square => square.Block is not null).Select(square => (square.Column, square.Row))];
+        var rectangle = LargestRectangle(SquareSpan.Of(blocks).Widened(step), ground.TakesBlock, blocks);
         (double u, double v) = (rectangle.Column + (rectangle.Width / 2.0), rectangle.Row + (rectangle.Height / 2.0));
-        int resolution = prepared.Cells[0].Cell.Resolution;
         for (double share = 1.0; share >= LeastShare; share *= Narrowing)
         {
             double across = FootprintShare * rectangle.Width * share;
             double down = FootprintShare * rectangle.Height * share;
-            if (SidesAreFree(surface, prepared, resolution, (u, v, across, down)))
+            if (SidesAreFree(ground, (u, v, across, down)))
             {
                 double longer = Math.Max(across, down);
                 return new BlockFootprint(lattice.PointAt(u, v), longer * lattice.Spacing / HintKinds.BlockWidth, across / longer, down / longer);
@@ -235,56 +244,50 @@ public static class MergedGroupCutter
     }
 
     /// <summary>Says whether the outline of a rectangle on the grid lies in its hex and on dry land, tested at least every half square.</summary>
-    /// <param name="surface">The surface.</param>
-    /// <param name="prepared">The hex.</param>
-    /// <param name="resolution">The resolution of the tactical cells.</param>
+    /// <param name="ground">The hex's ground.</param>
     /// <param name="rectangle">The middle and the sides, in grid units.</param>
-    private static bool SidesAreFree(MapSurface surface, PreparedHex prepared, int resolution, (double U, double V, double Across, double Down) rectangle)
+    private static bool SidesAreFree(MergeGround ground, (double U, double V, double Across, double Down) rectangle)
     {
-        StreetLattice lattice = prepared.Lattice!;
-
         // An even count of parts, so that the middle of each side is tested.
         int alongU = 2 * (int)Math.Ceiling(rectangle.Across);
         int alongV = 2 * (int)Math.Ceiling(rectangle.Down);
-        bool Free(double du, double dv)
-        {
-            WorldPoint point = lattice.PointAt(rectangle.U + (du * rectangle.Across / 2.0), rectangle.V + (dv * rectangle.Down / 2.0));
-            return UrbanSpots.IsInHex(surface, prepared.Hex, resolution, point) && !HintPlacement.IsWaterAt(surface, point);
-        }
+        bool Free(double du, double dv) =>
+            ground.IsOnLand(ground.Lattice.PointAt(rectangle.U + (du * rectangle.Across / 2.0), rectangle.V + (dv * rectangle.Down / 2.0)));
 
         return Enumerable.Range(0, alongU + 1).All(part => Free((2.0 * part / alongU) - 1.0, -1.0) && Free((2.0 * part / alongU) - 1.0, 1.0))
             && Enumerable.Range(1, alongV - 1).All(part => Free(-1.0, (2.0 * part / alongV) - 1.0) && Free(1.0, (2.0 * part / alongV) - 1.0));
     }
 
-    /// <summary>Fits the heap of a group, narrowed until it lies in its hex on dry land.</summary>
+    /// <summary>Fits the heap of a group, narrowed until it lies in its hex on dry land, or to its least width where nothing fits.</summary>
     /// <remarks>
-    /// <para>Purpose: A merged heap takes the build's heap shapes. Its height grows by the square root of the squares that it spans, so that a small heap never becomes a spike.</para>
+    /// <para>Purpose: A merged heap takes the build's heap shapes and spreads as far as a single heap does, in squares of its group, so that the heaps of a lost city run into each other and it stays one field of rubble. Its height grows by the square root of the squares that it spans, so that a small heap never becomes a spike.</para>
     /// <para>When to use: For each group.</para>
-    /// <para>Expected outcome: A heap at most 1.5 times as wide as the share of its rectangle, and under 0.75 units high.</para>
+    /// <para>Expected outcome: A heap at most <see cref="HintKinds.RubbleSpread"/> times as wide as the share of its rectangle, and under 0.75 units high.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="surface">The surface.</param>
-    /// <param name="prepared">The hex.</param>
+    /// <param name="ground">The hex's ground.</param>
     /// <param name="squares">The group's squares.</param>
     /// <param name="text">The group's hash text.</param>
-    private static HintSpot HeapOf(MapSurface surface, PreparedHex prepared, ImmutableArray<GroupSquare> squares, string text)
+    private static HintSpot HeapOf(MergeGround ground, ImmutableArray<GroupSquare> squares, string text)
     {
-        StreetLattice lattice = prepared.Lattice!;
+        StreetLattice lattice = ground.Lattice;
         text += ":heap";
-        (int Column, int Row)[] tested = [.. squares.Where(square => !square.AtCellMiddle).Select(square => (square.Column, square.Row))];
+        HashSet<(int Column, int Row)> tested = [.. squares.Where(square => !square.AtCellMiddle).Select(square => (square.Column, square.Row))];
         WorldPoint center;
-        int longer = 1;
-        if (tested.Length == 0)
+        double longer = 1.0;
+        if (tested.Count == 0)
         {
             // A ruin in its cell's own middle is on no tested square, so its point is used as it is.
             GroupSquare alone = squares[0];
-            center = prepared.Cells[alone.Place].Spots.Ruins[alone.Order].Point;
+            center = ground.Hex.Cells[alone.Place].Spots.Ruins[alone.Order].Point;
         }
         else
         {
-            var rectangle = LargestRectangle(tested, tested.ToHashSet().Contains, squares.Where(square => square.Block is not null).Select(square => (square.Column, square.Row)).ToHashSet());
+            var rectangle = LargestRectangle(SquareSpan.Of(tested), ground.TakesHeap, tested);
             center = lattice.PointAt(rectangle.Column + (rectangle.Width / 2.0), rectangle.Row + (rectangle.Height / 2.0));
-            longer = Math.Max(rectangle.Width, rectangle.Height);
+
+            // A few squares far apart leave little rubble, so the heap is no wider than they would cover side by side.
+            longer = Math.Min(Math.Max(rectangle.Width, rectangle.Height), HeapSidePerSquare * Math.Sqrt(tested.Count));
         }
 
         HintLevel level = squares.Max(square => square.Level);
@@ -294,13 +297,13 @@ public static class MergedGroupCutter
             Height = HintKinds.StepOf(HintKind.Rubble, level).HeightShare,
             Width = FootprintShare * longer * lattice.Spacing / HintKinds.BlockWidth,
         };
-        HintSpot heap = HintPlacement.ShapeHeap(unshaped, text, 0, HeapSpread);
+        HintSpot heap = HintPlacement.ShapeHeap(unshaped, text, 0);
         double spread = heap.Width / unshaped.Width;
         double width = heap.Width;
-        int resolution = prepared.Cells[0].Cell.Resolution;
-        while (width > heap.Width * LeastShare && !HeapFits(surface, prepared, resolution, heap with { Width = width }))
+        double least = unshaped.Width * LeastShare;
+        while (width > least && !HeapFits(ground, heap with { Width = width }))
         {
-            width = Math.Max(width * Narrowing, heap.Width * LeastShare);
+            width = Math.Max(width * Narrowing, least);
         }
 
         double spanned = HintKinds.BlockWidth * width / (FootprintShare * lattice.Spacing * spread);
@@ -309,14 +312,12 @@ public static class MergedGroupCutter
     }
 
     /// <summary>Says whether the outline of a heap is dry and in its hex.</summary>
-    /// <param name="surface">The surface.</param>
-    /// <param name="prepared">The hex.</param>
-    /// <param name="resolution">The resolution of the tactical cells.</param>
+    /// <param name="ground">The hex's ground.</param>
     /// <param name="heap">The heap.</param>
-    private static bool HeapFits(MapSurface surface, PreparedHex prepared, int resolution, HintSpot heap)
+    private static bool HeapFits(MergeGround ground, HintSpot heap)
     {
         double scale = HintKinds.BlockWidth * heap.Width;
-        if (!HintPlacement.IsDry(surface, heap.Point, heap.Yaw, scale, HintKind.Rubble))
+        if (!HintPlacement.IsDry(ground.Surface, heap.Point, heap.Yaw, scale, HintKind.Rubble))
         {
             return false;
         }
@@ -330,7 +331,7 @@ public static class MergedGroupCutter
 
             // A turn about the up axis takes +X toward -Z, as the client's basis does.
             var point = new WorldPoint(heap.Point.X + (x * Math.Cos(heap.Yaw)) + (z * Math.Sin(heap.Yaw)), heap.Point.Z - (x * Math.Sin(heap.Yaw)) + (z * Math.Cos(heap.Yaw)));
-            if (!UrbanSpots.IsInHex(surface, prepared.Hex, resolution, point))
+            if (!ground.IsInHex(point))
             {
                 return false;
             }

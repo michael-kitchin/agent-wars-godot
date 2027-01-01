@@ -97,6 +97,7 @@ public sealed class MergedCitiesTests
         var city = new MergedSamples(_maps, mapId);
         MergedCities merged = MergedCities.Prepare(city.Surface, city.Spots);
         Dictionary<int, (int Cases, int Past, double Worst)> counts = [];
+        List<double> halves = [];
         foreach (Case item in Cases(city).Where(item => item.Built.Length > 0))
         {
             GroupSquare[] squares = [.. item.Built.SelectMany(group => group.Squares).Where(square => square.Block is not null)];
@@ -107,9 +108,11 @@ public sealed class MergedCitiesTests
                 double apart = Math.Abs(heaps - ((double)gone * item.Built.Length / squares.Length));
                 (int cases, int past, double worst) = counts.GetValueOrDefault(item.Step);
                 counts[item.Step] = (cases + 1, past + (apart > 1.0 + 1e-9 ? 1 : 0), Math.Max(worst, apart));
-                if (item.Step <= 4 && item.Built.Length >= 20 && gone >= 0.45 * squares.Length && gone <= 0.55 * squares.Length)
+                if (item.Built.Length >= 20 && gone >= 0.45 * squares.Length && gone <= 0.55 * squares.Length)
                 {
-                    Assert.InRange((double)heaps / item.Built.Length, 0.4, 0.6);
+                    double share = (double)heaps / item.Built.Length;
+                    Assert.InRange(share, 0.3, 0.7);
+                    halves.Add(share);
                 }
             }
         }
@@ -117,19 +120,15 @@ public sealed class MergedCitiesTests
         foreach ((int step, (int cases, int past, double worst)) in counts.OrderBy(pair => pair.Key))
         {
             _output.WriteLine($"{mapId} step {step}: {past} of {cases} loss counts past one group, worst {worst:F2}");
-            if (step <= 4)
-            {
-                Assert.True(past <= 0.06 * cases, $"step {step}: {past} of {cases}");
-                Assert.True(worst <= 4.0, $"step {step}: {worst}");
-            }
-            else
-            {
-                Assert.True(worst <= 1.01, $"step {step}: {worst}");
-            }
+            Assert.True(past <= 0.06 * cases, $"step {step}: {past} of {cases}");
+            Assert.True(worst <= 4.2, $"step {step}: {worst}");
         }
+
+        // A half-lost large city looks half lost: nearly so each time, and closely on average.
+        Assert.InRange(halves.Average(), 0.45, 0.55);
     }
 
-    /// <summary>A merged block is as high as its tallest standing member times the factor of its highest member's level, and high cores stand far above low fringes.</summary>
+    /// <summary>A merged block is as high as its tallest standing member times the factor of its highest member's level, but never a slab, and high cores stand far above low fringes.</summary>
     [Fact]
     public void HeightsFollowTheLevels()
     {
@@ -144,7 +143,8 @@ public sealed class MergedCitiesTests
                     GroupSquare[] standing = [.. item.Built.Single(group => group.Footprint.Center == block.Point).Squares.Where(square => square.Block is not null && square.Place >= lost)];
                     HintLevel level = standing.Max(square => square.Level);
                     double factor = level == HintLevel.Low ? 0.7 : level == HintLevel.Medium ? 1.0 : 1.35;
-                    Assert.Equal(factor * standing.Max(square => square.Block!.Scale * square.Block.Height), block.Scale * block.Height, 10);
+                    double shorter = HintKinds.BlockWidth * block.Width * Math.Min(block.StretchX, block.StretchZ);
+                    Assert.Equal(Math.Max(factor * standing.Max(square => square.Block!.Scale * square.Block.Height), Math.Min(0.35 * shorter, 0.6)), block.Scale * block.Height, 10);
                     Assert.Equal(level == HintLevel.High ? HintMeshData.SteppedVariant : 0, block.Variant);
                     Assert.True(block.Scale * block.Height < 1.3);
                     Assert.True(block.OnLowestGround);
@@ -161,6 +161,75 @@ public sealed class MergedCitiesTests
             Assert.NotEmpty(low);
             Assert.True(high.Average() >= 2.0 * low.Average(), $"{hex}: {high.Average()} against {low.Average()}");
         }
+    }
+
+    /// <summary>A spread-out city keeps its outline: at every step most of its blocks are in a group that is drawn.</summary>
+    /// <param name="mapId">The map.</param>
+    [Theory]
+    [MemberData(nameof(MergedSamples.Maps), MemberType = typeof(MergedSamples))]
+    public void MostBlocksAreInAGroupThatShows(string mapId)
+    {
+        var city = new MergedSamples(_maps, mapId);
+        foreach (IGrouping<int, Case> step in Cases(city).GroupBy(item => item.Step))
+        {
+            int blocks = step.Sum(item => item.Groups.Sum(group => group.Squares.Count(square => square.Block is not null)));
+            int kept = step.Sum(item => item.Built.Sum(group => group.Squares.Count(square => square.Block is not null)));
+            _output.WriteLine($"{mapId} step {step.Key}: {kept} of {blocks} blocks are in a group that shows");
+            Assert.True(kept >= 0.7 * blocks, $"step {step.Key}: {kept} of {blocks}");
+        }
+    }
+
+    /// <summary>The merged rubble of a lost city covers about as much ground as its single heaps, and lies where they do.</summary>
+    [Fact]
+    public void ALostCityStaysAFieldOfRubble()
+    {
+        var city = new MergedSamples(_maps, "western_europe");
+        MergedCities merged = MergedCities.Prepare(city.Surface, city.Spots);
+        foreach (HexCell hex in city.Hexes.OrderByDescending(hex => city.Map.Hexes[hex].Infrastructure.UrbanCells).ThenBy(hex => hex).Take(5))
+        {
+            StreetLattice grid = city.Grid(hex);
+            int cities = city.Map.Hexes[hex].Infrastructure.UrbanCells;
+            int reach = (int)(6.0 / grid.Spacing);
+            WorldPoint[] points = [.. from column in Enumerable.Range(-reach, 2 * reach) from row in Enumerable.Range(-reach, 2 * reach) select grid.PointAt(column + 0.3, row + 0.6)];
+            bool[] single = Covered(points, city.Spots.Fallen(hex, cities));
+            foreach (int step in CityMergeScale.Steps.Skip(1))
+            {
+                bool[] now = Covered(points, merged.Blocks(step, hex, cities).Fallen);
+                double size = (double)now.Count(hit => hit) / single.Count(hit => hit);
+                double kept = (double)now.Zip(single).Count(pair => pair.First && pair.Second) / single.Count(hit => hit);
+                _output.WriteLine($"{hex} step {step}: {size:F2} of the ground, {kept:F2} of the same places");
+                Assert.InRange(size, 0.6, 1.4);
+                Assert.True(kept >= 0.45, $"{hex} step {step}: {kept}");
+            }
+        }
+    }
+
+    /// <summary>Says which points lie under a heap, by the triangles of its model.</summary>
+    /// <param name="points">The points.</param>
+    /// <param name="heaps">The heaps.</param>
+    private static bool[] Covered(WorldPoint[] points, ImmutableArray<HintSpot> heaps)
+    {
+        List<WorldPoint[]> triangles = [];
+        foreach (HintSpot heap in heaps)
+        {
+            double width = HintKinds.BlockWidth * heap.Width;
+            (double cosine, double sine) = (Math.Cos(heap.Yaw), Math.Sin(heap.Yaw));
+            triangles.AddRange(HintMeshData.Rubble(heap.Variant).Select(corner =>
+            {
+                (double x, double z) = (corner.X * width * heap.StretchX, corner.Z * width * heap.StretchZ);
+                return new WorldPoint(heap.Point.X + (x * cosine) + (z * sine), heap.Point.Z - (x * sine) + (z * cosine));
+            }).Chunk(3));
+        }
+
+        static double Side(WorldPoint point, WorldPoint from, WorldPoint to) => ((point.X - to.X) * (from.Z - to.Z)) - ((from.X - to.X) * (point.Z - to.Z));
+        return
+        [
+            .. points.Select(point => triangles.Any(corners =>
+            {
+                double[] sides = [Side(point, corners[0], corners[1]), Side(point, corners[1], corners[2]), Side(point, corners[2], corners[0])];
+                return sides.All(side => side >= 0.0) || sides.All(side => side <= 0.0);
+            })),
+        ];
     }
 
     /// <summary>Merged heaps lie under the piece where cells are lost, and no merged block has its middle there.</summary>

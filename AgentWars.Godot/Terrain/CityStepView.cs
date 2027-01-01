@@ -39,6 +39,12 @@ internal sealed class CityStepView(MergedCities merged, HintLayer hints, (Street
     private double _lines = 1.0;
 
     /// <summary>Gives the hint layer the merged blocks of the hexes that changed.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every step's blocks and heaps are built with the board, so a zoom never builds any.</para>
+    /// <para>When to use: With each board, after the single blocks.</para>
+    /// <para>Expected outcome: The hint layer holds each changed hex's merged blocks and heaps, none for a hex that shows nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="hexes">The hexes whose blocks changed.</param>
     /// <param name="changes">The bookkeeping that found them, which says what each hex has lost.</param>
     public void ShowBlocks(IEnumerable<HexCell> hexes, UrbanBlockChanges changes)
@@ -77,6 +83,12 @@ internal sealed class CityStepView(MergedCities merged, HintLayer hints, (Street
     }
 
     /// <summary>Shows the step that belongs to the view.</summary>
+    /// <remarks>
+    /// <para>Purpose: Chooses the step from the view, moves the blend and sets the street lines.</para>
+    /// <para>When to use: Each frame. It does nothing before the first board.</para>
+    /// <para>Expected outcome: The layers show the step, and are touched only while something changes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="pose">The camera's pose.</param>
     /// <param name="viewportHeight">The height of the view in pixels.</param>
     public void Follow(CameraPose pose, double viewportHeight)

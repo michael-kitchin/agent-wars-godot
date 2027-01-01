@@ -29,6 +29,12 @@ public sealed class UrbanBlockChanges
     public IReadOnlySet<HexCell> PieceCells { get; private set; } = new HashSet<HexCell>();
 
     /// <summary>Gives the cities that a hex had lost at the last board.</summary>
+    /// <remarks>
+    /// <para>Purpose: The merged blocks are chosen by the same count of losses as the single ones.</para>
+    /// <para>When to use: After Next, for each changed hex.</para>
+    /// <para>Expected outcome: The count, as the returns text says.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="hex">The strategic hex.</param>
     /// <returns>The count, or null for a hex that shows no blocks and no rubble.</returns>
     public int? LostIn(HexCell hex) => _shown.TryGetValue(hex, out int lost) ? lost : null;

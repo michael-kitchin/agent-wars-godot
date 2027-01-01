@@ -22,10 +22,13 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
 
     private readonly Lazy<ShaderMaterial> _material;
 
+    /// <summary>The meshes that stand now, each with its plumes and merge step.</summary>
     private readonly List<(MultiMeshInstance3D Node, ImmutableArray<SmokePlume> Plumes, int Step)> _nodes = [];
 
+    /// <summary>The plumes given, by merge step.</summary>
     private readonly Dictionary<int, ImmutableArray<SmokePlume>> _shown = [];
 
+    /// <summary>Which merge steps show, at rest step 1 until the city view says otherwise.</summary>
     private CityMergeBlend _merge = new();
 
     private double _strength;
@@ -45,6 +48,12 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
     }
 
     /// <summary>Shows the plumes.</summary>
+    /// <remarks>
+    /// <para>Purpose: Keeps one set of plumes for each merge step.</para>
+    /// <para>When to use: When the plumes of a step change.</para>
+    /// <para>Expected outcome: The meshes of that step are made again, and an equal set does nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="plumes">The plumes of the explored rubble.</param>
     /// <param name="step">The merge step whose heaps they rise from.</param>
     public void Show(ImmutableArray<SmokePlume> plumes, int step = 1)
@@ -59,6 +68,12 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
     }
 
     /// <summary>Shows the plumes of the merge steps that a blend holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: The plumes of every step are built with the board, and a zoom only shows and hides them.</para>
+    /// <para>When to use: On each frame of a change of step, and once on the frame that ends it.</para>
+    /// <para>Expected outcome: The plumes of the shown and leaving steps show, by their presence.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     /// <param name="merge">The blend, which is kept for the plumes that are made later.</param>
     public void ShowSteps(CityMergeBlend merge)
     {
@@ -127,6 +142,8 @@ internal sealed class SmokeLayer : IGroundLayer, ILookSwitchLayer
         }
     }
 
+    /// <summary>Makes the meshes of one step again from its plumes.</summary>
+    /// <param name="step">The merge step.</param>
     private void Rebuild(int step)
     {
         foreach ((MultiMeshInstance3D node, _, _) in _nodes.Where(entry => entry.Step == step))

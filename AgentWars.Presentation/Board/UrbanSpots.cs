@@ -102,7 +102,7 @@ public sealed class UrbanSpots
 
             if (urban.Count > 0)
             {
-                hexes[hex.Cell] = new PreparedHex(hex.Cell, ground.Coin, lattice, [.. squares], urban.ToImmutable());
+                hexes[hex.Cell] = new PreparedHex(hex.Cell, ground.Coin, lattice, children.Where(cell => IsKept(map, cell)).ToHashSet(), urban.ToImmutable());
                 if (lattice is not null && StreetGrid.Patch(lattice, hex.Cell, squares, lattice.Spacing / StreetSizes.WorldSpacingShare) is { } patch)
                 {
                     streets.Add(patch);
@@ -112,6 +112,12 @@ public sealed class UrbanSpots
 
         return new UrbanSpots(hexes, streets.ToImmutable());
     }
+
+    /// <summary>Says whether a cell shows a mark of its own, a city's disk or the sign of an airport or a seaport, which no merged block may cover.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tactical cell.</param>
+    private static bool IsKept(GameMap map, HexCell cell) =>
+        map.CityNames.ContainsKey(cell) || (map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && (tactical.IsAirport || tactical.IsSeaport));
 
     /// <summary>Stands a cell's blocks in squares of the hex's streets, and finds the places where only rubble may lie.</summary>
     /// <remarks>

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
+using AgentWars.Core.Maps;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Surface;
 using AgentWars.Presentation.Tests.Surface;
@@ -8,7 +9,7 @@ namespace AgentWars.Presentation.Tests.Board;
 
 /// <summary>Tests the groups of street squares that merged blocks and heaps are cut and fitted from.</summary>
 /// <remarks>
-/// <para>Purpose: On whole real maps, no merged block or heap leaves its hex, stands on water or covers a square where no block may stand, and no small town is lost.</para>
+/// <para>Purpose: On whole real maps, no merged block or heap leaves its hex, stands on water or covers a mark, and no small town is lost.</para>
 /// <para>When to use: Runs with the presentation tests.</para>
 /// <para>Expected outcome: All tests pass.</para>
 /// <para>Exceptions: None.</para>
@@ -31,7 +32,7 @@ public sealed class MergedGroupTests
         _output = output;
     }
 
-    /// <summary>Squares on both sides of the middle are grouped by rounding down, and a rectangle is the largest that an L shape holds.</summary>
+    /// <summary>Squares on both sides of the middle are grouped by rounding down, and a rectangle is the largest free one that is no bar and holds a counted square.</summary>
     [Fact]
     public void GroupsRoundDownAndRectanglesFit()
     {
@@ -39,8 +40,22 @@ public sealed class MergedGroupTests
 
         // An L: a column of three squares and a row of three that share a corner.
         HashSet<(int Column, int Row)> shape = [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)];
-        Assert.Equal((0, 0, 1, 3), MergedGroupCutter.LargestRectangle(shape, shape.Contains, shape));
-        Assert.Equal((0, 2, 3, 1), MergedGroupCutter.LargestRectangle(shape, shape.Contains, new HashSet<(int, int)> { (2, 2) }));
+        SquareSpan span = SquareSpan.Of(shape);
+        Assert.Equal(new SquareSpan(0, 2, 0, 2), span);
+        Assert.Equal((0, 0, 1, 2), MergedGroupCutter.LargestRectangle(span, shape.Contains, shape));
+        Assert.Equal((1, 2, 2, 1), MergedGroupCutter.LargestRectangle(span, shape.Contains, new HashSet<(int, int)> { (2, 2) }));
+        Assert.Equal((0, 0, 3, 3), MergedGroupCutter.LargestRectangle(span, _ => true, shape));
+        Assert.Equal((0, 0, 0, 0), MergedGroupCutter.LargestRectangle(span, _ => false, shape));
+    }
+
+    /// <summary>A short span is widened to half its group on both sides, and never past the group.</summary>
+    [Fact]
+    public void AShortSpanIsWidenedInsideItsGroup()
+    {
+        Assert.Equal(new SquareSpan(2, 5, 0, 3), new SquareSpan(3, 4, 0, 0).Widened(8));
+        Assert.Equal(new SquareSpan(-4, -1, -8, -2), new SquareSpan(-1, -1, -8, -2).Widened(8));
+        Assert.Equal(new SquareSpan(0, 0, 1, 1), new SquareSpan(0, 0, 1, 1).Widened(2));
+        Assert.Equal(new SquareSpan(0, 2, 3, 5), new SquareSpan(0, 2, 5, 5).Widened(6));
     }
 
     /// <summary>Two preparations give equal groups, no square is in two groups and every hex with a block has a block to show.</summary>
@@ -75,7 +90,7 @@ public sealed class MergedGroupTests
         static object Facts(MergedGroup group) => (group.Column, group.Row, group.Built, group.Needed, group.Footprint, group.Heap);
     }
 
-    /// <summary>Every merged block lies in its hex, on dry land, over clear squares only, clear of the piece and of every other block.</summary>
+    /// <summary>Every merged block lies in its hex, on dry land, clear of the piece, of every other block and of each cell with a mark of its own, and is no bar.</summary>
     /// <param name="mapId">The map.</param>
     [Theory]
     [MemberData(nameof(MergedSamples.Maps), MemberType = typeof(MergedSamples))]
@@ -85,7 +100,6 @@ public sealed class MergedGroupTests
         foreach (HexCell hex in city.Hexes.Where(hex => !city.Spots.Standing(hex, 0).IsEmpty))
         {
             StreetLattice grid = city.Grid(hex);
-            HashSet<(int Column, int Row)> clear = city.ClearSquares(hex);
             WorldPoint coin = city.Surface.Frame.WorldAt(HexGrid.Center(hex));
             int resolution = city.Map.Profile.Resolutions.Tactical;
             foreach (int step in CityMergeScale.Steps.Skip(1))
@@ -98,6 +112,7 @@ public sealed class MergedGroupTests
                     double across = HintKinds.BlockWidth * block.Width * block.StretchX / grid.Spacing;
                     double down = HintKinds.BlockWidth * block.Width * block.StretchZ / grid.Spacing;
                     placed.Add((u, v, across, down));
+                    Assert.True(Math.Max(across, down) <= (2.0 * Math.Min(across, down)) + 1e-9, $"{hex} step {step} has a bar of {across} by {down}");
 
                     int alongU = 2 * (int)Math.Ceiling(across);
                     int alongV = 2 * (int)Math.Ceiling(down);
@@ -118,7 +133,13 @@ public sealed class MergedGroupTests
                         {
                             if (Math.Abs(column + 0.5 - u) < across / 2.0 && Math.Abs(row + 0.5 - v) < down / 2.0)
                             {
-                                Assert.Contains((column, row), clear);
+                                WorldPoint middle = grid.PointAt(column + 0.5, row + 0.5);
+                                HexCell cell = HexGrid.CellAt(city.Surface.Frame.LatLngAtWorld(middle.X, middle.Z), resolution);
+                                Assert.Equal(hex, HexGrid.Parent(cell, hex.Resolution));
+                                Assert.True(HintPlacement.IsDry(city.Surface, middle, grid.Yaw, grid.Spacing, HintKind.Block), $"{hex} step {step} covers a wet square");
+                                Assert.False(city.Map.CityNames.ContainsKey(cell), $"{hex} step {step} covers the city name of {cell}");
+                                Assert.False(city.Map.TacticalCells.TryGetValue(cell, out TacticalCell tactical) && (tactical.IsAirport || tactical.IsSeaport), $"{hex} step {step} covers the port in {cell}");
+                                Assert.True(Math.Sqrt(Math.Pow(middle.X - coin.X, 2) + Math.Pow(middle.Z - coin.Z, 2)) >= HintPlacement.FreeRadius, $"{hex} step {step} covers a square under the piece");
                             }
                         }
                     }

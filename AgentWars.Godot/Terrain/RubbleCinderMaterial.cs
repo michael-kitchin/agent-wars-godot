@@ -14,6 +14,7 @@ namespace AgentWars.Godot.Terrain;
 /// <param name="shader">The resource path of the shader.</param>
 internal sealed class RubbleCinderMaterial(string shader = "res://Terrain/hint_rubble.gdshader")
 {
+    /// <summary>The material, made when first used.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => Make(shader));
 
     private bool _steady;
@@ -43,6 +44,8 @@ internal sealed class RubbleCinderMaterial(string shader = "res://Terrain/hint_r
         }
     }
 
+    /// <summary>Makes the material with the numbers of <see cref="RubbleCinders"/>.</summary>
+    /// <param name="shader">The resource path of the shader.</param>
     private static ShaderMaterial Make(string shader)
     {
         var material = new ShaderMaterial { Shader = KeptResources.Load<Shader>(shader) };

@@ -45,12 +45,4 @@ internal sealed class MergedSamples
     /// <summary>Gives the street grid of a hex, which must have one.</summary>
     /// <param name="hex">The strategic hex.</param>
     public StreetLattice Grid(HexCell hex) => StreetLattice.For(Map, Surface.Frame, hex, Map.Profile.Resolutions.TacticalChildrenOf(hex), StreetSizes.WorldSpacingShare)!;
-
-    /// <summary>Gives the squares of a hex where a block may stand, read from the street overlay that draws them.</summary>
-    /// <param name="hex">The strategic hex.</param>
-    public HashSet<(int Column, int Row)> ClearSquares(HexCell hex) =>
-    [
-        .. Spots.Streets.Where(patch => patch.Hex == hex).SelectMany(patch => patch.Vertices.Chunk(4))
-            .Select(corners => ((int)Math.Floor(corners.Average(corner => corner.U)), (int)Math.Floor(corners.Average(corner => corner.V)))),
-    ];
 }
