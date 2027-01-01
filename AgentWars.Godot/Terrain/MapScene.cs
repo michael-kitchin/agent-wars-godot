@@ -83,6 +83,7 @@ internal sealed partial class MapScene : Node3D
         _fronts?.Follow();
         _smoke?.Follow(pose, aspect);
         _hints.Glow(Chrome.MotionSetting.Reduced);
+        _miniature?.Follow(pose.Tilt);
     }
 
     /// <summary>The terrain view of the scene.</summary>
@@ -169,6 +170,9 @@ internal sealed partial class MapScene : Node3D
     private void FinishBuild(SceneContent content)
     {
         _terrain.ShowCoastline(!content.Battle);
+        _miniature = new MiniatureBlur();
+        AddChild(_miniature);
+        _layers.AddSwitched(_miniature);
         _picker = new SurfacePicker(content.Ground.Surface);
         var looks = content.Looks(null);
         _looks = new CellLookLayer(_terrain.Material!, CellLookTable.EncodeColors(looks, OffMap), CellLookTable.EncodeFlags(looks));
@@ -221,6 +225,9 @@ internal sealed partial class MapScene : Node3D
             ApplySwitches();
         }
     }
+
+    /// <summary>The miniature look's blur, set once the scene is built.</summary>
+    private MiniatureBlur? _miniature;
 
     /// <summary>The streets of the urban cells, or null for a scene with none.</summary>
     private StreetLayer? _streets;

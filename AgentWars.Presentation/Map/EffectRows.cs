@@ -45,6 +45,7 @@ public static class EffectRows
         new(LookEffect.Clouds, "Clouds", "Draws the patchy cloud that hangs under the pieces in rain and snow. Reduce motion holds it still."),
         new(LookEffect.Precipitation, "Falling rain and snow", "Draws rain and snow falling at the closest views." + MotionNote),
         new(LookEffect.Shimmer, "Heat shimmer", "Makes the air over hot ground shimmer at the closest views." + MotionNote),
+        new(LookEffect.Miniature, "Miniature look", "Blurs the ground at the top and bottom of a tilted view."),
         new(LookEffect.Smoke, "Smoke", "Draws smoke rising from rubble at close views and glowing cinders on the heaps. Reduce motion slows the smoke and holds the glow steady."),
     ];
 }

@@ -122,6 +122,8 @@ Where units of different sides stand in neighboring hexes, a flickering band bur
 
 The light follows the season of the place in the middle of the view: cool in winter and amber in autumn, so January in Australia looks like summer. It is only a look and changes no rule; the weather has rules of its own. The Seasonal light box under MAP EFFECTS turns it off.
 
+When the camera tilts, the top and bottom of the map are a little out of focus, like a photo of a model. The Miniature look box under MAP EFFECTS turns it off.
+
 The map lays a street grid where a city's buildings can stand and fills nearly every square of it with a block, with taller blocks and stepped tops in the densest parts. The tallest carry slow pulsing lights in the color of whoever holds the hex. A city that has fallen lies in rubble with glowing cinders, and smoke rises from it for the rest of the match. The smoke shows from a little farther out than the close view inward, and on a battle's map from a middle zoom inward. The Smoke box under MAP EFFECTS on the Settings tab turns off both the smoke and the cinders.
 
 ### The Camera

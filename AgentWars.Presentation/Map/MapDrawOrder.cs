@@ -15,6 +15,9 @@ public static class MapDrawOrder
     /// <summary>The street grid and paved tint of the cities, under every line, so that each border draws over the streets.</summary>
     public const int StreetGrid = -28;
 
+    /// <summary>The blur of a tilted view, over the street grid and under every line, so that only the ground blurs.</summary>
+    public const int MiniatureBlur = -27;
+
     /// <summary>State borders.</summary>
     public const int StateBorders = -26;
 
@@ -169,6 +172,7 @@ public static class MapDrawOrder
     [
         HeatShimmer,
         StreetGrid,
+        MiniatureBlur,
         StateBorders,
         DisputedStateBorders,
         NationalBorders,
