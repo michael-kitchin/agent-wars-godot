@@ -1,17 +1,19 @@
-// Draws a front line, a narrow flickering band where opposing units stand in neighboring hexes.
-// Why this exists: the band is an overlay lifted toward the camera and not part of the terrain's colors, because city
+// Draws a front line, a steady neon line where opposing units stand in neighboring hexes: a hot light core in a red
+// tube with a soft glow that falls off evenly to both sides.
+// Why this exists: the line is an overlay lifted toward the camera and not part of the terrain's colors, because city
 // blocks would hide most of a line drawn on the ground, and borders between sides are often built up. The pieces, marks
 // and names are drawn later and cover it.
-// What to expect: the C# side gives each corner its place on the ground (VERTEX.xz), the way along the edge and across
-// the strip (UV, from 0 to 8 and from -1 to 1) and the share of the way (UV2.x, from 0 to 1). front_clock is a clock of
-// the layer's own, so that the band can stand still.
+// What to expect: the C# side gives each corner its place on the ground (VERTEX.xz), the way across the strip (UV.y,
+// from -1 to 1) and the way from each end of the edge in half widths (UV.x and UV2.x), which is negative beyond a loose
+// end, where the line ends round, and large where another line goes on. Nothing in it moves.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 #include "res://Terrain/hex_marks.gdshaderinc"
 #include "res://Terrain/haze.gdshaderinc"
 
-uniform float front_clock = 0.0;
+// How solid the most solid part is, before the haze.
+uniform float strength = 0.75;
 // The height of the band above the ground, in world units.
 uniform float front_height = 0.1;
 // How far toward the camera the band's depth is moved, in world units, which lifts it over blocks and trees.
@@ -28,29 +30,14 @@ void vertex() {
 	POSITION = clip;
 }
 
-float lattice(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-// Smooth noise from 0 to 1 with a change about every unit.
-float value_noise(vec2 at) {
-	vec2 cell = floor(at);
-	vec2 part = fract(at);
-	part = part * part * (3.0 - 2.0 * part);
-	float near = mix(lattice(cell), lattice(cell + vec2(1.0, 0.0)), part.x);
-	float far = mix(lattice(cell + vec2(0.0, 1.0)), lattice(cell + vec2(1.0, 1.0)), part.x);
-	return mix(near, far, part.y);
-}
-
 void fragment() {
-	// Two layers that move across each other make the rim flicker.
-	float noise = 0.5 * value_noise(vec2(UV.x * 1.7 - front_clock * 0.9, UV.y * 2.0 + front_clock * 2.1))
-			+ 0.5 * value_noise(vec2(UV.x * 3.3 + front_clock * 1.4, UV.y * 3.0 - front_clock * 1.1));
-	float out_from_middle = abs(UV.y);
-	float reach = 0.45 + 0.75 * noise;
-	float alpha = 1.0 - smoothstep(reach - 0.3, min(reach, 1.0), out_from_middle);
-	alpha *= smoothstep(0.0, 0.12, UV2.x) * smoothstep(0.0, 0.12, 1.0 - UV2.x);
-	float heat = 1.0 - smoothstep(0.05, 0.65 * reach, out_from_middle);
-	ALBEDO = mix(rim_color, core_color, heat);
-	ALPHA = alpha * (1.0 - min(haze_amount(VERTEX), 0.7));
+	// The way from the middle line in half widths. Past a loose end it turns round the corner, which ends the line round.
+	float past = max(-min(UV.x, UV2.x), 0.0);
+	float out_from_middle = length(vec2(past, UV.y));
+	float tube = 1.0 - smoothstep(0.3, 0.5, out_from_middle);
+	float glow = 1.0 - smoothstep(0.3, 1.0, out_from_middle);
+	float alpha = max(tube, 0.7 * glow * glow);
+	float core = 1.0 - smoothstep(0.08, 0.34, out_from_middle);
+	ALBEDO = mix(rim_color, core_color, core);
+	ALPHA = strength * alpha * (1.0 - min(haze_amount(VERTEX), 0.7));
 }

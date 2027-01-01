@@ -118,7 +118,7 @@ Each side's color glows inward from the edges of its territory, so you can see w
 
 With fog of war on, hexes that you have explored but cannot see now are darker and grayer, so you know that what you last saw there may have changed. Hexes you have never seen keep their pale, dotted look. The Out of sight dimming box under MAP EFFECTS turns it off.
 
-Where units of different sides stand in neighboring hexes, a flickering band burns along the edge between them, on the world map and in battles. The Front lines box under MAP EFFECTS turns it off.
+Where units of different sides stand in neighboring hexes, a neon line lights the edge between them, on the world map and in battles. The Front lines box under MAP EFFECTS turns it off.
 
 The light follows the season of the place in the middle of the view: cool in winter and amber in autumn, so January in Australia looks like summer. It is only a look and changes no rule; the weather has rules of its own. The Seasonal light box under MAP EFFECTS turns it off.
 

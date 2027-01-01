@@ -26,7 +26,7 @@ The client shows a battle to an observer of a match with AI-only battles on ([ne
 - A march's line is solid for this beat and dashed for the beats after it, along the way that the unit will take. Units of one stack that march to different cells each show their own line.
 - When a beat resolves, its orders leave the Orders tab and its count before the beat plays back. Only the marches that go on stay, for units that are still in the battle.
 
-A burning band lies on each edge between neighboring cells that hold opposing sub-units, as on the world map (Front lines, [map-surface.md](map-surface.md)).
+A neon line lies on each edge between neighboring cells that hold opposing sub-units, as on the world map (Front lines, [map-surface.md](map-surface.md)).
 
 The battle's map shows the weather of its hex for its strategic turn on every one of its hexes, as the world map draws it ([map-surface.md](map-surface.md), Weather).
 

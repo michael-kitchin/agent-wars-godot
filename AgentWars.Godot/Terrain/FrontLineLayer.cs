@@ -8,11 +8,11 @@ using Godot;
 
 namespace AgentWars.Godot.Terrain;
 
-/// <summary>Draws the burning edges where opposing units stand in neighboring hexes.</summary>
+/// <summary>Draws the neon lines on the edges where opposing units stand in neighboring hexes.</summary>
 /// <remarks>
 /// <para>Purpose: A flat mesh for each terrain column that holds a front line, as a child of its column, so that the lines follow the columns across the date line. It is lifted over the city blocks, which would hide a line drawn on the ground, and drawn before the pieces, marks and names, which cover it. It casts no shadow and takes no click.</para>
-/// <para>When to use: Make one after the terrain is built, call <see cref="Show"/> with each board, <see cref="Follow"/> each frame, and add it to the scene's layers so that it follows the relief and the Front lines switch.</para>
-/// <para>Expected outcome: A flickering band along each edge of <see cref="FrontLines.Of"/> while the effect is on. It stands still under Reduce motion.</para>
+/// <para>When to use: Make one after the terrain is built, call <see cref="Show"/> with each board, and add it to the scene's layers so that it follows the relief and the Front lines switch.</para>
+/// <para>Expected outcome: A steady line along each edge of <see cref="FrontLines.Of"/> while the effect is on.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 internal sealed class FrontLineLayer : IGroundLayer, ILookSwitchLayer
@@ -31,12 +31,6 @@ internal sealed class FrontLineLayer : IGroundLayer, ILookSwitchLayer
 
     /// <summary>The lowest and highest ground, for the boxes of the meshes.</summary>
     private (float Low, float High) _heights;
-
-    /// <summary>The seconds of the flicker's own clock.</summary>
-    private double _clock;
-
-    /// <summary>The engine's time at the last frame.</summary>
-    private ulong _ticks;
 
     /// <summary>Makes the layer and its material.</summary>
     /// <param name="terrain">The built terrain.</param>
@@ -88,21 +82,6 @@ internal sealed class FrontLineLayer : IGroundLayer, ILookSwitchLayer
         }
     }
 
-    /// <summary>Advances the flicker, which stands still under Reduce motion.</summary>
-    public void Follow()
-    {
-        ulong ticks = Time.GetTicksMsec();
-        double seconds = _ticks == 0 ? 0.0 : Math.Min((ticks - _ticks) / 1000.0, 0.25);
-        _ticks = ticks;
-        if (_nodes.Count == 0 || MotionSetting.Reduced)
-        {
-            return;
-        }
-
-        _clock += seconds;
-        _material.Value.SetShaderParameter("front_clock", (float)_clock);
-    }
-
     /// <inheritdoc/>
     public void Refresh(DrawnGround ground)
     {
@@ -138,8 +117,8 @@ internal sealed class FrontLineLayer : IGroundLayer, ILookSwitchLayer
         {
             FrontLineVertex corner = column.Vertices[index];
             vertices[index] = new Vector3((float)corner.X, 0f, (float)corner.Z);
-            paths[index] = new Vector2((float)corner.Along, (float)corner.Across);
-            shares[index] = new Vector2((float)corner.Share, 0f);
+            paths[index] = new Vector2((float)corner.FromStart, (float)corner.Across);
+            shares[index] = new Vector2((float)corner.FromEnd, 0f);
             box = box.Expand(vertices[index]);
         }
 

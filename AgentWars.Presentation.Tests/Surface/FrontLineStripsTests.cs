@@ -80,6 +80,63 @@ public sealed class FrontLineStripsTests
         Assert.Equal(2 * StripCorners, Assert.Single(FrontLineStrips.Build(frame, [edge, edge])).Vertices.Length);
     }
 
+    /// <summary>Strips that meet at a corner share their joint lines, so that the corner is covered once with no gap.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void LinesThatMeetAtACornerShareTheirJoints(int count)
+    {
+        SurfaceFrame frame = BattleSamples.LocalFrame();
+        HexEdge[] edges = CornerEdges(count);
+        FrontLineVertex[] corners = [.. Assert.Single(FrontLineStrips.Build(frame, edges)).Vertices];
+
+        // The first corner of a strip's middle lane that another line continues is the shared one.
+        FrontLineVertex[] joints = [.. edges.SelectMany((_, index) => JointEnd(corners.AsSpan(index * StripCorners, StripCorners).ToArray()))];
+
+        // Every side of a strip ends on a point that exactly one side of a neighbor also ends on.
+        FrontLineVertex[] sides = [.. joints.Where(vertex => Math.Abs(vertex.Across) == 1.0)];
+        Assert.Equal(2 * count, sides.Length);
+        int shared = sides.Count(side => sides.Count(other => Distance(side, other) < 1e-6) == 2);
+        Assert.Equal(count == 3 ? 6 : 4, shared);
+    }
+
+    /// <summary>A line with nothing to join reaches half a width past its corners, where the shader ends it round.</summary>
+    [Fact]
+    public void ALooseLineReachesPastItsCorners()
+    {
+        SurfaceFrame frame = BattleSamples.LocalFrame();
+        FrontLineColumn column = Assert.Single(FrontLineStrips.Build(frame, [HexGrid.EdgesFrom(BattleSamples.Hex)[0]]));
+
+        Assert.Equal(-1.0, column.Vertices.Min(vertex => vertex.FromStart), 6);
+        Assert.Equal(-1.0, column.Vertices.Min(vertex => vertex.FromEnd), 6);
+    }
+
+    /// <summary>The first edges of the sample hex's ring that meet at one corner: two of its sides, and with them the edge that leaves the corner outward.</summary>
+    private static HexEdge[] CornerEdges(int count)
+    {
+        var sides = HexGrid.EdgesFrom(BattleSamples.Hex);
+        HexEdge first = sides[0];
+        HexEdge[] all = [.. HexGrid.Disk(BattleSamples.Hex, 1).SelectMany(cell => HexGrid.EdgesFrom(cell))];
+        var corner = HexGrid.EdgeBoundary(first)[0];
+        HexEdge[] meeting =
+        [
+            .. all.Where(edge => HexGrid.EdgeBoundary(edge).Any(point => Math.Abs(point.Latitude - corner.Latitude) < 1e-6 && Math.Abs(point.Longitude - corner.Longitude) < 1e-6))
+                .DistinctBy(edge => Math.Round(HexGrid.EdgeBoundary(edge).Sum(point => point.Latitude + point.Longitude), 4)),
+        ];
+        Assert.Equal(3, meeting.Length);
+        return [.. meeting.Take(count)];
+    }
+
+    /// <summary>The corners of a strip's joined end.</summary>
+    private static FrontLineVertex[] JointEnd(FrontLineVertex[] strip)
+    {
+        int width = FrontLineStrips.Lanes + 1;
+        FrontLineVertex[] start = strip[..width];
+        return start[width / 2].FromStart >= FrontLineStrips.Joined - 1e-6 && start[width / 2].FromStart <= FrontLineStrips.Joined + 1e-6 ? start : strip[^width..];
+    }
+
+    private static double Distance(FrontLineVertex one, FrontLineVertex other) => Math.Sqrt(Math.Pow(one.X - other.X, 2) + Math.Pow(one.Z - other.Z, 2));
+
     /// <summary>Compares a strip's middle line with its edge's ends.</summary>
     private static void AssertAsLongAsItsEdge(SurfaceFrame frame, HexEdge edge, FrontLineColumn column)
     {
@@ -88,9 +145,8 @@ public sealed class FrontLineStripsTests
         WorldPoint to = frame.WorldAt(ends[^1]);
         double x = frame.Wraps ? Math.IEEERemainder(to.X - from.X, frame.WorldWidth) : to.X - from.X;
         double length = Math.Sqrt((x * x) + Math.Pow(to.Z - from.Z, 2));
-        FrontLineVertex[] middle = [.. column.Vertices.Where(vertex => vertex.Across == 0.0).OrderBy(vertex => vertex.Share)];
+        FrontLineVertex[] middle = [.. column.Vertices.Where(vertex => vertex.Across == 0.0)];
         double drawn = Math.Sqrt(Math.Pow(middle[^1].X - middle[0].X, 2) + Math.Pow(middle[^1].Z - middle[0].Z, 2));
-        Assert.Equal(length, drawn, 6);
-        Assert.Equal(FrontLineStrips.AlongLength, middle[^1].Along);
+        Assert.Equal(length * (1.0 + (2.0 * FrontLineStrips.HalfWidthShare)), drawn, 6);
     }
 }
