@@ -1,4 +1,5 @@
 using AgentWars.Core.Geometry;
+using AgentWars.Presentation.Surface;
 
 namespace AgentWars.Presentation.Board;
 
@@ -15,4 +16,8 @@ namespace AgentWars.Presentation.Board;
 /// <param name="Z">The world Z.</param>
 /// <param name="Period">The length of one pulse, in seconds.</param>
 /// <param name="Phase">Where in the pulse the light starts, from 0 up to 1.</param>
-public sealed record CityLight(HexCell Cell, double X, double Top, double Z, double Period, double Phase);
+public sealed record CityLight(HexCell Cell, double X, double Top, double Z, double Period, double Phase)
+{
+    /// <summary>The merged block that carries the light, or null for a single block, whose roof is its height over the ground under its middle.</summary>
+    public HintSpot? Block { get; init; }
+}

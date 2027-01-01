@@ -20,6 +20,9 @@ uniform float greatest_opacity = 0.42;
 uniform vec3 dark_smoke : source_color;
 uniform vec3 pale_smoke : source_color;
 
+// How much of a plume's heap shows while the merge step changes.
+instance uniform float presence = 1.0;
+
 varying flat float age;
 varying flat float seed;
 varying flat float opacity;
@@ -32,11 +35,13 @@ void vertex() {
 			age * age * drift + sin(age * 9.0 + seed * 40.0) * 0.3 * age,
 			pow(age, 0.8) * rise,
 			age * age * drift * 0.25 + cos(age * 7.0 + seed * 23.0) * 0.3 * age);
-	vec3 center = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + offset * size_scale;
-	float width = mix(start_width, end_width, age) * size_scale;
+	// A merged heap's plume is larger, by INSTANCE_CUSTOM.w.
+	float plume_size = size_scale * INSTANCE_CUSTOM.w;
+	vec3 center = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + offset * plume_size;
+	float width = mix(start_width, end_width, age) * plume_size;
 	vec3 seen = (VIEW_MATRIX * vec4(center, 1.0)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(seen + VERTEX * width, 1.0);
-	opacity = strength * greatest_opacity * smoothstep(0.0, 0.07, age) * pow(1.0 - age, 1.3);
+	opacity = presence * strength * greatest_opacity * smoothstep(0.0, 0.07, age) * pow(1.0 - age, 1.3);
 }
 
 void fragment() {

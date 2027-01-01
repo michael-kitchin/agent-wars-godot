@@ -265,6 +265,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _bands.Update(_rig.Pose, _rig.Aspect, _scene.Ground.Surface.Frame, _scene.Terrain);
         _scene.ShowHintsFor(_rig.Pose.Distance);
         _scene.Follow(_rig.Pose, _rig.Aspect);
+        _scene.FollowCities(_rig.Pose, _rig.GetViewport().GetVisibleRect().Size.Y);
         _scene.Terrain.SetPixelWorld(_pan.UnitsPerPixel(Math.Max(1.0, _rig.GetViewport().GetVisibleRect().Size.Y)));
         _units.Face(_rig.Pose.RotationDegrees, _rig.Pose.Distance);
         _units.Tick(delta);

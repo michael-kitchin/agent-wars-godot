@@ -27,4 +27,7 @@ public sealed record HintSpot(WorldPoint Point, double Yaw, double Scale, double
 
     /// <summary>The squash of a heap along its own Z axis.</summary>
     public double StretchZ { get; init; } = 1.0;
+
+    /// <summary>Whether the model starts at the lowest ground under it and keeps its roof at the height that it has over its middle, as a merged block does, which is wide enough to span a slope.</summary>
+    public bool OnLowestGround { get; init; }
 }

@@ -35,6 +35,16 @@ uniform float fade_to = 12.0;
 // The kind's height as a share of its main size (HintKinds.HeightShare), so that the height scale of a level measures the real height.
 instance uniform float height_share = 1.0;
 
+#ifdef CITY_MERGE
+// How much of the model shows while the merge step changes, and whether it belongs to the step that is leaving.
+instance uniform float presence = 1.0;
+instance uniform float leaving = 0.0;
+
+// False: a model rises from the ground and sinks into it. True, with reduced motion: it stays in place, and the two steps
+// share the pixels.
+uniform bool cross_fade = false;
+#endif
+
 // 1 on a side, 0 on a top: from the model's own normal, which only turns about the up axis.
 varying float side;
 varying vec3 corner;
@@ -44,6 +54,12 @@ varying vec3 world;
 varying flat float dimmed;
 
 void vertex() {
+#ifdef CITY_MERGE
+	// The models are one unit high, so a model sinks by its own height and the ground hides it.
+	if (!cross_fade) {
+		VERTEX.y -= 1.0 - presence;
+	}
+#endif
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The hex under the model's origin, so a whole model is dimmed or not.
 	dimmed = dimming_at(MODEL_MATRIX[3].xz);
@@ -60,6 +76,15 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef CITY_MERGE
+	// The two presences add up to 1, so each pixel of the pattern belongs to one step, and at rest every pixel stays.
+	if (cross_fade) {
+		float pattern = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (leaving > 0.5 ? pattern < 1.0 - presence : pattern >= presence) {
+			discard;
+		}
+	}
+#endif
 	// The distance from this pixel to each of the triangle's edges, in pixels.
 	vec3 away = corner / max(fwidth(corner), vec3(1e-6));
 	vec3 covered = (1.0 - smoothstep(vec3(line_width - 0.5), vec3(line_width + 0.5), away)) * step(vec3(0.001), edge_share);

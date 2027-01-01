@@ -29,4 +29,6 @@ project/assembly_name="AgentWars.Godot"
 textures/vram_compression/import_etc2_astc=true
 ; Each piece's ground shadow is a decal, which shares this budget with lights. A large six-side match can show over 600 piles, above the default of 512.
 limits/cluster_builder/max_clustered_elements=1024
+; Each node with per-instance shader values takes a slot of this buffer. A match map keeps blocks and rubble for every merge step, about 4,000 nodes on Western Europe with many lost cities, and the default holds 4,096.
+limits/global_shader_variables/buffer_size=131072
 environment/defaults/default_clear_color=Color(0.0784314, 0.0784314, 0.109804, 1)

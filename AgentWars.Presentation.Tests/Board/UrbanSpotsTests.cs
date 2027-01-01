@@ -318,12 +318,15 @@ public sealed class UrbanSpotsTests
         StrategicHex hex = map.Hexes.Values.OrderByDescending(item => item.Infrastructure.UrbanCells).First();
         Assert.All(whole.Values, item => Assert.Empty(item.Fallen));
         Assert.Empty(changes.PieceCells);
+        Assert.Equal(0, changes.LostIn(hex.Cell));
 
         HexInfrastructure after = hex.Infrastructure with { UrbanCells = 0 };
         int all = hex.Infrastructure.UrbanCells;
         IReadOnlyDictionary<HexCell, UrbanBlocks> hit = changes.Next(BoardOf(map, false, new HexDamage(hex.Cell, after)), spots);
 
         Assert.NotEmpty(hit[hex.Cell].Fallen);
+        Assert.Equal(all, changes.LostIn(hex.Cell));
+        Assert.Null(changes.LostIn(default));
         Assert.Equal(spots.FallenCells(hex.Cell, all).Distinct().Count(), changes.PieceCells.Count);
         Assert.All(spots.FallenCells(hex.Cell, all), cell => Assert.Contains(cell, changes.PieceCells));
     }
@@ -346,8 +349,9 @@ public sealed class UrbanSpotsTests
         foreach (HexCell hex in map.Hexes.Keys.Where(spots.Has))
         {
             ImmutableArray<HintSpot> standing = spots.Standing(hex, 0);
-            ImmutableArray<HexCell> cells = spots.FallenCells(hex, int.MaxValue);
-            ImmutableArray<HintSpot> heaps = spots.Fallen(hex, int.MaxValue);
+            ImmutableArray<HexCell> cells = BlockCells.Of(spots, surface, hex);
+            Dictionary<WorldPoint, HintSpot> heapAt = spots.Fallen(hex, int.MaxValue).ToDictionary(heap => heap.Point);
+            ImmutableArray<HintSpot> heaps = [.. standing.Select(block => heapAt[block.Point])];
             for (int index = 0, inCell = 0; index < standing.Length; index++)
             {
                 HintLevel level = levels[cells[index]];
@@ -377,7 +381,7 @@ public sealed class UrbanSpotsTests
     /// <remarks>
     /// <para>Purpose: A city is almost filled with blocks, and a lost city leaves a heap where each block stood.</para>
     /// <para>When to use: Runs with the tests.</para>
-    /// <para>Expected outcome: No cell has more blocks than chosen squares, most chosen squares hold a block, a hex's heaps match its blocks, a low cell's blocks are all low, and about half of the other cells' blocks are.</para>
+    /// <para>Expected outcome: No cell has more blocks than chosen squares, most chosen squares hold a block, every block leaves a heap, a low cell's blocks are all low, and about half of the other cells' blocks are.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -390,9 +394,10 @@ public sealed class UrbanSpotsTests
         (int blocks, int chosen, int dense, int denseLow) = (0, 0, 0, 0);
         foreach (HexCell hex in map.Hexes.Keys.Where(spots.Has))
         {
-            ImmutableArray<HexCell> cells = spots.FallenCells(hex, int.MaxValue);
+            ImmutableArray<HexCell> cells = BlockCells.Of(spots, surface, hex);
             ImmutableArray<HintSpot> standing = spots.Standing(hex, 0);
-            Assert.Equal(standing.Length, spots.Fallen(hex, int.MaxValue).Length);
+            HashSet<WorldPoint> heaps = [.. spots.Fallen(hex, int.MaxValue).Select(heap => heap.Point)];
+            Assert.All(standing, block => Assert.Contains(block.Point, heaps));
             StreetLattice? lattice = StreetLattice.For(map, surface.Frame, hex, map.Profile.Resolutions.TacticalChildrenOf(hex), StreetSizes.WorldSpacingShare);
             foreach (IGrouping<HexCell, int> cell in Enumerable.Range(0, cells.Length).GroupBy(index => cells[index]))
             {

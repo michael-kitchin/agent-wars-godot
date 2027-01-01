@@ -25,23 +25,23 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>The cells whose hints are left out now.</summary>
     private HashSet<HexCell> _hidden = [];
 
-    /// <summary>The spots of each cell and kind, made when the cell first shows.</summary>
-    private readonly Dictionary<(HexCell Cell, HintKind Kind), ImmutableArray<HintSpot>> _spots = [];
+    /// <summary>The spots of each cell, kind and merge step, made when the cell first shows.</summary>
+    private readonly Dictionary<(HexCell Cell, HintKind Kind, int Step), ImmutableArray<HintSpot>> _spots = [];
 
     /// <summary>The terrain chunk of each group's spots, with the cell of each spot.</summary>
-    private readonly Dictionary<(int Column, int Row, HintKind Kind, int Variant), List<(HexCell Cell, HintSpot Spot)>> _members = [];
+    private readonly Dictionary<HintGroupKey, List<(HexCell Cell, HintSpot Spot)>> _members = [];
 
     /// <summary>The groups that stand now.</summary>
-    private readonly Dictionary<(int Column, int Row, HintKind Kind, int Variant), (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots)> _groups = [];
+    private readonly Dictionary<HintGroupKey, (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots)> _groups = [];
 
     /// <summary>The meshes, one for each kind and heap shape.</summary>
     private readonly Dictionary<(HintKind Kind, int Variant), ArrayMesh> _meshes = [];
 
     /// <summary>The material of blocks and rubble, which draws their lines and marks them for the streets, roads and railways to leave out.</summary>
-    private readonly Lazy<ShaderMaterial> _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city.gdshader") });
+    private Lazy<ShaderMaterial> _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city.gdshader") });
 
     /// <summary>The material of the heaps, which lights some of their sides as cinders.</summary>
-    private readonly RubbleCinderMaterial _rubble = new();
+    private RubbleCinderMaterial _rubble = new();
 
     /// <summary>The material of the other kinds with sides, which draws their lines.</summary>
     private readonly Lazy<ShaderMaterial> _material = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_lined.gdshader") });
@@ -52,11 +52,17 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <summary>Whether each kind is shown now.</summary>
     private readonly Dictionary<HintKind, bool> _shown = [];
 
+    /// <summary>Which merge steps show, at rest step 1 until the city view says otherwise.</summary>
+    private CityMergeBlend _merge = new();
+
+    /// <summary>Whether blocks and rubble are drawn with the shaders that can blend merge steps.</summary>
+    private bool _merges;
+
     /// <summary>The distance that <see cref="ShowFor"/> was last given.</summary>
     private double _distance = double.NaN;
 
     /// <summary>The width and depth of a block in world units on the world map.</summary>
-    private const float BlockWidth = (float)HintKinds.BlockWidth;
+    internal const float BlockWidth = (float)HintKinds.BlockWidth;
 
     /// <summary>How much wider a block is than <see cref="BlockWidth"/>, which a battle sets for its larger cells.</summary>
     private float _blockWidthScale = 1f;
@@ -119,32 +125,32 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         MapSurface surface = _terrain.Ground!.Surface;
         SurfaceFrame frame = surface.Frame;
         HashSet<HexCell> coinCells = [.. _ground.KeepFree];
-        HashSet<(int, int, HintKind, int)> touched = [];
+        HashSet<HintGroupKey> touched = [];
         foreach ((HexCell cell, AgentWars.Core.Terrain.TerrainKind terrain) in _ground.Cells.Where(entry => changed.Contains(entry.Cell)))
         {
             foreach ((HintKind kind, int _) in HintKinds.For(terrain).Where(entry => !LookSwitches.LaunchedOff(LookEffect.Hints) || entry.Kind == HintKind.Tree))
             {
                 // A tropical forest's trees stand in the same places as evergreens, and only their model differs.
                 HintKind drawn = kind == HintKind.Tree && _ground.Deciduous.Contains(cell) ? HintKind.DeciduousTree : kind;
-                if (!_spots.TryGetValue((cell, drawn), out ImmutableArray<HintSpot> spots))
+                if (!_spots.TryGetValue((cell, drawn, 1), out ImmutableArray<HintSpot> spots))
                 {
                     WorldPoint? coin = coinCells.Contains(cell) ? frame.WorldAt(HexGrid.Center(cell)) : null;
                     spots = HintPlacement.Place(surface, cell, coin, kind, _ground.Levels.GetValueOrDefault(cell, HintLevel.Medium));
-                    _spots[(cell, drawn)] = spots;
+                    _spots[(cell, drawn, 1)] = spots;
                     foreach (HintSpot spot in spots)
                     {
-                        AddMember(frame, cell, drawn, spot);
+                        AddMember(frame, cell, GroupOf(frame, drawn, spot, 1), spot);
                     }
                 }
 
                 foreach (HintSpot spot in spots)
                 {
-                    touched.Add(GroupOf(frame, drawn, spot));
+                    touched.Add(GroupOf(frame, drawn, spot, 1));
                 }
             }
         }
 
-        foreach ((int Column, int Row, HintKind Kind, int Variant) key in touched.OrderBy(key => key))
+        foreach (HintGroupKey key in touched.OrderBy(key => key))
         {
             Rebuild(key);
         }
@@ -154,18 +160,19 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
 
     /// <summary>Gives the group that a spot belongs to.</summary>
     /// <remarks>
-    /// <para>Purpose: A group is one terrain chunk, kind and heap shape, as a child of its column.</para>
+    /// <para>Purpose: A group is one terrain chunk, kind, heap shape and merge step, as a child of its column.</para>
     /// <para>When to use: By <see cref="Hide"/>, <see cref="ShowBlocks"/> and <see cref="AddMember"/>.</para>
-    /// <para>Expected outcome: The column, chunk row and kind.</para>
+    /// <para>Expected outcome: The key of the spot's group.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="frame">The surface's frame.</param>
     /// <param name="kind">The kind.</param>
     /// <param name="spot">The spot.</param>
-    private static (int Column, int Row, HintKind Kind, int Variant) GroupOf(SurfaceFrame frame, HintKind kind, HintSpot spot)
+    /// <param name="step">The merge step.</param>
+    private static HintGroupKey GroupOf(SurfaceFrame frame, HintKind kind, HintSpot spot, int step)
     {
         int row = Math.Clamp((int)Math.Floor(((spot.Point.Z / frame.WorldDepth) + 0.5) * TerrainColumns.Count), 0, TerrainColumns.Count - 1);
-        return (TerrainColumns.IndexOf(frame, spot.Point.X), row, kind, spot.Variant);
+        return new HintGroupKey(TerrainColumns.IndexOf(frame, spot.Point.X), row, kind, spot.Variant, step);
     }
 
     /// <summary>Adds a spot to the member list of its group.</summary>
@@ -177,11 +184,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// </remarks>
     /// <param name="frame">The surface's frame.</param>
     /// <param name="cell">The hex of the spot.</param>
-    /// <param name="kind">The kind.</param>
+    /// <param name="key">The spot's group.</param>
     /// <param name="spot">The spot.</param>
-    private void AddMember(SurfaceFrame frame, HexCell cell, HintKind kind, HintSpot spot)
+    private void AddMember(SurfaceFrame frame, HexCell cell, HintGroupKey key, HintSpot spot)
     {
-        (int, int, HintKind, int) key = GroupOf(frame, kind, spot);
         if (!_members.TryGetValue(key, out List<(HexCell, HintSpot)>? list))
         {
             list = [];
@@ -200,7 +206,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// </remarks>
     /// <param name="blocks">The new spots of each changed hex.</param>
     /// <param name="widthScale">How much wider than a world-map block these blocks are: 1, or <see cref="HintKinds.BattleBlockScale"/> in a battle.</param>
-    public void ShowBlocks(IReadOnlyDictionary<HexCell, UrbanBlocks> blocks, double widthScale = 1.0)
+    /// <param name="step">The merge step of the spots, 1 for single blocks.</param>
+    public void ShowBlocks(IReadOnlyDictionary<HexCell, UrbanBlocks> blocks, double widthScale = 1.0, int step = 1)
     {
         _blockWidthScale = (float)widthScale;
         if (_terrain is null || blocks.Count == 0 || LookSwitches.LaunchedOff(LookEffect.Blocks))
@@ -209,20 +216,20 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         SurfaceFrame frame = _terrain.Ground!.Surface.Frame;
-        HashSet<(int Column, int Row, HintKind Kind, int Variant)> touched = [];
+        HashSet<HintGroupKey> touched = [];
         foreach ((HexCell cell, UrbanBlocks urban) in blocks)
         {
-            Replace(frame, cell, HintKind.Block, urban.Standing, touched);
-            Replace(frame, cell, HintKind.Rubble, urban.Fallen, touched);
+            Replace(frame, (cell, HintKind.Block, step), urban.Standing, touched);
+            Replace(frame, (cell, HintKind.Rubble, step), urban.Fallen, touched);
         }
 
-        foreach ((int Column, int Row, HintKind Kind, int Variant) key in touched.OrderBy(key => key))
+        foreach (HintGroupKey key in touched.OrderBy(key => key))
         {
             Rebuild(key);
         }
     }
 
-    /// <summary>Swaps the spots of one kind in one hex.</summary>
+    /// <summary>Swaps the spots of one kind in one hex at one step.</summary>
     /// <remarks>
     /// <para>Purpose: Blocks and rubble change a hex the same way, so one step serves both.</para>
     /// <para>When to use: By <see cref="ShowBlocks"/>.</para>
@@ -230,27 +237,27 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="frame">The surface's frame.</param>
-    /// <param name="cell">The hex.</param>
-    /// <param name="kind">Block or rubble.</param>
+    /// <param name="set">The hex, block or rubble, and the merge step.</param>
     /// <param name="spots">The new spots.</param>
     /// <param name="touched">The groups that change.</param>
-    private void Replace(SurfaceFrame frame, HexCell cell, HintKind kind, ImmutableArray<HintSpot> spots, HashSet<(int Column, int Row, HintKind Kind, int Variant)> touched)
+    private void Replace(SurfaceFrame frame, (HexCell Cell, HintKind Kind, int Step) set, ImmutableArray<HintSpot> spots, HashSet<HintGroupKey> touched)
     {
-        if (_spots.TryGetValue((cell, kind), out ImmutableArray<HintSpot> before))
+        if (_spots.TryGetValue(set, out ImmutableArray<HintSpot> before))
         {
             foreach (HintSpot spot in before)
             {
-                (int, int, HintKind, int) key = GroupOf(frame, kind, spot);
-                _members[key].RemoveAll(member => member.Cell == cell);
+                HintGroupKey key = GroupOf(frame, set.Kind, spot, set.Step);
+                _members[key].RemoveAll(member => member.Cell == set.Cell);
                 touched.Add(key);
             }
         }
 
-        _spots[(cell, kind)] = spots;
+        _spots[set] = spots;
         foreach (HintSpot spot in spots)
         {
-            AddMember(frame, cell, kind, spot);
-            touched.Add(GroupOf(frame, kind, spot));
+            HintGroupKey key = GroupOf(frame, set.Kind, spot, set.Step);
+            AddMember(frame, set.Cell, key, spot);
+            touched.Add(key);
         }
     }
 
@@ -270,8 +277,8 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <para>Expected outcome: The group matches the hidden set.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="key">The column, chunk row, kind and heap shape of the group.</param>
-    private void Rebuild((int Column, int Row, HintKind Kind, int Variant) key)
+    /// <param name="key">The group.</param>
+    private void Rebuild(HintGroupKey key)
     {
         if (_groups.Remove(key, out (MultiMeshInstance3D Node, ImmutableArray<HintSpot> Spots) old))
         {
@@ -298,26 +305,22 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
         }
 
         var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = heaps, Mesh = mesh, InstanceCount = visible.Length };
-        Color baseColor = LinearOf(HintKinds.ColorOf(key.Kind));
-        for (int index = 0; index < visible.Length; index++)
+        HintGroupPlacer.Paint(multi, key.Kind, visible);
+
+        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}{(key.Step > 1 ? $"_{key.Step}" : string.Empty)}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key) };
+        GC.KeepAlive(multi);
+        if (_merges && key.Kind is HintKind.Block or HintKind.Rubble)
         {
-            float shade = 1f + (float)visible[index].Shade;
-            multi.SetInstanceColor(index, new Color(baseColor.R * shade, baseColor.G * shade, baseColor.B * shade));
-            if (heaps)
-            {
-                multi.SetInstanceCustomData(index, new Color((float)RubbleCinders.Seed(visible[index]), 0f, 0f, 0f));
-            }
+            Blend(node, key.Step);
         }
 
-        var node = new MultiMeshInstance3D { Name = $"Hints{key.Kind}{key.Variant}_{key.Column}_{key.Row}", Multimesh = multi, MaterialOverride = MaterialOf(key.Kind), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = ShownAt(key.Kind) };
-        GC.KeepAlive(multi);
         if (HintKinds.ShadesSides(key.Kind))
         {
             // The lines fade by the model's real size on screen, and a level's height scale alone is not its height.
             node.SetInstanceShaderParameter("height_share", HintKinds.HeightShare(key.Kind));
         }
         _terrain!.ColumnAt(key.Column).AddChild(node);
-        Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
+        HintGroupPlacer.Place(node, key.Kind, visible, _terrain.Ground!, BlockWidth * _blockWidthScale);
         _groups[key] = (node, visible);
     }
 
@@ -330,7 +333,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// </remarks>
     public void Repaint()
     {
-        foreach ((int, int, HintKind, int) key in _groups.Keys.ToArray())
+        foreach (HintGroupKey key in _groups.Keys.ToArray())
         {
             Rebuild(key);
         }
@@ -346,49 +349,10 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="ground">The drawn ground.</param>
     public void Refresh(DrawnGround ground)
     {
-        foreach (((int _, int _, HintKind kind, int _), (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
+        foreach ((HintGroupKey key, (MultiMeshInstance3D node, ImmutableArray<HintSpot> spots)) in _groups)
         {
-            Place(node, kind, spots, ground, BlockWidth * _blockWidthScale);
+            HintGroupPlacer.Place(node, key.Kind, spots, ground, BlockWidth * _blockWidthScale);
         }
-    }
-
-    /// <summary>Stands one group's hints on the ground.</summary>
-    /// <remarks>
-    /// <para>Purpose: Shared by <see cref="Refresh"/> for every group and by <see cref="Rebuild"/> for the one group it makes, so a turn that changes a few hexes does not move every hint of the map again.</para>
-    /// <para>When to use: After a group is made, and for every group when the relief changes.</para>
-    /// <para>Expected outcome: Each instance stands at its spot's ground height, and the node's box holds them all.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="node">The group's node.</param>
-    /// <param name="kind">The group's kind.</param>
-    /// <param name="spots">The group's visible spots, in instance order.</param>
-    /// <param name="ground">The drawn ground.</param>
-    /// <param name="blockWidth">The width of a block in world units, for the blocks.</param>
-    private static void Place(MultiMeshInstance3D node, HintKind kind, ImmutableArray<HintSpot> spots, DrawnGround ground, float blockWidth)
-    {
-        float minX = float.MaxValue;
-        float minY = float.MaxValue;
-        float minZ = float.MaxValue;
-        float maxX = float.MinValue;
-        float maxY = float.MinValue;
-        float maxZ = float.MinValue;
-        for (int index = 0; index < spots.Length; index++)
-        {
-            HintSpot spot = spots[index];
-            var origin = new Vector3((float)spot.Point.X, (float)ground.HeightAt(spot.Point.X, spot.Point.Z), (float)spot.Point.Z);
-            node.Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Rotated(Vector3.Up, (float)spot.Yaw).ScaledLocal(kind is HintKind.Block or HintKind.Rubble ? new Vector3(blockWidth * (float)(spot.Width * spot.StretchX), (float)(spot.Scale * spot.Height), blockWidth * (float)(spot.Width * spot.StretchZ)) : new Vector3((float)spot.Scale, (float)(spot.Scale * spot.Height), (float)spot.Scale)), origin));
-            // A block or a heap can be wider than it is high, as in a battle, so its turned footprint's half diagonal bounds it too.
-            float tall = (float)(spot.Scale * spot.Height);
-            float reach = kind is HintKind.Block or HintKind.Rubble ? Math.Max(tall, blockWidth * (float)spot.Width * 0.71f) : Math.Max(tall, (float)spot.Scale);
-            minX = Math.Min(minX, origin.X - reach);
-            minY = Math.Min(minY, origin.Y);
-            minZ = Math.Min(minZ, origin.Z - reach);
-            maxX = Math.Max(maxX, origin.X + reach);
-            maxY = Math.Max(maxY, origin.Y + reach);
-            maxZ = Math.Max(maxZ, origin.Z + reach);
-        }
-
-        node.CustomAabb = new Aabb(new Vector3(minX - 1f, minY - 1f, minZ - 1f), new Vector3(maxX - minX + 2f, maxY - minY + 2f, maxZ - minZ + 2f));
     }
 
     /// <summary>Shows the kinds that belong to a camera distance.</summary>
@@ -424,13 +388,71 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The kind.</param>
     private void SetVisible(HintKind kind)
     {
-        foreach (((int _, int _, HintKind groupKind, int _), (MultiMeshInstance3D node, _)) in _groups)
+        foreach ((HintGroupKey key, (MultiMeshInstance3D node, _)) in _groups)
         {
-            if (groupKind == kind)
+            if (key.Kind == kind)
             {
-                node.Visible = ShownAt(kind);
+                node.Visible = ShownAt(key);
             }
         }
+    }
+
+    /// <summary>Draws the blocks and rubble with the shaders that can blend merge steps.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the strategic map merges, so a battle keeps the shaders without the blend.</para>
+    /// <para>When to use: Before <see cref="Build"/>, which registers the materials.</para>
+    /// <para>Expected outcome: The block and rubble materials are the strategic map's.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void UseMergingShaders()
+    {
+        _merges = true;
+        _cityMaterial = new(() => new ShaderMaterial { Shader = KeptResources.Load<Shader>("res://Terrain/hint_city_world.gdshader") });
+        _rubble = new("res://Terrain/hint_rubble_world.gdshader");
+    }
+
+    /// <summary>Says how a change of merge step is drawn.</summary>
+    /// <remarks>
+    /// <para>Purpose: Reduce motion draws a change of merge step in place.</para>
+    /// <para>When to use: When the setting is first read and when it changes.</para>
+    /// <para>Expected outcome: The block and rubble materials of the strategic map hold the setting.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="crossFade">True to fade the two steps in place, and false to sink one and raise the other.</param>
+    public void CrossFade(bool crossFade)
+    {
+        _cityMaterial.Value.SetShaderParameter("cross_fade", crossFade);
+        _rubble.Value.SetShaderParameter("cross_fade", crossFade);
+    }
+
+    /// <summary>Shows the blocks and rubble of the merge steps that a blend holds.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every step's groups are built with the board, so a zoom only shows and hides them.</para>
+    /// <para>When to use: On each frame of a change of step, and once on the frame that ends it.</para>
+    /// <para>Expected outcome: The blocks and rubble of the shown step, and of the leaving one during a change, by the switches and the distance. Other models are not touched.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="merge">The blend, which is kept for the groups that are made later.</param>
+    public void ShowSteps(CityMergeBlend merge)
+    {
+        _merge = merge;
+        foreach ((HintGroupKey key, (MultiMeshInstance3D node, _)) in _groups)
+        {
+            if (key.Kind is HintKind.Block or HintKind.Rubble)
+            {
+                node.Visible = ShownAt(key);
+                Blend(node, key.Step);
+            }
+        }
+    }
+
+    /// <summary>Gives a group of blocks or rubble its step's part of the blend.</summary>
+    /// <param name="node">The group's node.</param>
+    /// <param name="step">The group's step.</param>
+    private void Blend(MultiMeshInstance3D node, int step)
+    {
+        node.SetInstanceShaderParameter("presence", (float)_merge.PresenceOf(step));
+        node.SetInstanceShaderParameter("leaving", step == _merge.Leaving ? 1f : 0f);
     }
 
     /// <summary>Holds the cinders of the heaps steady while motion is reduced.</summary>
@@ -473,13 +495,7 @@ internal sealed class HintLayer : IGroundLayer, IPaletteLayer, ILookSwitchLayer
     /// <param name="kind">The kind.</param>
     private bool ShownAt(HintKind kind) => Allowed(kind) && (!_shown.TryGetValue(kind, out bool shown) || shown);
 
-    /// <summary>Gives a color as the engine's linear color.</summary>
-    /// <remarks>
-    /// <para>Purpose: An instance color is read as linear light, and the table holds sRGB.</para>
-    /// <para>When to use: By <see cref="Rebuild"/>.</para>
-    /// <para>Expected outcome: The same color in linear light.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="color">The sRGB color.</param>
-    private static Color LinearOf(RgbColor color) => new Color(color.R / 255f, color.G / 255f, color.B / 255f).SrgbToLinear();
+    /// <summary>Tells whether a group is shown: its kind is, and a group of blocks or rubble is of the step that shows.</summary>
+    /// <param name="key">The group.</param>
+    private bool ShownAt(HintGroupKey key) => ShownAt(key.Kind) && (key.Kind is not (HintKind.Block or HintKind.Rubble) || key.Step == _merge.Shown || key.Step == _merge.Leaving);
 }

@@ -114,6 +114,16 @@ internal sealed class StreetLayer : IGroundLayer, ILookSwitchLayer
         }
     }
 
+    /// <summary>Sets how strongly the street lines show, whatever their size on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A merged block spans the lines between its squares, so the lines of the whole map must be gone before blocks merge. A tilted view shows larger squares at its near edge, where the fade by pixels alone would leave lines under merged blocks.</para>
+    /// <para>When to use: By the strategic map as the view changes. A battle never sets it.</para>
+    /// <para>Expected outcome: The lines show at that share of their strength. The tint stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="strength">From 0 to 1.</param>
+    public void SetLineStrength(double strength) => _material.Value.SetShaderParameter("line_strength", (float)strength);
+
     /// <inheritdoc/>
     public void Refresh(DrawnGround ground)
     {
