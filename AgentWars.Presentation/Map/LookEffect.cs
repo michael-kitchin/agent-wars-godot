@@ -30,6 +30,9 @@ public enum LookEffect
     /// <summary>The better shadows.</summary>
     Shadows,
 
+    /// <summary>The tint that the season gives the light.</summary>
+    Season,
+
     /// <summary>Screen-space ambient occlusion.</summary>
     Ssao,
 

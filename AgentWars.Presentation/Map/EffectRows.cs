@@ -33,6 +33,7 @@ public static class EffectRows
         new(LookEffect.Glint, "Sea glint", "Draws the sun's highlight on the water."),
         new(LookEffect.Waves, "Waves", "Draws waves on the sea at the closest view."),
         new(LookEffect.Shadows, "Shadows", "Softens the edges of the shadows. The shadows themselves stay."),
+        new(LookEffect.Season, "Seasonal light", "Tints the light with the season, cool in winter and amber in autumn. Reduce motion makes it change at once."),
         new(LookEffect.Ssao, "Ambient occlusion", "Darkens the ground where it meets other ground, as in valleys and at the feet of trees. It needs the Forward+ renderer."),
         new(LookEffect.Materials, "Ground materials", "Gives each kind of ground its own pattern instead of one flat color."),
         new(LookEffect.Dimming, "Out of sight dimming", "Explored hexes that you cannot see now are darker."),

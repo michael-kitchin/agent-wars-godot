@@ -303,6 +303,7 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
         _board = board;
         _units.Show(board);
         _input.SetBoard(board);
+        _bands.SetSeason(board.YearShare);
         ApplyLooks();
         _scene.ShowGlow(board);
         _marks.Show(board);

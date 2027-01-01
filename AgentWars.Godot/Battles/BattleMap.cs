@@ -375,6 +375,10 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// <param name="control">The world view's row for the hex, or a default row when no side controls it or the seat does not know.</param>
     public void TintLights(HexControl? control) => _scene.Lights?.TintBattle(control?.Owner);
 
+    /// <summary>Sets the place in the year that the battle's light takes its tint from.</summary>
+    /// <param name="yearShare">The share of the year of the battle's world turn.</param>
+    public void SetSeason(double yearShare) => _bands.SetSeason(yearShare);
+
     /// <summary>Draws a battle view.</summary>
     /// <remarks>
     /// <para>Purpose: Shows the coins, the fortification walls, the infrastructure and the urban blocks. Each layer rebuilds only when its rows changed.</para>

@@ -76,6 +76,7 @@ public sealed class MapBoard : IUnitBoard
         _visible = view.HexSightings.Where(sighting => sighting.IsVisible).Select(sighting => sighting.Cell).ToFrozenSet();
         _explored = view.HexSightings.Select(sighting => sighting.Cell).ToFrozenSet();
         Piles = piles;
+        YearShare = SeasonLight.ShareFor(map, view);
         _pileByCell = piles.ToFrozenDictionary(pile => pile.Cell);
         Marks = MarksFor(map, view, IsExplored);
         LastSeen = viewer is null ? [] : LastSeenFor(view, piles, _visible);
@@ -199,7 +200,7 @@ public sealed class MapBoard : IUnitBoard
     {
         ArgumentNullException.ThrowIfNull(other);
         return ReferenceEquals(this, other) ||
-            (ReferenceEquals(_map, other._map) && Viewer == other.Viewer && IsObserving == other.IsObserving && _fog == other._fog &&
+            (ReferenceEquals(_map, other._map) && YearShare.Equals(other.YearShare) && Viewer == other.Viewer && IsObserving == other.IsObserving && _fog == other._fog &&
             _visible.SetEquals(other._visible) && _explored.SetEquals(other._explored) && _aiSeats.SetEquals(other._aiSeats) &&
             _controllers.Count == other._controllers.Count && _controllers.All(pair => other._controllers.TryGetValue(pair.Key, out Owner owner) && owner == pair.Value) &&
             _homeSeats.Count == other._homeSeats.Count && _homeSeats.All(pair => other._homeSeats.TryGetValue(pair.Key, out ImmutableArray<SeatId> seats) && seats.SequenceEqual(pair.Value)) &&
@@ -226,6 +227,15 @@ public sealed class MapBoard : IUnitBoard
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public GameMap Map => _map;
+
+    /// <summary>The place in the year of the board's date, for the light of the season.</summary>
+    /// <remarks>
+    /// <para>Purpose: The light follows the date that the top bar shows (<see cref="SeasonLight.ShareFor"/>).</para>
+    /// <para>When to use: When the map shows the board.</para>
+    /// <para>Expected outcome: A share from 0 to 1.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public double YearShare { get; }
 
     /// <summary>Tells whether the viewer has explored a hex.</summary>
     /// <remarks>

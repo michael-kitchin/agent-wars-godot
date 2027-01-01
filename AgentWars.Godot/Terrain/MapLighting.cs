@@ -90,6 +90,29 @@ internal static class MapLighting
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="linear">The linear channels.</param>
+    /// <summary>Gives the sun, the ambient light and the background a tint.</summary>
+    /// <remarks>
+    /// <para>Purpose: All three take it, or a seam would show at the edge of the map, where the background goes on from the sea.</para>
+    /// <para>When to use: When the season's tint changes, and after the lights were set anew.</para>
+    /// <para>Expected outcome: A tint of 1, 1, 1 gives the lights as <see cref="AddTo"/> and <see cref="Recolor"/> set them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="lights">The lights.</param>
+    /// <param name="tint">The tint in linear light.</param>
+    public static void Tint(MapLights lights, (double R, double G, double B) tint)
+    {
+        (var sun, double sunEnergy) = SeasonLight.Lit(MapLight.SunColor, tint);
+        lights.Sun.LightColor = ToColor(LinearToSrgb(sun));
+        lights.Sun.LightEnergy = (float)(MapLight.SunEnergy * sunEnergy);
+        (var ambient, double ambientEnergy) = SeasonLight.Lit(MapLight.Ambient, tint);
+        lights.Environment.AmbientLightColor = ToColor(LinearToSrgb(ambient));
+        lights.Environment.AmbientLightEnergy = (float)(MapLight.AmbientEnergy * ambientEnergy);
+        (double r, double g, double b) = MapLight.LitOnFlatGround(TerrainPalette.UnexploredSea);
+        (var sea, double seaEnergy) = SeasonLight.Lit((ColorSpace.SrgbToLinear(r), ColorSpace.SrgbToLinear(g), ColorSpace.SrgbToLinear(b)), tint);
+        lights.Environment.BackgroundColor = ToColor(LinearToSrgb(sea));
+        lights.Environment.BackgroundEnergyMultiplier = (float)seaEnergy;
+    }
+
     private static (double R, double G, double B) LinearToSrgb((double R, double G, double B) linear) =>
         (ColorSpace.LinearToSrgb(linear.R), ColorSpace.LinearToSrgb(linear.G), ColorSpace.LinearToSrgb(linear.B));
 

@@ -3,6 +3,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.Views;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Battles.Planning;
+using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Panels;
 using AgentWars.Presentation.Settings;
@@ -164,6 +165,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
         _tips!.IdentityOf = unit => bonuses.FactsFor(unit.Parent) is { } facts ? (facts.Identity, facts.Birth) : (null, null);
         map.ShowWeather(ShownWeather.ForBattle(parts.Map, strategic, view));
+        // A match loaded in the middle of a battle has not drawn its world map, which would set the season.
+        map.SetSeason(SeasonLight.ShareFor(parts.Map, strategic));
         map.TintLights(strategic.Controllers.FirstOrDefault(control => control.Cell == view.Hex));
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
         ShowWatchTips(map, view, (world, strategic));
