@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from tools import release_package as package
+from tools import set_version
 from tools.export_platforms import LINUX, MACOS, WINDOWS
 
 
@@ -40,8 +41,10 @@ class VersionAndNameTests(unittest.TestCase):
                 package.read_project_version(self.write_project(text))
 
     def test_the_real_project_has_a_version(self) -> None:
-        """The repository's own project names the preview."""
-        self.assertEqual("0.1.0-preview.1", package.read_project_version(package.PROJECT_FILE))
+        """The repository's own project names a version that the version tool accepts, whichever it is now."""
+        version = package.read_project_version(package.PROJECT_FILE)
+        self.assertEqual(set_version.read_version(set_version.REPOSITORY_ROOT), version)
+        self.assertEqual(version, set_version.parse_version(version).text)
 
     def test_tag_must_be_v_and_the_version(self) -> None:
         """A match passes, a mismatch and a missing v are refused."""

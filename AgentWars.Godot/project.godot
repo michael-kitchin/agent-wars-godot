@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Agent Wars"
-config/version="0.1.0-preview.1"
+config/version="0.1.0-preview.2"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 boot_splash/bg_color=Color(0.0784314, 0.0784314, 0.109804, 1)

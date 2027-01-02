@@ -12,7 +12,7 @@ The client also keeps a proof of the 3D map, which draws any of the 24 maps with
 
 The reference build is the Electron game at **3.10.3**, tag `v3.10.3` of [michael-kitchin/agent-wars](https://github.com/michael-kitchin/agent-wars/tree/v3.10.3). The [development plan](devleopment-plan-godot-v2.md) has three steps: port the core, prove the map alongside it, then build the client and release it. A playable preview, published with the source, comes before the full release. The map check that ends the second step has passed. The plan says what each milestone built.
 
-The version is **0.1.0-preview.1**, the first preview, and its notes are in [release-notes/v0.1.0-preview.1.md](release-notes/v0.1.0-preview.1.md). [releasing.md](releasing.md) says how a version is released.
+The version is **0.1.0-preview.2**, the second preview, and its notes are in [release-notes/v0.1.0-preview.2.md](release-notes/v0.1.0-preview.2.md). [releasing.md](releasing.md) says how a version is released.
 
 ---
 
