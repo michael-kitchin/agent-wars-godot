@@ -14,7 +14,7 @@ body:
     attributes:
       label: Version
       description: Settings, About shows it. If you built from source, add the commit.
-      placeholder: "0.1.0-preview.2"
+      placeholder: "0.1.0-preview.3"
     validations:
       required: true
 
