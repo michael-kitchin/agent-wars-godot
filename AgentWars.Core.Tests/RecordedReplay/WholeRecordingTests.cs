@@ -8,6 +8,7 @@ using AgentWars.Core.Seats;
 using AgentWars.Core.State;
 using AgentWars.Core.Tests.RecordedReplay.Support;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Timelines;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Tests.RecordedReplay;
@@ -77,6 +78,14 @@ public sealed class WholeRecordingTests
                 (result.MissileLaunches?.Select(row => row.UnitId!) ?? []).ToHashSet(StringComparer.Ordinal)));
         }
 
+        MatchRecording whole = recording.WithBattles(map, TestContext.Current.CancellationToken);
+        foreach (TimelineStep step in whole.Steps)
+        {
+            Assert.Equal(step.IsBeat, whole.ReadStep(step, map).Battle is not null);
+        }
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"{whole.Steps.Count(step => step.IsBeat)} beats of {whole.Steps.Where(step => step.IsBeat).Select(step => step.Battle).Distinct().Count()} battles in {whole.Steps.Length} steps");
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 

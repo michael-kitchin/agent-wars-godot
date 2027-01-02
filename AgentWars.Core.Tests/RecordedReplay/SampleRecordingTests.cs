@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentWars.Core.Maps;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Tests.Recordings.Support;
 using AgentWars.Core.Tests.RecordedReplay.Support;
@@ -45,6 +46,9 @@ public sealed class SampleRecordingTests
             last["gameEndReason"] = "mutual_elimination";
         }, fileName: "no-winner");
         ReplayExtract.Write("fog-on", target!, damagedTurn: 6, fileName: "damaged-turn");
+        GameMap europe = GameMapLoader.Load(PackFolder.Root(), "western_europe");
+        string battles = new BattleSample(europe).Build().Write(target!, "battles");
+        Assert.Equal(7, MatchRecording.Open(battles, CancellationToken.None).WithBattles(europe, CancellationToken.None).Steps.Length);
         string damaged = ReplayExtract.Write("fog-off", target!, fileName: "damaged");
         using (var stream = new FileStream(damaged, FileMode.Open, FileAccess.Write))
         {

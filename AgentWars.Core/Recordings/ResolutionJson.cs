@@ -329,4 +329,6 @@ internal sealed class ResolutionJson
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public List<string>? ControlLossLightningHexes { get; init; }
+
+    public string? TacticalAutoStartH3Index { get; init; }
 }

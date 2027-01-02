@@ -124,6 +124,36 @@ public sealed class RecordingBuilder
     public RecordingBuilder AddResult(int turn, object result, string kind = "strategic", string scope = "strategic") =>
         AddRow("resolution_view", scope, turn, "engine", Pack(new { kind, result }));
 
+    /// <summary>Adds a row of a tactical battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: Writes a beat's snapshot or result with the battle's id and beat number.</para>
+    /// <para>When to use: For each recorded beat.</para>
+    /// <para>Expected outcome: This builder, for chaining.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="recordType">The record type.</param>
+    /// <param name="turn">The row's turn number.</param>
+    /// <param name="battle">The battle's id and beat number.</param>
+    /// <param name="payload">The packed payload.</param>
+    public RecordingBuilder AddBeatRow(string recordType, int turn, (string Id, int Beat) battle, byte[] payload)
+    {
+        _rows.Add(connection =>
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText =
+                "INSERT INTO match_records (kind, record_type, format_version, step_key, scope, turn_number, battle_id, beat_number, visibility, recorded_at, payload) " +
+                "VALUES ('event', $type, 1, $step, 'tactical', $turn, $battle, $beat, 'engine', '2026-01-01T00:00:00Z', $payload)";
+            command.Parameters.AddWithValue("$type", recordType);
+            command.Parameters.AddWithValue("$step", string.Create(System.Globalization.CultureInfo.InvariantCulture, $"s{turn}-b{battle.Id}-t{battle.Beat}"));
+            command.Parameters.AddWithValue("$turn", turn);
+            command.Parameters.AddWithValue("$battle", battle.Id);
+            command.Parameters.AddWithValue("$beat", battle.Beat);
+            command.Parameters.AddWithValue("$payload", payload);
+            command.ExecuteNonQuery();
+        });
+        return this;
+    }
+
     /// <summary>Adds a row with any payload bytes.</summary>
     /// <remarks>
     /// <para>Purpose: Writes rows of other types and rows with damaged payloads.</para>
