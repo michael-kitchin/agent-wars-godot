@@ -160,9 +160,8 @@ public sealed class SampleBattleMatchTests(MapFixture maps) : IClassFixture<MapF
             await FightAsync(harness, client, target, 1, !finish);
             if (finish)
             {
-                // A last turn that waits for offer answers is not written to the file, so the last turn offers none.
-                await client.SendAsync(new OfferBattlesRequest(false));
                 await client.SendAsync(new ReadyRequest(MeetingTurn + 1, OrderSet.Empty));
+                await AnswerOffersAsync(harness, client, MeetingTurn + 1, null);
                 await harness.Running;
             }
         }

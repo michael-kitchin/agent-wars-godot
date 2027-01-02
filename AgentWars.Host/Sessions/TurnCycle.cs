@@ -122,6 +122,14 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     {
         // A battle that ended before its beat resolved ends its calls before anything asks a seat again.
         parts.Battling.EndCalls();
+        if (AwaitsRecording && parts.Match.IsEnded)
+        {
+            // The answers to the last offers resolved the turn and ended the match, so the turn is finished before anything, even a pause, can hold it.
+            Held = false;
+            Complete(stop);
+            return true;
+        }
+
         if (parts.Pause.Holds)
         {
             // Nothing starts while the match waits for a player: no beat, no offer to an absent seat and no consultation.
@@ -359,6 +367,15 @@ internal sealed class TurnCycle(TurnCycleParts parts)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public bool PlanningOpen => !Held && !parts.Match.Battles.Busy && !parts.Opening.Due && !parts.Pause.Holds;
+
+    /// <summary>Gets whether a held turn has been resolved and is still to be written and sent.</summary>
+    /// <remarks>
+    /// <para>Purpose: The answers to the last offer can end the match, and the session must not stop before the turn is recorded.</para>
+    /// <para>When to use: By the session loop, and by <see cref="Resume"/>.</para>
+    /// <para>Expected outcome: True only when the turn number has moved on, so a match that the host ended while offers were open has nothing to finish.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool AwaitsRecording => Held && parts.Match.State.TurnNumber != _resolvedTurn;
 
     /// <summary>Whether the match is paused for a dropped player.</summary>
     /// <remarks>

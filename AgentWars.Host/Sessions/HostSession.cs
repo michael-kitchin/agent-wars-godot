@@ -379,7 +379,7 @@ public sealed class HostSession : IClientSink
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
-            while (!_match.IsEnded)
+            while (!_match.IsEnded || _cycle.AwaitsRecording)
             {
                 // A battle whose parties all commit at once, as between scripted seats in the console, plays beat after beat without reading an event, so the loop checks for the stop itself.
                 stop.Token.ThrowIfCancellationRequested();
