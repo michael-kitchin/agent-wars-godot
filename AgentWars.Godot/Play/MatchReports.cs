@@ -133,7 +133,7 @@ internal sealed class MatchReports
     /// <summary>Builds the summary of a replayed turn, and files nothing.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's replay shows the turn update with <c>skipReport</c>, so the toast comes back for each step and the log gains no entry.</para>
-    /// <para>When to use: When a turn step of the replay of the running match lands, after the first. Show the result with <see cref="ShowOnly"/>.</para>
+    /// <para>When to use: When a turn step of the replay of the running match lands. Show the result with <see cref="ShowOnly"/>.</para>
     /// <para>Expected outcome: The turn's summary, or null when the turn changed nothing. The reported turn and the log stay as they are.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -147,7 +147,7 @@ internal sealed class MatchReports
     /// <summary>Shows a report as a toast and files nothing.</summary>
     /// <remarks>
     /// <para>Purpose: A replayed turn or beat shows its update again, without a second entry in the log.</para>
-    /// <para>When to use: When a step of playback lands, after the first.</para>
+    /// <para>When to use: When a step of playback lands.</para>
     /// <para>Expected outcome: The toast shows the text, or is hidden when there is none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

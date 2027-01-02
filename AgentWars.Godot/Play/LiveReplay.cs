@@ -507,14 +507,12 @@ internal sealed partial class LiveReplay : Node
 
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
-        if (_source is { Steps: { Length: > 0 } recorded } && frame.Step != recorded[0])
+        // Every step, the first included, so that a popup of the step left behind does not stay up over it.
+        SeatId? viewer = frame.Board.IsObserving ? null : _parts.Viewer();
+        bool shown = frame.Step.IsBeat ? _parts.Dialogs.Step(frame, viewer) : _parts.Dialogs.Turn(frame, _parts.Viewer());
+        if (shown)
         {
-            SeatId? viewer = frame.Board.IsObserving ? null : _parts.Viewer();
-            bool shown = frame.Step.IsBeat ? _parts.Dialogs.Step(frame, viewer) : _parts.Dialogs.Turn(frame, _parts.Viewer());
-            if (shown)
-            {
-                _player?.PopupShown();
-            }
+            _player?.PopupShown();
         }
     }
 

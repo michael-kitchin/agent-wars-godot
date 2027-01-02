@@ -26,7 +26,7 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
     /// <summary>Shows the toast and the words of a turn step.</summary>
     /// <remarks>
     /// <para>Purpose: Hides the old toast and window, then shows the step's own, after the update of a battle that ended before the step.</para>
-    /// <para>When to use: When a turn step lands, after the first recorded step.</para>
+    /// <para>When to use: When a turn step lands.</para>
     /// <para>Expected outcome: The toast and the window follow the step.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
