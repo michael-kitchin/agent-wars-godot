@@ -15,9 +15,6 @@ namespace AgentWars.Godot.Replay;
 /// </remarks>
 internal sealed class ReplayPlayer
 {
-    /// <summary>The sentence of the toast when a turn cannot be read, as in the Electron build.</summary>
-    public const string FailedToast = "That turn could not be loaded.";
-
     /// <summary>The rules.</summary>
     private readonly ReplaySequence _sequence;
 
@@ -87,7 +84,7 @@ internal sealed class ReplayPlayer
         _map = map;
         _chrome = chrome;
         _updateChrome = updateChrome;
-        _sequence = new ReplaySequence(frames.Turns.Length, step);
+        _sequence = new ReplaySequence(frames.Steps.Length, step);
         _announced = _sequence.Position;
     }
 
@@ -359,7 +356,7 @@ internal sealed class ReplayPlayer
             GameLog.Info("A recorded turn could not be read ({0})", TaskFaults.NameOf(read, "canceled"));
             if (_sequence.WantedStep == step)
             {
-                _chrome.Toast(FailedToast);
+                _chrome.Toast(ReplayAvailability.StepFailed);
             }
 
             _sequence.StepFailed(step);

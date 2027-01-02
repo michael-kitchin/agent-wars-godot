@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Globalization;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
@@ -10,7 +9,7 @@ namespace AgentWars.Godot.Replay;
 
 /// <summary>The row above the bar with the turn field and the slider.</summary>
 /// <remarks>
-/// <para>Purpose: Copies the Electron panel's seek row: a field five characters wide and a slider over every recorded turn. The field shows an invalid entry in red as it is typed. Enter and leaving the field go to the turn, and Escape puts back the shown turn without closing the recording. The row holds no rule: it parses with <see cref="TurnEntry"/> and reports what happened.</para>
+/// <para>Purpose: Copies the Electron panel's seek row: a field five characters wide and a slider over every step. The field shows an invalid entry in red as it is typed. Enter and leaving the field go to the turn, and Escape puts back the shown turn without closing the recording. The row holds no rule: it parses with <see cref="StepEntry"/> and reports what happened.</para>
 /// <para>When to use: The replay panel makes one and slides it open with the expand button.</para>
 /// <para>Expected outcome: Events for a typed turn, a drag and a key on the slider.</para>
 /// <para>Exceptions: None.</para>
@@ -26,8 +25,14 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     /// <summary>The slider.</summary>
     private readonly HSlider _slider = new() { Name = "ReplaySlider", Step = 1.0, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0f, 20f), FocusMode = FocusModeEnum.All, Scrollable = false };
 
-    /// <summary>The recorded turn numbers.</summary>
-    private ImmutableArray<int> _turns = [];
+    /// <summary>How many steps there are.</summary>
+    /// <remarks>
+    /// <para>Purpose: The field takes a place from 1 to this.</para>
+    /// <para>When to use: Set by <see cref="Apply"/>.</para>
+    /// <para>Expected outcome: 0 before the first model.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private int _count;
 
     /// <summary>The text that the field shows for the step on screen.</summary>
     private string _shownText = string.Empty;
@@ -55,7 +60,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
         row.AddChild(_field);
         row.AddChild(_slider);
         AddChild(row);
-        _field.SetTip(ReplayPanelModel.TurnFieldTip);
+        _field.SetTip(ReplayPanelModel.StepFieldTip);
         _slider.SetTip(ReplayPanelModel.SliderTip);
         _field.TextChanged += OnTyped;
         _field.TextSubmitted += _ => Commit();
@@ -107,12 +112,12 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="model">The model.</param>
-    /// <param name="turns">The recorded turn numbers.</param>
-    public void Apply(ReplayPanelModel model, ImmutableArray<int> turns)
+    /// <param name="count">How many steps there are.</param>
+    public void Apply(ReplayPanelModel model, int count)
     {
-        _turns = turns;
-        _shownText = model.TurnText;
-        _field.PlaceholderText = model.FieldName;
+        _count = count;
+        _shownText = model.StepText;
+        _field.PlaceholderText = ReplayPanelModel.StepName;
         _slider.MaxValue = model.SliderMax;
         _slider.Editable = model.CanSeek;
         _field.Editable = model.CanSeek;
@@ -122,7 +127,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
             _slider.SetValueNoSignal(model.SliderValue);
             if (!_field.HasFocus())
             {
-                _field.Text = model.TurnText;
+                _field.Text = model.StepText;
                 MarkInvalid(false);
             }
         }
@@ -139,9 +144,9 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     private void OnValue(double value)
     {
         int step = (int)value;
-        if (!_turns.IsDefaultOrEmpty && step >= 0 && step < _turns.Length && !_field.HasFocus())
+        if (step >= 0 && step < _count && !_field.HasFocus())
         {
-            _field.Text = _turns[step].ToString(CultureInfo.InvariantCulture);
+            _field.Text = (step + 1).ToString(CultureInfo.InvariantCulture);
             MarkInvalid(false);
         }
 
@@ -174,7 +179,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
             return;
         }
 
-        MarkInvalid(!TurnEntry.Parse(text, _turns).IsValid);
+        MarkInvalid(!StepEntry.Parse(text, _count).IsValid);
     }
 
     /// <summary>Goes to the typed turn when it is valid.</summary>
@@ -186,7 +191,7 @@ internal sealed partial class ReplaySeekRow : PanelContainer
     /// </remarks>
     private void Commit()
     {
-        TurnEntry entry = TurnEntry.Parse(_field.Text, _turns);
+        StepEntry entry = StepEntry.Parse(_field.Text, _count);
         MarkInvalid(!entry.IsValid);
         if (entry.Index is { } step)
         {

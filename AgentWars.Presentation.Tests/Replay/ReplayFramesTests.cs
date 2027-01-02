@@ -39,7 +39,7 @@ public sealed class ReplayFramesTests
         MatchRecording recording = MatchRecording.Open(ReplayExtract.Write(name, folder.Path), CancellationToken.None);
         recording.CheckMap(Global.Value);
         var frames = new ReplayFrames(recording, Global.Value);
-        return (recording, [.. Enumerable.Range(0, recording.Turns.Length).Select(frames.Read)]);
+        return (recording, [.. Enumerable.Range(0, frames.Steps.Length).Select(frames.Read)]);
     }
 
     /// <summary>Lists the units of a board with their owners and hexes.</summary>

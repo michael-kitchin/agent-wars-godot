@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AgentWars.Godot.Chrome;
 using AgentWars.Presentation.Map;
 using AgentWars.Presentation.Replay;
@@ -82,9 +81,6 @@ internal sealed partial class ReplayPanel : Container
     /// <summary>The position that was last applied.</summary>
     private ReplayPosition _position;
 
-    /// <summary>The recorded turn numbers.</summary>
-    private ImmutableArray<int> _turns = [];
-
     /// <summary>The step that the slider chose and that still loaded at the last change, or null.</summary>
     private int? _thumb;
 
@@ -161,9 +157,6 @@ internal sealed partial class ReplayPanel : Container
         _seek.Keyed += step => SliderKeyed?.Invoke(step);
         _seek.TurnEntered += step => TurnEntered?.Invoke(step);
     }
-
-    /// <summary>Gets or sets what the steps are, so the label, the field and the slider say Turn or Beat.</summary>
-    public ReplayNoun Noun { get; set; } = ReplayNoun.Turn;
 
     /// <summary>The column that holds the rows of the panel, with the bar as its last row.</summary>
     public VBoxContainer Content { get; }
@@ -242,14 +235,12 @@ internal sealed partial class ReplayPanel : Container
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="position">The position.</param>
-    /// <param name="turns">The recorded turn numbers.</param>
     /// <param name="thumb">The step that the slider chose and that still loads, or null.</param>
-    public void Apply(ReplayPosition position, ImmutableArray<int> turns, int? thumb)
+    public void Apply(ReplayPosition position, int? thumb)
     {
         _position = position;
         _thumb = thumb;
-        _turns = turns;
-        ReplayPanelModel model = ReplayPanelModel.Of(position, turns, _expanded, thumb, Noun);
+        ReplayPanelModel model = ReplayPanelModel.Of(position, _expanded, thumb);
         Control? focused = GetViewport()?.GuiGetFocusOwner();
         _label.Text = model.Label;
         _rewind.Disabled = !model.CanStepBack;
@@ -261,7 +252,7 @@ internal sealed partial class ReplayPanel : Container
         _playTip = model.PlayTip;
         _expandTip = model.ExpandTip;
         _expand.Icon = _expanded ? ChromeIcons.ChevronDown : ChromeIcons.ChevronUp;
-        _seek.Apply(model, turns);
+        _seek.Apply(model, position.StepCount);
         KeepFocus(focused);
     }
 
@@ -339,7 +330,7 @@ internal sealed partial class ReplayPanel : Container
         float target = _expanded ? _seek.GetCombinedMinimumSize().Y : 0f;
         _slide.TweenMethod(Callable.From<float>(height => _seekClip.CustomMinimumSize = new Vector2(0f, height)), _seekClip.CustomMinimumSize.Y, target, Chrome.MotionSetting.Reduced ? 0.0 : SlideSeconds);
         _slide.TweenCallback(Callable.From(() => _seek.Visible = _expanded));
-        Apply(_position, _turns, _thumb);
+        Apply(_position, _thumb);
     }
 
     /// <summary>Makes the panel's box.</summary>

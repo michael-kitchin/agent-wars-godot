@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Recordings;
+using AgentWars.Core.Timelines;
 using AgentWars.Presentation.Board;
 using AgentWars.Presentation.Playback;
 
@@ -47,14 +48,14 @@ public sealed class ReplayFrames : IReplayFrameSource
         _map = map;
     }
 
-    /// <summary>The turn number of each step.</summary>
+    /// <summary>The steps of the recording, one for each turn.</summary>
     /// <remarks>
-    /// <para>Purpose: The label, the slider and the turn field read it.</para>
+    /// <para>Purpose: The label, the slider and the step field read them.</para>
     /// <para>When to use: By the panel.</para>
     /// <para>Expected outcome: The recording's turns, in order.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<int> Turns => _recording.Turns;
+    public ImmutableArray<TimelineStep> Steps => [.. _recording.Turns.Select(turn => new TimelineStep(turn, null, 0))];
 
     /// <summary>Reads the frame of a step on a worker.</summary>
     /// <remarks>
@@ -117,7 +118,7 @@ public sealed class ReplayFrames : IReplayFrameSource
         return ReplayFrameBuilder.Build(new ReplayFrameInput
         {
             Map = _map,
-            TurnNumber = turn.TurnNumber,
+            Step = new TimelineStep(turn.TurnNumber, null, 0),
             View = turn.View,
             ViewBefore = turn.ViewBefore,
             Playback = turn.Playback,

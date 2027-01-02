@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Maps;
 using AgentWars.Host.Replay;
 using AgentWars.Presentation.Replay;
@@ -39,12 +40,12 @@ internal sealed class FileReplaySource : IOpenedReplaySource
     }
 
     /// <inheritdoc />
-    public ImmutableArray<int> Turns { get; private set; } = [];
+    public ImmutableArray<TimelineStep> Steps { get; private set; } = [];
 
     /// <inheritdoc />
     public async Task<string?> OpenAsync()
     {
-        Turns = await _files.TurnsAsync(CancellationToken.None).ConfigureAwait(false);
+        Steps = [.. (await _files.TurnsAsync(CancellationToken.None).ConfigureAwait(false)).Select(turn => new TimelineStep(turn, null, 0))];
         return null;
     }
 
@@ -57,7 +58,7 @@ internal sealed class FileReplaySource : IOpenedReplaySource
             throw new OperationCanceledException();
         }
 
-        ReplayStep step = await _files.StepAsync(Turns[index], ReplayViewer.EverySide, cancellationToken).ConfigureAwait(false);
+        ReplayStep step = await _files.StepAsync(Steps[index].Turn, ReplayViewer.EverySide, cancellationToken).ConfigureAwait(false);
         return ReplayStepFrames.Build(_map, step, null, true);
     }
 

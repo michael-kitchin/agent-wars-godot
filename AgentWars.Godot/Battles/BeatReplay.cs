@@ -311,7 +311,7 @@ internal sealed partial class BeatReplay : Node
         _announced = _sequence.Position;
         _player = _links!.NewPlayer();
         _corner = new VBoxContainer { Name = "BeatReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
-        _panel = new ReplayPanel { Follow = ReplayFollow.On, Noun = ReplayNoun.Beat };
+        _panel = new ReplayPanel { Follow = ReplayFollow.On };
         _corner.AddChild(_panel);
         _parts.InterfaceRoot.AddChild(_corner);
         Connect(_panel);
@@ -492,7 +492,7 @@ internal sealed partial class BeatReplay : Node
     }
 
     /// <summary>Draws the panel from the sequence's position.</summary>
-    private void ShowPanel() => _panel?.Apply(_sequence!.Position, _source!.Beats, null);
+    private void ShowPanel() => _panel?.Apply(_sequence!.Position, null);
 
     /// <summary>Redraws the panel when the position changed.</summary>
     private void Announce()

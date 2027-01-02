@@ -21,10 +21,10 @@ The P key and the game menu's Playback… turn replay on over a match that this 
 | Sentence | When |
 |---|---|
 | "Replay is available once this turn finishes resolving." | A turn or beat is resolving, its playback runs, or this seat has pressed Ready for the open turn. While a battle opens, plays a beat or shows its result, and for a client that does not show the battle, the same sentence or the battle sentence applies |
-| "Replay shows the turns of the world map. It is available again once this battle ends." | A tactical battle is open and this client does not show it |
-| "This match has no recorded turns to replay yet." | The host has recorded no turn of the world map yet |
+| "Playback is available again once this battle ends." | A tactical battle is open and this client does not show it |
+| "This match has no recorded steps to replay yet." | The host has recorded no turn of the world map yet |
 | "This battle has no recorded beats to replay yet." | Inside a battle, the host has recorded no beat of it |
-| "That turn could not be loaded." | The list or the newest turn could not be read |
+| "That step could not be loaded." | The list or a step could not be read |
 | "That beat could not be loaded." | Inside a battle, the list or a beat could not be read |
 | "Claim a seat first." | This client has neither a seat nor the right to see every side |
 
@@ -46,9 +46,9 @@ Leaving draws the newest live view again, with the drafts of the live turn as th
 
 P and Playback… inside a battle step through the beats of that battle, on the battle's own scene.
 
-- **Who.** Any client that shows the battle: a party, and a watcher or observer whose seat sees the hex, each through its own fog. The host cuts every beat with the battle's own sight rule. A client that does not show the battle (its scene is not on screen, for example because it is held behind the Watch banner) keeps the sentence "Replay shows the turns of the world map. It is available again once this battle ends.".
+- **Who.** Any client that shows the battle: a party, and a watcher or observer whose seat sees the hex, each through its own fog. The host cuts every beat with the battle's own sight rule. A client that does not show the battle (its scene is not on screen, for example because it is held behind the Watch banner) keeps the sentence "Playback is available again once this battle ends.".
 - **When.** Not while the battle opens, plays a beat or shows its result, while updates wait, or after this client pressed Ready for the beat on screen: the sentence is the busy one above.
-- **The panel.** The label reads "Replay · Beat N of M", and the field and the slider say Beat. The button names and tips stay turn-worded, as in the reference. Replay opens on the beat on screen, which is the newest recorded beat. Beats are numbered from 1, so a battle that played two beats has three, and the last is the beat on screen. A beat that was played while AI sides still planned left no frame of its own and is skipped.
+- **The panel** is the same as outside a battle and counts steps ("Replay · Step N of M"), one for each recorded beat of this battle. Replay opens on the beat on screen, which is the newest recorded beat. A beat that was played while AI sides still planned left no frame of its own and is skipped.
 - **The battle header** follows the beat on screen, as the reference's does: its beat number, the force bar's counts and the phase, which reads Tactical resolution while a beat plays back and Tactical planning otherwise. Leaving gives the header back to the live beat.
 - **Ready and Exit Battle** are disabled, and the order input takes no clicks. The drafts of the live beat are hidden but kept, and come back when replay is left.
 - **Held updates.** A beat, a battle offer or a result that arrives meanwhile waits and plays after the leave, in its order.
@@ -67,16 +67,16 @@ When the match is over, the host serves no more requests. The computer that host
 
 ## Information Displayed
 
-- **The panel** sits at the map's bottom left, 12 px in from the left edge and the bottom, and is 440 px wide. From the left it has an expand button, a Follow units toggle, the label, Rewind, Step back, Step forward, Play (Pause while playing) and Fast forward. The label reads "Replay · Turn N of M", with the recorded turn on screen and the last recorded turn.
+- **The panel** sits at the map's bottom left, 12 px in from the left edge and the bottom, and is 440 px wide. From the left it has an expand button, a Follow units toggle, the label, Rewind, Step back, Step forward, Play (Pause while playing) and Fast forward. The label reads "Replay · Step N of M", with the place of the step on screen, counted from 1, and the number of steps. A step is a turn or a battle beat. The names and tips of the panel say step: "Rewind to the first step" ("Go to the first step."), "Step back" ("Go back one step."), "Step forward" ("Go forward one step."), "Fast forward to the last step" ("Go to the last step."), "Play the steps forward with their animations." and, while playing, "Stop after this step.". The top bar and the battle header keep saying turn and beat.
 - **Close recording** is a button above the panel.
-- **The expanded row** has a field for a turn number and a slider with one stop for each recorded turn. The expand button slides it open over 150 ms.
+- **The expanded row** has a field for a step number ("Type a step number and press Enter to go to that step.") and a slider with one stop for each step ("Drag to a step. The map follows the thumb."). The expand button slides it open over 150 ms.
 - **A grip,** a block of dots in the panel's top right corner, moves the panel and Close recording together.
 - **The sight lines** are the first stage of an animation into a turn. One line goes from each seat's unit to a unit of another seat that it could see, in the seat's color with a white casing under it. It is drawn in from the spotter in 0.3 s, holds for 0.9 s and fades in 0.3 s. A new contact also has a ring that grows around the spotted hex. The lines follow the relief. The Match tab of Settings shows the recording's own Sight cues option, and On when the recording has none.
-- **The result** shows on the last turn of a match that ended. It is a panel under the top bar, 12 px from the left edge and 408 px wide, with "Match over", the winner's numbered flag and the heading of the live match's result screen: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. The panel has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
+- **The result** shows on the last step of a match that ended. It is a panel under the top bar, 12 px from the left edge and 408 px wide, with "Match over", the winner's numbered flag and the heading of the live match's result screen: "N. America wins.", "No side won.", or "You placed 2nd of 4." when a person played the match. The panel has no button and no backdrop, so the map still pans and zooms. The minimap is hidden while it shows.
   - **Below the heading** come the muted date line, the result line and the standings of the live match's result screen ([new-game-dialog.md](new-game-dialog.md), Result state): one row for each side and "Model cost this match".
   - **Each AI side's commander line** is read from the recording's own seats: the model's ID as recorded, the effort, the consultations, the thinking time and the cost, and what a Random doctrine drew, with no doctrine part when the recording holds none. A side with no model reads "No model · standing orders only", as in the reference, because the Electron game ran standing orders for it; a side with no commander record has no commander line.
   - **A field that is missing,** negative, of the wrong kind or out of range counts as 0 or as missing, and never refuses the recording.
-- **A toast** over the map, "That turn could not be loaded.", shows when a turn cannot be read. The replay stays on the turn that it showed.
+- **A toast** over the map, "That step could not be loaded.", shows when a step cannot be read. The replay stays on the step that it showed.
 
 A side's nickname, cleaned by the game's own rule, is the only text of a recording that reaches the screen.
 
@@ -116,7 +116,7 @@ A click on the map does nothing. Dragging and the wheel pan and zoom as in a mat
 ### Keyboard
 
 - **P and Escape** leave the recording at once, like Close recording. An open popup or the Settings dialog takes Escape first. Over a match, P also turns replay on, and leaves it again.
-- **In the turn field,** Enter or leaving the field goes to the turn. It takes digits only, up to nine, and a number that no recorded turn has is marked in red and goes nowhere. Escape gives back the turn on screen and does not leave. P types nothing, and the map's pan and turn keys do nothing. The field is disabled while playing.
+- **In the step field,** Enter or leaving the field goes to the step. It takes digits only, up to nine, and a number below 1 or past the last step is marked in red and goes nowhere. Escape gives back the step on screen and does not leave. P types nothing, and the map's pan and turn keys do nothing. The field is disabled while playing.
 - **With the slider focused,** Right and Up move it one turn later, and Left and Down one turn earlier. Page Up and Page Down move it a tenth of the recording, but at least one turn. Home goes to the first turn and End to the last. A held key goes on from the thumb while the turns behind it load. The arrow keys do not pan the map then.
 
 ## States
@@ -158,7 +158,7 @@ Over a running match, every seat replays as it saw the match, with its own fog, 
 - **The last position of a finished recording names the last turn played in the result and the top bar, and the panel keeps counting positions.** Electron stores the turn number the same way as the host: moved on after the last resolution, and not when the player ended the match. So a recording of a 20-turn match reads "Turn 20 · {date}" in its result and top bar on its last step, and the replay panel reads "Replay · Turn 21 of 21", because it counts the positions in the file. The reference names the turn after in the result and the top bar. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
-- **No battles beat by beat, no turn reports and no messages in the replay of an Electron recording.** Replaying a recording's battles beat by beat is left for later work, by the user's decision of December 23, 2026, and the user chose to keep the update toast and the message window to the replay of a match played in this game (below). A recording holds facts only. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a turn. The map follows the thumb."
+- **No battles beat by beat, no turn reports and no messages in the replay of an Electron recording.** Replaying a recording's battles beat by beat is left for later work, by the user's decision of December 23, 2026, and the user chose to keep the update toast and the message window to the replay of a match played in this game (below). A recording holds facts only. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a step. The map follows the thumb."
 
 ### Over a Running Match
 
@@ -188,6 +188,6 @@ None.
 ## Code Entry Points
 
 - **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplayPanelLinks`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`, `LiveReplay`, `LiveView`, `HostReplaySource` and `ReplayStepFrames` in `AgentWars.Godot/Play` for the replay over a match, and `SightLayer` in `AgentWars.Godot/Terrain`. The beat replay is `BeatReplay`, `BeatReplayLinks` and `HostBeatSource` in `AgentWars.Godot/Battles`, with `ReplayCorner` and `ReplayFollow` shared with the turn replay.
-- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `TurnEntry`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`. `ReplayNoun` and `BeatFrame` word and carry a battle's steps.
+- **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `StepEntry`, `StepPlans`, `OpeningStep`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder` and `SightMesh` in `AgentWars.Presentation/Replay`, and `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`. `BeatFrame`, `BattleFrame` and `BattleEndFrame` carry a battle's steps.
 - **The host:** `ReplaySteps`, `ReplayBeat`, `MatchFileAccess` and `ReplayRequests` in `AgentWars.Host`, which cut each step for the asking seat. `ReplayBeat` is the step of a battle's beat.
 - **The reader:** `MatchRecording`, `RecordingRows` and `RecordingMessages` in `AgentWars.Core/Recordings`.

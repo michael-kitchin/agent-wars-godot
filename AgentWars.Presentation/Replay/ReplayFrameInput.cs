@@ -3,6 +3,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Core.Views;
@@ -21,8 +22,41 @@ public sealed record ReplayFrameInput
     /// <summary>Gets the map.</summary>
     public required GameMap Map { get; init; }
 
-    /// <summary>Gets the turn number.</summary>
-    public required int TurnNumber { get; init; }
+    /// <summary>Gets the turn or battle beat that the frame shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: Names the step on the timeline.</para>
+    /// <para>When to use: By the caller of the builder.</para>
+    /// <para>Expected outcome: A step.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public required TimelineStep Step { get; init; }
+
+    /// <summary>Gets a value saying whether Play runs the turn before as it arrives here.</summary>
+    /// <remarks>
+    /// <para>Purpose: Passed on to the frame.</para>
+    /// <para>When to use: For a replay of a match.</para>
+    /// <para>Expected outcome: False when left out.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool PlaysTurn { get; init; }
+
+    /// <summary>Gets the battle facts of a beat, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Passed on to the frame.</para>
+    /// <para>When to use: For a beat.</para>
+    /// <para>Expected outcome: Null for a turn.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleFrame? Battle { get; init; }
+
+    /// <summary>Gets the last beat of the battle that ended just before, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: Passed on to the frame.</para>
+    /// <para>When to use: After an ended battle.</para>
+    /// <para>Expected outcome: Null otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndFrame? BattleEnd { get; init; }
 
     /// <summary>Gets the view at the start of the turn.</summary>
     public required MatchView View { get; init; }

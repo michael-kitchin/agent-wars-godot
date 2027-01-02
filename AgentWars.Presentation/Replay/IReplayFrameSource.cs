@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Timelines;
 
 namespace AgentWars.Presentation.Replay;
 
@@ -11,14 +12,14 @@ namespace AgentWars.Presentation.Replay;
 /// </remarks>
 public interface IReplayFrameSource
 {
-    /// <summary>Gets the turn numbers that can be replayed, in order.</summary>
+    /// <summary>Gets the steps of the timeline, in order.</summary>
     /// <remarks>
-    /// <para>Purpose: The player's slider and counter follow it.</para>
-    /// <para>When to use: When the player is built, and each step.</para>
-    /// <para>Expected outcome: The turns of the recording or match, in order.</para>
+    /// <para>Purpose: The panel counts them, and each frame is read by its place here.</para>
+    /// <para>When to use: After the source is ready.</para>
+    /// <para>Expected outcome: A fixed list of turns and battle beats.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    ImmutableArray<int> Turns { get; }
+    ImmutableArray<TimelineStep> Steps { get; }
 
     /// <summary>Reads the frame of a step.</summary>
     /// <remarks>

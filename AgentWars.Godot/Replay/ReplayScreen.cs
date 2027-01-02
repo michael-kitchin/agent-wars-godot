@@ -227,7 +227,7 @@ internal sealed partial class ReplayScreen : Node
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
         _tips?.SetView(Opened.Loaded.Map, frame.View, null);
         _map.Inspection.SetView(Opened.Loaded.Map, frame.View, null);
-        bool shows = ReplayPanelModel.ShowsResult(frame.TurnNumber, Opened.Recording.Turns, frame.View.Result is not null);
+        bool shows = ReplayPanelModel.ShowsResult(Opened.Frames.Steps.IndexOf(frame.Step), Opened.Frames.Steps.Length, frame.View.Result is not null);
         SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
         _result.Present(
             shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null,
@@ -242,7 +242,7 @@ internal sealed partial class ReplayScreen : Node
     /// <para>Expected outcome: The panel matches the position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void ShowPanel() => _panel.Apply(_player.Position, Opened.Recording.Turns, _player.ThumbStep);
+    private void ShowPanel() => _panel.Apply(_player.Position, _player.ThumbStep);
 
     /// <summary>Moves the player on.</summary>
     /// <remarks>

@@ -113,6 +113,6 @@ public sealed class ReplayFramesSampleTests
         Assert.Equal(5, last.View.TurnNumber);
         Assert.StartsWith("Turn 4 · ", result.DateLine, StringComparison.Ordinal);
         Assert.StartsWith("Turn 4 · ", bar.Turn, StringComparison.Ordinal);
-        Assert.Equal("Replay · Turn 5 of 5", ReplayPanelModel.Of(new ReplayPosition(5, 4, false, false), [1, 2, 3, 4, 5], false).Label);
+        Assert.Equal("Replay · Step 5 of 5", ReplayPanelModel.Of(new ReplayPosition(5, 4, false, false), false).Label);
     }
 }

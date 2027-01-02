@@ -19,7 +19,7 @@ public sealed class ReplayFrameBuilderTests
     private static readonly Lazy<GameMap> Global = new(() => GameMapLoader.Load(PackFolder.Root(), "global"));
 
     /// <summary>Reads the second turn of a recorded extract, which has a view before and a playback.</summary>
-    private static RecordingTurn SecondTurn()
+    internal static RecordingTurn SecondTurn()
     {
         using var folder = new TemporaryFolder();
         MatchRecording recording = MatchRecording.Open(ReplayExtract.Write("fog-off", folder.Path), CancellationToken.None);
@@ -28,10 +28,10 @@ public sealed class ReplayFrameBuilderTests
     }
 
     /// <summary>Makes the input of a turn.</summary>
-    private static ReplayFrameInput InputOf(RecordingTurn turn) => new()
+    internal static ReplayFrameInput InputOf(RecordingTurn turn) => new()
     {
         Map = Global.Value,
-        TurnNumber = turn.TurnNumber,
+        Step = new AgentWars.Core.Timelines.TimelineStep(turn.TurnNumber, null, 0),
         View = turn.View,
         ViewBefore = turn.ViewBefore,
         Playback = turn.Playback,

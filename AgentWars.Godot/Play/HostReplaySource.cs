@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.Storage;
@@ -54,11 +55,11 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     }
 
     /// <inheritdoc />
-    public ImmutableArray<int> Turns { get; private set; } = [];
+    public ImmutableArray<TimelineStep> Steps { get; private set; } = [];
 
     /// <summary>Asks the host for the list of turns that can be replayed.</summary>
     /// <remarks>
-    /// <para>Purpose: Fixes <see cref="Turns"/>.</para>
+    /// <para>Purpose: Fixes <see cref="Steps"/>.</para>
     /// <para>When to use: Once, when the replay is turned on.</para>
     /// <para>Expected outcome: A task that ends with null, or with the sentence for the player when the host refused the replay.</para>
     /// <para>Exceptions: The task faults when the list cannot be read, with a <see cref="MatchStorageException"/>, or is canceled by <see cref="Close"/>.</para>
@@ -73,13 +74,13 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     /// <inheritdoc />
     public Task<ReplayFrame> ReadAsync(int index, CancellationToken cancellationToken)
     {
-        if (_reading is { Task.IsCompleted: false } || _counter.Waiting || index < 0 || index >= Turns.Length)
+        if (_reading is { Task.IsCompleted: false } || _counter.Waiting || index < 0 || index >= Steps.Length)
         {
             return Task.FromException<ReplayFrame>(new MatchStorageException("A replay step cannot be asked for now."));
         }
 
         _reading = new TaskCompletionSource<ReplayFrame>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _session.ReplayStep(_counter.Next(), Turns[index]);
+        _session.ReplayStep(_counter.Next(), Steps[index].Turn);
         return _reading.Task;
     }
 
@@ -149,7 +150,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
         }
         else
         {
-            Turns = answer.Turns.IsDefault ? [] : answer.Turns;
+            Steps = answer.Turns.IsDefault ? [] : [.. answer.Turns.Select(turn => new TimelineStep(turn, null, 0))];
             opening.TrySetResult(null);
         }
     }

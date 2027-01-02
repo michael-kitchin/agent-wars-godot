@@ -12,25 +12,25 @@ namespace AgentWars.Presentation.Replay;
 public static class ReplayAvailability
 {
     /// <summary>The tip of Playback when it can be used.</summary>
-    public const string PlaybackTip = "Check to step through the turns already played. Uncheck to return to the live match. Same as the P key.";
+    public const string PlaybackTip = "Check to step through the turns and battles already played. Uncheck to return to the live match. Same as the P key.";
 
     /// <summary>The refusal while a turn resolves.</summary>
     public const string WhileResolving = "Replay is available once this turn finishes resolving.";
 
     /// <summary>The refusal inside a battle.</summary>
-    public const string InsideBattle = "Replay shows the turns of the world map. It is available again once this battle ends.";
+    public const string InsideBattle = "Playback is available again once this battle ends.";
 
     /// <summary>The refusal for a guest after the match has ended.</summary>
     public const string GuestAfterEnd = "The replay of a finished match is available on the computer that hosted it.";
 
     /// <summary>The sentence for a match with no turn to replay.</summary>
-    public const string NoTurns = "This match has no recorded turns to replay yet.";
+    public const string NoTurns = "This match has no recorded steps to replay yet.";
 
     /// <summary>The sentence for a replay that closes because the match ended under it.</summary>
     public const string EndedUnderReplay = "The match is over, so the replay was closed. Press P to replay the finished match.";
 
     /// <summary>The sentence for a step that could not be read.</summary>
-    public const string StepFailed = "That turn could not be loaded.";
+    public const string StepFailed = "That step could not be loaded.";
 
     /// <summary>The sentence for a battle with no recorded beat to replay.</summary>
     public const string NoBeats = "This battle has no recorded beats to replay yet.";

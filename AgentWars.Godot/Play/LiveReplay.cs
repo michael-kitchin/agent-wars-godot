@@ -397,13 +397,13 @@ internal sealed partial class LiveReplay : Node
         {
             GiveUp(sentence);
         }
-        else if (_source!.Turns.IsEmpty)
+        else if (_source!.Steps.IsEmpty)
         {
             GiveUp(ReplayAvailability.NoTurns);
         }
         else
         {
-            _first = _source.ReadAsync(_source.Turns.Length - 1, CancellationToken.None);
+            _first = _source.ReadAsync(_source.Steps.Length - 1, CancellationToken.None);
             _stage = Stage.Reading;
         }
     }
@@ -431,7 +431,7 @@ internal sealed partial class LiveReplay : Node
         _parts.Map.Orders.Show(null, [], [], null);
         _parts.Chrome.Console.SetReplay(true);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
-        _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
+        _player = new ReplayPlayer(_source!, _source!.Steps.Length - 1, _parts.Map, _parts.Chrome, Show);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
         _panel = new ReplayPanel { Follow = ReplayFollow.On };
         _corner.AddChild(_panel);
@@ -457,12 +457,12 @@ internal sealed partial class LiveReplay : Node
         _turn = frame.TurnNumber;
         if (_resultWasOpen)
         {
-            _parts.ResultAside(_source is { Turns: { Length: > 0 } turns } && frame.TurnNumber != turns[^1]);
+            _parts.ResultAside(_source is { Steps: { Length: > 0 } steps } && frame.Step != steps[^1]);
         }
 
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
-        if (_source is { Turns: { Length: > 0 } recorded } && frame.TurnNumber != recorded[0])
+        if (_source is { Steps: { Length: > 0 } recorded } && frame.Step != recorded[0])
         {
             _parts.Dialogs.Turn(frame, _parts.Viewer());
         }
@@ -475,7 +475,7 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The panel matches the position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void ShowPanel() => _panel?.Apply(_player!.Position, _source!.Turns, _player.ThumbStep);
+    private void ShowPanel() => _panel?.Apply(_player!.Position, _player.ThumbStep);
 
     /// <summary>Ends a replay that did not get to show.</summary>
     /// <remarks>

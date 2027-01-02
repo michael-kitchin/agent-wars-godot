@@ -35,7 +35,7 @@ internal static class ReplayStepFrames
         return ReplayFrameBuilder.Build(new ReplayFrameInput
         {
             Map = map,
-            TurnNumber = step.Turn,
+            Step = step.Step,
             View = step.View,
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
