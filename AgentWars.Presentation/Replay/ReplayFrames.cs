@@ -16,20 +16,14 @@ namespace AgentWars.Presentation.Replay;
 /// </remarks>
 public sealed class ReplayFrames : IReplayFrameSource
 {
-    /// <summary>How many frames the cache keeps.</summary>
-    private const int CacheSize = 8;
-
     /// <summary>The recording.</summary>
     private readonly MatchRecording _recording;
 
     /// <summary>The map.</summary>
     private readonly GameMap _map;
 
-    /// <summary>The cached frames, the oldest first.</summary>
-    private readonly List<(int Step, ReplayFrame Frame)> _cache = [];
-
-    /// <summary>Guards the cache, because a preview and a step can overlap.</summary>
-    private readonly object _lock = new();
+    /// <summary>The frames that were read last.</summary>
+    private readonly FrameCache _cache = new();
 
     /// <summary>Creates the frames of a recording.</summary>
     /// <remarks>
@@ -78,29 +72,13 @@ public sealed class ReplayFrames : IReplayFrameSource
     /// <param name="step">The step, from 0.</param>
     public ReplayFrame Read(int step)
     {
-        lock (_lock)
+        if (_cache.Find(step) is { } hit)
         {
-            int at = _cache.FindIndex(entry => entry.Step == step);
-            if (at >= 0)
-            {
-                (int Step, ReplayFrame Frame) hit = _cache[at];
-                _cache.RemoveAt(at);
-                _cache.Add(hit);
-                return hit.Frame;
-            }
+            return hit;
         }
 
         ReplayFrame frame = Build(step);
-        lock (_lock)
-        {
-            _cache.RemoveAll(entry => entry.Step == step);
-            _cache.Add((step, frame));
-            if (_cache.Count > CacheSize)
-            {
-                _cache.RemoveAt(0);
-            }
-        }
-
+        _cache.Add(step, frame);
         return frame;
     }
 
@@ -125,6 +103,7 @@ public sealed class ReplayFrames : IReplayFrameSource
             Sights = turn.Sights,
             LostHexes = turn.LostHexes,
             Mercenaries = turn.Mercenaries,
+            PlaysTurn = true,
             Observing = true,
         });
     }

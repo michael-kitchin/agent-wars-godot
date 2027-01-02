@@ -186,10 +186,10 @@ internal abstract class SeatRequestSession : IMatchSession
     public void ExitBattle() => Line(client => client.ExitBattleAsync());
 
     /// <inheritdoc />
-    public void ReplayTurns(int request) => Send(client => client.Replay.TurnsAsync(request));
+    public void ReplayTimeline(int request) => Send(client => client.Replay.TimelineAsync(request));
 
     /// <inheritdoc />
-    public void ReplayStep(int request, int turn) => Send(client => client.Replay.StepAsync(request, new AgentWars.Core.Timelines.TimelineStep(turn, null, 0)));
+    public void ReplayStep(int request, AgentWars.Core.Timelines.TimelineStep step) => Send(client => client.Replay.StepAsync(request, step));
 
     /// <inheritdoc />
     public void ReplayBeats(int request, string battle) => Send(client => client.Replay.BeatsAsync(request, battle));

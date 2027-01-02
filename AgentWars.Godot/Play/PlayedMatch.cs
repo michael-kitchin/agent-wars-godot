@@ -431,7 +431,7 @@ internal sealed partial class PlayedMatch : Node
         _chrome.Ends.LeaveRequested += () => LeaveChosen?.Invoke();
         _live = new LiveView(_map, _chrome, Start.Loaded.Map, _orders, _tips!, Look);
         _runner = new PlaybackRunner(_map, _chrome.Chips, ShowView, (playing, turn) => _chrome.SetPlayback(playing, turn)) { Hold = () => _replay?.On == true };
-        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside), Battle = () => _battles?.Replay, Dialogs = new ReplayDialogs(Start.Loaded.Map, () => _reports, () => _messages) });
+        _replay = new LiveReplay(new LiveReplayParts { Map = _map, Chrome = _chrome, InterfaceRoot = InterfaceRoot, Session = _session, GameMap = Start.Loaded.Map, Live = _live, Charts = _charts, Facts = files.ReplayFacts, Viewer = () => _live.Shown?.Viewer, KeysBlocked = () => (NewGameIsOpen() && _reader?.MatchEnded != true) || _chrome.Ends.IsOpen || _chrome.Options.Dialog.Visible, Release = update => _reader?.Release(update), Files = () => _session?.Files, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true, ResultOpen = NewGameIsOpen, ResultAside = aside => ResultAside?.Invoke(aside), Battle = () => _battles?.Replay, Dialogs = new ReplayDialogs(Start.Loaded.Map, () => _reports, () => _messages), Stage = PastBattleParts });
         _chrome.AddChild(_replay);
         _battles = new BattleHost(new BattleHostParts { Parent = this, World = _map, Chrome = _chrome, Session = _session, Loaded = Start.Loaded, Gate = Start.Gate, Settings = Settings, Options = Options, WorldBusy = () => _runner?.Busy == true || _replay?.On == true, Cards = () => _commanders?.Cards ?? [], Reports = () => _reports, Release = view => _runner?.Enqueue(view), Theater = _matchBattles.Theater, PartyBattleClosed = _matchBattles.ArmReady, OfferOn = () => Options.Measure is null && Options.BuildTime is null && _matchBattles.Offer?.On != false, ReplayOn = () => _replay?.BeatsOn == true, MatchOver = () => _reader?.MatchEnded == true || _reader?.ConnectionEnded == true });
         _reader = new MatchUpdateReader(_session, Start.Loaded.Map, new UpdateSinks { Messages = _messages, Chat = _chat, Commanders = _commanders, ChartData = _chartData, Charts = _charts, MatchBattles = _matchBattles, Battles = _battles, Chrome = _chrome, Replay = _replay, Players = _players, Waiting = _waiting });
@@ -530,7 +530,7 @@ internal sealed partial class PlayedMatch : Node
         _charts = null;
         _session?.Close();
         _session = null;
-        if (_battles?.Workers is { } workers)
+        if (PlaybackWorkers() is { } workers)
         {
             MapLoader.DisposeWhenIdle(Start.Loaded, null, workers);
         }

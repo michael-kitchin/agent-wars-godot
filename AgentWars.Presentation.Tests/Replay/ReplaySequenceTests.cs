@@ -264,6 +264,32 @@ public sealed class ReplaySequenceTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ReplaySequence(3, -1));
     }
 
+    /// <summary>A step that could not be shown goes back to the one on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's scene can fail after its frame was read, also while playing.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The position is the step on screen and playing has ended. A step outside the list changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFailedShowGoesBackAndEndsPlaying()
+    {
+        var sequence = new ReplaySequence(3, 0);
+        sequence.Play();
+        sequence.StepLoaded(1, true);
+        sequence.Tick(ReplaySequence.HoldMs);
+
+        sequence.ShowFailed(0);
+
+        Assert.Equal(0, sequence.Position.Index);
+        Assert.False(sequence.Position.IsPlaying);
+        Assert.Null(sequence.WantedStep);
+
+        sequence.ShowFailed(7);
+
+        Assert.Equal(0, sequence.Position.Index);
+    }
+
     /// <summary>Notes the step of a change.</summary>
     /// <remarks>
     /// <para>Purpose: Collects the steps that the screen would show.</para>

@@ -236,26 +236,26 @@ internal interface IMatchSession
     /// </remarks>
     void ExitBattle();
 
-    /// <summary>Asks the host for the turns that can be replayed.</summary>
+    /// <summary>Asks the host for the steps that can be replayed.</summary>
     /// <remarks>
-    /// <para>Purpose: The replay of the match starts with the list of recorded turns.</para>
-    /// <para>When to use: When replay is turned on, with the number from <see cref="AgentWars.Presentation.Replay.ReplayRequestCounter"/>.</para>
-    /// <para>Expected outcome: A <see cref="ReplayTurnsArrived"/> with the same request number comes back, also for a refusal.</para>
+    /// <para>Purpose: Playback starts with the list of the recorded turns and beats that this seat may see.</para>
+    /// <para>When to use: When playback is turned on, with the number from <see cref="AgentWars.Presentation.Replay.ReplayRequestCounter"/>.</para>
+    /// <para>Expected outcome: A <see cref="ReplayTimelineArrived"/> with the same request number comes back, also for a refusal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="request">The number of the request.</param>
-    void ReplayTurns(int request);
+    void ReplayTimeline(int request);
 
-    /// <summary>Asks the host for one recorded turn, cut to what this seat may see.</summary>
+    /// <summary>Asks the host for one recorded step, cut to what this seat may see.</summary>
     /// <remarks>
-    /// <para>Purpose: The replay needs one step at a time.</para>
-    /// <para>When to use: After the turns arrived, for a turn in the list.</para>
+    /// <para>Purpose: Playback needs one step at a time.</para>
+    /// <para>When to use: After the list arrived, for a step in it.</para>
     /// <para>Expected outcome: A <see cref="ReplayStepArrived"/> with the same request number comes back, also for a refusal.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="request">The number of the request.</param>
-    /// <param name="turn">The turn.</param>
-    void ReplayStep(int request, int turn);
+    /// <param name="step">The step.</param>
+    void ReplayStep(int request, AgentWars.Core.Timelines.TimelineStep step);
 
     /// <summary>Asks the host for the beats of the open battle that can be replayed.</summary>
     /// <remarks>

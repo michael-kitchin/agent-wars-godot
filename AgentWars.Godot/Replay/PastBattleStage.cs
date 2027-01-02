@@ -55,6 +55,9 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
     /// <summary>Gets the ID of the battle on screen, or null on the world map.</summary>
     public string? Battle => _map is null ? null : _held;
 
+    /// <summary>Gets whether a scene is on screen or on its way there.</summary>
+    public bool Covers => _map is not null || _loading.Running;
+
     /// <summary>Gets whether a scene loads, a beat plays or the camera glides back.</summary>
     public bool IsWorking => _pending is not null || _player.Playing || _glideLeft > 0.0;
 

@@ -3,6 +3,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Terrain;
 using AgentWars.Godot.Replay;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Replay;
@@ -70,13 +71,16 @@ internal sealed record LiveReplayParts
     /// <summary>Gets what sets the result screen aside, with true, or shows it again, with false, without closing it.</summary>
     public required Action<bool> ResultAside { get; init; }
 
+    /// <summary>Gets what the stage of past battles works with, once the interface is up.</summary>
+    public required Func<PastBattleStageParts> Stage { get; init; }
+
     /// <summary>Gets what the battle screen lets the beat replay do, or null while no battle host exists.</summary>
     public required Func<BeatReplayLinks?> Battle { get; init; }
 }
 
-/// <summary>The replay of a running match's past turns, over the live map.</summary>
+/// <summary>The playback of a running match's past turns and battle beats, over the live map.</summary>
 /// <remarks>
-/// <para>Purpose: Turns replay on and off with the P key and the game menu, asks the host for the turns and steps that this client's seat may see, and shows them with the replay panel and player. While it is on the live match waits: queued views, battle offers, orders and the commanders' windows.</para>
+/// <para>Purpose: Turns replay on and off with the P key and the game menu, asks the host for the list and the steps that this client's seat may see, and shows them with the replay panel, the player and the stage of past battles. While it is on the live match waits: queued views, battle offers, orders and the commanders' windows.</para>
 /// <para>When to use: One for each played match, added to the chrome.</para>
 /// <para>Expected outcome: Leaving shows the live match as it stood, then everything that waited goes on in its order.</para>
 /// <para>Exceptions: None. A step or list that cannot be read toasts a sentence, and replay stays off or goes on at the turn that showed.</para>
@@ -141,6 +145,15 @@ internal sealed partial class LiveReplay : Node
     /// <summary>The turn on screen.</summary>
     private int _turn;
 
+    /// <summary>The stage of past battles, made with the first playback and kept for the match.</summary>
+    private PastBattleStage? _past;
+
+    /// <summary>The world map's view from when playback opened.</summary>
+    private (CameraState Camera, float Shifted) _openView;
+
+    /// <summary>The place of the step that playback opens on.</summary>
+    private int _openStep;
+
     /// <summary>Makes the replay of a match.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps the parts of the match.</para>
@@ -185,6 +198,19 @@ internal sealed partial class LiveReplay : Node
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int? ShownTurn => _stage == Stage.On ? _turn : null;
+
+    /// <summary>Ends the stage of past battles and gives the loads that may still read the elevation pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pack is disposed only after every worker is idle.</para>
+    /// <para>When to use: When the match screen leaves.</para>
+    /// <para>Expected outcome: No more work starts. A task that ends with the loads, or null when none runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task? CloseStage()
+    {
+        _past?.Close();
+        return _past?.Workers;
+    }
 
     /// <summary>Turns replay on, or off when it is on.</summary>
     /// <remarks>
@@ -267,6 +293,7 @@ internal sealed partial class LiveReplay : Node
         }
 
         bool shown = _stage == Stage.On;
+        bool battleShown = _past?.Covers == true;
         Teardown();
         _stage = Stage.Off;
         if (shown)
@@ -275,6 +302,12 @@ internal sealed partial class LiveReplay : Node
             _parts.Chrome.Console.SetReplay(false);
             _parts.Chrome.SetPlayback(false, _parts.Live.Shown?.View.TurnNumber ?? _turn);
             _parts.Live.Restore();
+            // A camera that the player moved on a world step stays, and one that a past battle holds goes back.
+            if (battleShown)
+            {
+                _parts.Map.RestoreView(_openView);
+            }
+
             _parts.Map.Input.Restore(_savedSelection);
             _savedSelection = UnitSelection.Empty;
             _parts.Charts.MarkChanged();
@@ -352,7 +385,11 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The source is closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => _source?.Close();
+    public override void _ExitTree()
+    {
+        _source?.Close();
+        _past?.Close();
+    }
 
     /// <summary>Asks for the list of turns.</summary>
     /// <remarks>
@@ -403,7 +440,8 @@ internal sealed partial class LiveReplay : Node
         }
         else
         {
-            _first = _source.ReadAsync(_source.Steps.Length - 1, CancellationToken.None);
+            _openStep = OpeningStep.Of(_source.Steps, null, 0, _parts.MatchOver());
+            _first = _source.ReadAsync(_openStep, CancellationToken.None);
             _stage = Stage.Reading;
         }
     }
@@ -431,7 +469,9 @@ internal sealed partial class LiveReplay : Node
         _parts.Map.Orders.Show(null, [], [], null);
         _parts.Chrome.Console.SetReplay(true);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
-        _player = new ReplayPlayer(_source!, _source!.Steps.Length - 1, _parts.Map, _parts.Chrome, Show);
+        _openView = _parts.Map.CaptureView();
+        _past ??= new PastBattleStage(_parts.Stage());
+        _player = new ReplayPlayer(_source!, _openStep, _parts.Map, _parts.Chrome, Show, _past);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
         _panel = new ReplayPanel { Follow = ReplayFollow.On };
         _corner.AddChild(_panel);
@@ -455,16 +495,24 @@ internal sealed partial class LiveReplay : Node
     private void Show(ReplayFrame frame)
     {
         _turn = frame.TurnNumber;
-        if (_resultWasOpen)
+        if (_resultWasOpen && _source is { } source)
         {
-            _parts.ResultAside(_source is { Steps: { Length: > 0 } steps } && frame.Step != steps[^1]);
+            _parts.ResultAside(!ReplayPanelModel.ShowsResult(source.Steps.IndexOf(frame.Step), source.Steps.Length, true));
         }
 
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
         if (_source is { Steps: { Length: > 0 } recorded } && frame.Step != recorded[0])
         {
-            _parts.Dialogs.Turn(frame, _parts.Viewer());
+            SeatId? viewer = frame.Board.IsObserving ? null : _parts.Viewer();
+            if (frame.Step.IsBeat)
+            {
+                _parts.Dialogs.Step(frame, viewer);
+            }
+            else
+            {
+                _parts.Dialogs.Turn(frame, _parts.Viewer());
+            }
         }
     }
 

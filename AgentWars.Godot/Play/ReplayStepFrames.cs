@@ -36,6 +36,9 @@ internal static class ReplayStepFrames
         {
             Map = map,
             Step = step.Step,
+            PlaysTurn = step.PlaysTurn,
+            Battle = step.Battle is { } battle ? new BattleFrame(battle.View, battle.ViewBefore, battle.Playback) : null,
+            BattleEnd = step.BattleEnd is { } end ? new BattleEndFrame(end.View, end.Playback, end.EndReason) : null,
             View = step.View,
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,

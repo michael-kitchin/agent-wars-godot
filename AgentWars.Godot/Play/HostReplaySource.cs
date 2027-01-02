@@ -10,11 +10,11 @@ using AgentWars.Presentation.Replay;
 
 namespace AgentWars.Godot.Play;
 
-/// <summary>Gives the replay player the turns that the host cuts for this client.</summary>
+/// <summary>Gives the replay player the steps that the host cuts for this client.</summary>
 /// <remarks>
-/// <para>Purpose: A client reads the recorded turns of the match only through the host, which projects each one for the client's seat with fog. This source sends one request at a time and builds the frame of each answer on a worker.</para>
+/// <para>Purpose: A client reads the recorded turns and beats of the match only through the host, which projects each one for the client's seat with fog. This source sends one request at a time and builds the frame of each answer on a worker.</para>
 /// <para>When to use: <see cref="LiveReplay"/> makes one each time replay is turned on over a running match, feeds it the updates with <see cref="Take"/> and closes it when replay ends.</para>
-/// <para>Expected outcome: The list of turns is fixed by the first answer. A stale answer, one for a request that was given up, is dropped.</para>
+/// <para>Expected outcome: The list of steps is read once and fixed by the first answer, and the newest frames are kept. A stale answer, one for a request that was given up, is dropped.</para>
 /// <para>Exceptions: None from the members. A failed or refused read ends its task in a <see cref="MatchStorageException"/>, which names no file.</para>
 /// </remarks>
 internal sealed class HostReplaySource : IOpenedReplaySource
@@ -31,7 +31,13 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     /// <summary>Numbers the requests and tells the answer that is awaited.</summary>
     private readonly ReplayRequestCounter _counter = new();
 
-    /// <summary>The wait for the list of turns, or null when none runs.</summary>
+    /// <summary>The frames that were read last.</summary>
+    private readonly FrameCache _cache = new();
+
+    /// <summary>The place of the step that <see cref="_reading"/> waits for.</summary>
+    private int _readingStep;
+
+    /// <summary>The wait for the list of steps, or null when none runs.</summary>
     private TaskCompletionSource<string?>? _opening;
 
     /// <summary>The wait for a step, or null when none runs.</summary>
@@ -57,7 +63,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     /// <inheritdoc />
     public ImmutableArray<TimelineStep> Steps { get; private set; } = [];
 
-    /// <summary>Asks the host for the list of turns that can be replayed.</summary>
+    /// <summary>Asks the host for the list of steps that can be replayed.</summary>
     /// <remarks>
     /// <para>Purpose: Fixes <see cref="Steps"/>.</para>
     /// <para>When to use: Once, when the replay is turned on.</para>
@@ -67,7 +73,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     public Task<string?> OpenAsync()
     {
         _opening = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _session.ReplayTurns(_counter.Next());
+        _session.ReplayTimeline(_counter.Next());
         return _opening.Task;
     }
 
@@ -79,8 +85,14 @@ internal sealed class HostReplaySource : IOpenedReplaySource
             return Task.FromException<ReplayFrame>(new MatchStorageException("A replay step cannot be asked for now."));
         }
 
+        if (_cache.Find(index) is { } kept)
+        {
+            return Task.FromResult(kept);
+        }
+
         _reading = new TaskCompletionSource<ReplayFrame>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _session.ReplayStep(_counter.Next(), Steps[index].Turn);
+        _readingStep = index;
+        _session.ReplayStep(_counter.Next(), Steps[index]);
         return _reading.Task;
     }
 
@@ -96,10 +108,10 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     {
         switch (update)
         {
-            case ReplayTurnsArrived { Answer: var turns }:
-                if (_counter.IsAwaited(turns.Request) && _opening is { } opening)
+            case ReplayTimelineArrived { Answer: var timeline }:
+                if (_counter.IsAwaited(timeline.Request) && _opening is { } opening)
                 {
-                    FinishOpening(opening, turns);
+                    FinishOpening(opening, timeline);
                 }
 
                 return true;
@@ -129,7 +141,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
         _reading?.TrySetCanceled();
     }
 
-    /// <summary>Ends the wait for the list of turns.</summary>
+    /// <summary>Ends the wait for the list of steps.</summary>
     /// <remarks>
     /// <para>Purpose: A refusal gives its sentence, a failure faults the wait, and a list is kept.</para>
     /// <para>When to use: When the awaited answer arrives.</para>
@@ -138,7 +150,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     /// </remarks>
     /// <param name="opening">The wait.</param>
     /// <param name="answer">The answer.</param>
-    private void FinishOpening(TaskCompletionSource<string?> opening, ReplayTurnsUpdate answer)
+    private void FinishOpening(TaskCompletionSource<string?> opening, ReplayTimelineUpdate answer)
     {
         if (answer.Refusal is { } refusal)
         {
@@ -146,11 +158,11 @@ internal sealed class HostReplaySource : IOpenedReplaySource
         }
         else if (answer.Failed)
         {
-            opening.TrySetException(new MatchStorageException("The turns could not be read."));
+            opening.TrySetException(new MatchStorageException("The steps could not be read."));
         }
         else
         {
-            Steps = answer.Turns.IsDefault ? [] : [.. answer.Turns.Select(turn => new TimelineStep(turn, null, 0))];
+            Steps = answer.Runs.IsDefault ? [] : TimelineRuns.Unpack(answer.Runs);
             opening.TrySetResult(null);
         }
     }
@@ -173,6 +185,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
         }
 
         SeatId? viewer = _viewer();
+        int index = _readingStep;
         _ = Task.Run(() =>
         {
             try
@@ -186,8 +199,13 @@ internal sealed class HostReplaySource : IOpenedReplaySource
                     Sights = answer.Sights,
                     Births = answer.Births,
                     Reports = answer.Reports,
+                    PlaysTurn = answer.PlaysTurn,
+                    Battle = answer.Battle,
+                    BattleEnd = answer.BattleEnd,
                 };
-                reading.TrySetResult(ReplayStepFrames.Build(_map, step, viewer, answer.IsAllSides));
+                ReplayFrame frame = ReplayStepFrames.Build(_map, step, viewer, answer.IsAllSides);
+                _cache.Add(index, frame);
+                reading.TrySetResult(frame);
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {

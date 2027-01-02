@@ -224,6 +224,29 @@ public sealed class ReplaySequence(int stepCount, int index)
         return TryAdvance();
     }
 
+    /// <summary>Goes back to the step that is still on screen after the shown one could not be.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's scene can fail after its frame was read, and the count must name what is on screen.</para>
+    /// <para>When to use: When the screen could not show the step.</para>
+    /// <para>Expected outcome: The position is that step, and playing has ended.</para>
+    /// <para>Exceptions: None. A step outside the list changes nothing.</para>
+    /// </remarks>
+    /// <param name="step">The step on screen.</param>
+    public void ShowFailed(int step)
+    {
+        if (!Exists(step))
+        {
+            return;
+        }
+
+        if (_playing)
+        {
+            EndPlaying();
+        }
+
+        _index = step;
+    }
+
     /// <summary>Tells the sequence that the animation has ended.</summary>
     /// <remarks>
     /// <para>Purpose: Starts the next hold, or ends playing on the last step and after a stop request.</para>
