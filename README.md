@@ -12,9 +12,9 @@ Agent Wars is a WEGO game ("we go"), where nobody can see what the others are pl
 
 **[Play It](#play-it) · [Why This Exists](#why-this-exists) · [Why I'm Sharing This](#why-im-sharing-this) · [What's Inside](#whats-inside) · [How It Was Built](#how-it-was-built) · [Architecture](#architecture) · [Install](#install) · [Reporting and Building](#reporting-and-building) · [Status](#status) · [License](#license)**
 
-![A four-side match over Western Europe, observed on turn 13, with each side's territory glowing in its color.](https://github.com/michael-kitchin/agent-wars-godot/raw/main/doc/media/match-opener.png)
+https://github.com/user-attachments/assets/c3f2dfdf-f302-41b9-98bf-84ddbba282b7
 
-*Turn 13 of a four-side match over Western Europe.*
+*Claude Sonnet 5.5, DeepSeek V4.1 Flash, GPT-6.1 Sol and Gemini 3.5 Flash-Lite in a four-way match over Western Europe: about two hours of play in three minutes, with only model think time removed.*
 
 ## Why This Exists
 
