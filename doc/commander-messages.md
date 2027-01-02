@@ -105,6 +105,8 @@ A refused message changes nothing, and the sender gets one of these texts (`Huma
 
 Every orders reply carries a required `propaganda` field: one short broadcast to the commander's own people. It does not depend on the message options. It is stored with the strategy note, and every AI commander reads the last three broadcasts of each other AI seat in the Broadcasts section, and its own last three under `Yours`. A broadcast that a commander made at a battle beat counts among them, also in the prompts of a turn. They stand in the order they were written: by turn, the turn's own broadcast first and then its battle beats. Fog does not hide a broadcast.
 
+Some models fill the required field with a dummy word, such as "placeholder", "..." or a single letter. `BroadcastFiller` recognizes such a text when it is the whole broadcast, and the game then treats the reply as having none: nothing is shown, stored or quoted to any commander. Match files from before this rule may hold such rows, and a load or a playback leaves them out. The reference keeps them.
+
 ## Agreements
 
 An agreement is one AI commander's private record of what it believes it has agreed with one other side. The two sides' records may differ, and no commander sees another's. The game never enforces one: no order of a commander or a human is blocked or changed because of it. An agreement can be made with a human seat too, but the human keeps no record of it.

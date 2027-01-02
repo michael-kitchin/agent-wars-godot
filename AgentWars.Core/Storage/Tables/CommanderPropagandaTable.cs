@@ -79,7 +79,7 @@ internal sealed class CommanderPropagandaTable : IMatchTable
     /// <remarks>
     /// <para>Purpose: Restores the memory that the seats held.</para>
     /// <para>When to use: When a match file is read, after the seats.</para>
-    /// <para>Expected outcome: The state with the seats' memory filled in.</para>
+    /// <para>Expected outcome: The state with the seats' memory filled in. Filler that an earlier version stored as a broadcast is left out.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="reader">The reader of the open file.</param>
@@ -93,7 +93,7 @@ internal sealed class CommanderPropagandaTable : IMatchTable
             "SELECT seat_id, turn_number, body FROM commander_propaganda WHERE scope = 'strategic' AND battle_id = '' ORDER BY propaganda_id",
             row => (StoredText.ParseSeat(RowReader.Text(row, 0)), new Broadcast(row.GetInt32(1), RowReader.Text(row, 2)))).GroupBy(row => row.Item1))
         {
-            ImmutableArray<Broadcast> broadcasts = [.. group.Select(row => row.Broadcast)];
+            ImmutableArray<Broadcast> broadcasts = [.. group.Select(row => row.Broadcast).Where(broadcast => !BroadcastFiller.IsFiller(broadcast.Body))];
             state = state.WithSeat(group.Key, own => own with { Memory = own.Memory with { Broadcasts = broadcasts } });
         }
 
@@ -126,6 +126,7 @@ internal sealed class CommanderPropagandaTable : IMatchTable
         SeatId seat = StoredText.ParseSeat(RowReader.Text(row, 0));
         string battle = RowReader.Text(row, 2);
         int beat = row.GetInt32(3);
-        return new BattleBeatEntry(new BattleId(battle), beat, strategies.GetValueOrDefault((seat, battle, beat)), RowReader.Text(row, 4)) { StrategicTurn = row.GetInt32(1) };
+        string body = RowReader.Text(row, 4);
+        return new BattleBeatEntry(new BattleId(battle), beat, strategies.GetValueOrDefault((seat, battle, beat)), BroadcastFiller.IsFiller(body) ? string.Empty : body) { StrategicTurn = row.GetInt32(1) };
     }
 }
