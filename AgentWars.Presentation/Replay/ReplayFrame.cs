@@ -9,7 +9,7 @@ using AgentWars.Presentation.Playback;
 
 namespace AgentWars.Presentation.Replay;
 
-/// <summary>One recorded turn, ready to draw.</summary>
+/// <summary>One step of a playback, ready to draw.</summary>
 /// <remarks>
 /// <para>Purpose: Holds what the client needs for a step: the view for the top bar and the chips, the board for the map, the board that the animation starts from, the animation itself and its sight lines. All of it is made on a worker, so the main thread only shows it.</para>
 /// <para>When to use: Returned by <see cref="ReplayFrames.Read"/>.</para>
@@ -17,10 +17,10 @@ namespace AgentWars.Presentation.Replay;
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Step">The turn or battle beat that the frame shows.</param>
-/// <param name="View">The view of every side after the turn.</param>
-/// <param name="Board">The board to show once the turn is on screen.</param>
+/// <param name="View">The world map at the step, as the viewer sees it.</param>
+/// <param name="Board">The world map's board to show once the step is on screen.</param>
 /// <param name="StartBoard">The board that the animation starts from, which is the newest snapshot of the turn before. Null on the first step.</param>
-/// <param name="Script">The animation into the turn, or null when it has nothing to show.</param>
+/// <param name="Script">The animation of the turn before, which leads into this one, or null when it has nothing to show.</param>
 /// <param name="Sights">The sight lines of the turn's first stage.</param>
 public sealed record ReplayFrame(TimelineStep Step, MatchView View, MapBoard Board, MapBoard? StartBoard, PlaybackScript? Script, SightLines Sights)
 {
@@ -59,6 +59,15 @@ public sealed record ReplayFrame(TimelineStep Step, MatchView View, MapBoard Boa
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BattleEndFrame? BattleEnd { get; init; }
+
+    /// <summary>Gets the last beat of this step's own battle, when this step is that beat and the battle has ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that ended in the open turn, or that ended the match, has no later step that could show its last beat.</para>
+    /// <para>When to use: By playback, and only on the last step of the timeline, because any other step leaves it to <see cref="BattleEnd"/> of the next.</para>
+    /// <para>Expected outcome: Null for a turn, for any earlier beat and for a battle that was left or is still open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndFrame? OwnBattleEnd { get; init; }
 
     /// <summary>The hired units of every side.</summary>
     /// <remarks>

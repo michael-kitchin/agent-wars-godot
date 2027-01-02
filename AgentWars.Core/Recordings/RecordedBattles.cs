@@ -84,6 +84,11 @@ internal static class RecordedBattles
             {
                 GameLog.Info("A battle of turn {0} of a recording was left out: {1}", packed.Turn, exception.Problem);
             }
+            catch (Exception exception) when (exception is not (OutOfMemoryException or OperationCanceledException))
+            {
+                // A fault that no check foresaw, such as one cell written in two ways. It must cost the battle and not the recording.
+                GameLog.Info("A battle of turn {0} of a recording was left out: {1}", packed.Turn, exception.GetType().Name);
+            }
         });
         return [.. checkedBattles.OfType<RecordedBattle>().OrderBy(battle => battle.Packed.FirstRecordId)];
     }
@@ -130,9 +135,15 @@ internal static class RecordedBattles
             .MaxBy(row => row.RecordId) ?? turn.First;
     }
 
+    /// <summary>Gives the places of one turn and its battles on the timeline.</summary>
+    /// <remarks>
+    /// <para>Purpose: Orders the steps by the rows of the file. Places are doubled, so that a battle picked after Ready fits just before its turn's first snapshot.</para>
+    /// <para>When to use: When the steps are listed.</para>
+    /// <para>Expected outcome: One mark for the turn and one for each beat of its battles.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static IEnumerable<TimelineMark> Marks(PackedTurn turn, PackedTurn? previous, ImmutableArray<RecordedBattle> battles)
     {
-        // Places are doubled, so that a battle picked after Ready fits just before its turn's first snapshot.
         yield return new TimelineMark(new TimelineStep(turn.TurnNumber, null, 0), turn.First.RecordId * 2);
         ImmutableArray<RecordedBattle> own = [.. battles.Where(battle => battle.Packed.Turn == turn.TurnNumber)];
         RecordedBattle? before = PickedAfterReady(previous, own);
@@ -146,7 +157,13 @@ internal static class RecordedBattles
         }
     }
 
-    // The result that led to a turn names the hex of the battle that was picked after Ready, which is then the turn's first battle.
+    /// <summary>Finds the battle that was picked after Ready and so comes before its turn.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result that led to a turn names that battle's hex, and the battle is then the turn's first.</para>
+    /// <para>When to use: When the steps are listed, and when the snapshot that a turn shows is chosen.</para>
+    /// <para>Expected outcome: The battle, or null when none was picked or the result cannot be read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static RecordedBattle? PickedAfterReady(PackedTurn? previous, ImmutableArray<RecordedBattle> own)
     {
         if (previous is null || own.IsEmpty)
@@ -173,6 +190,13 @@ internal static class RecordedBattles
         return null;
     }
 
+    /// <summary>Reads and checks one battle whole.</summary>
+    /// <remarks>
+    /// <para>Purpose: A fault is found when the recording opens and not while it plays.</para>
+    /// <para>When to use: Once for each battle of a recording.</para>
+    /// <para>Expected outcome: The boards, the playbacks between them and the number of beats, without the extra frame after a battle that was fought out.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> for a battle that is damaged, misses a beat, starts past its first one or does not fit the map.</para>
+    /// </remarks>
     private static RecordedBattle Read(PackedBattle packed, RecordingNames names, GameMap map)
     {
         int frames = packed.Snapshots.Count;
@@ -192,6 +216,13 @@ internal static class RecordedBattles
         return new RecordedBattle(packed, boards, playbacks, ended ? frames - 1 : frames);
     }
 
+    /// <summary>Reads the board of one beat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Checks that the snapshot belongs to the battle, the turn and the beat of its row.</para>
+    /// <para>When to use: By <see cref="Read"/>, for each beat.</para>
+    /// <para>Expected outcome: The board.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> when the snapshot is damaged, belongs elsewhere or does not fit the map.</para>
+    /// </remarks>
     private static BattleView Board(PackedBattle packed, int beat, PackedRow row, RecordingNames names, GameMap map)
     {
         BattleSessionJson session = RecordingRows.Unpack<BattleSnapshotRowJson>(row).Snapshot?.TacticalBattleSession ?? throw RecordingNames.Damaged();
@@ -205,6 +236,13 @@ internal static class RecordedBattles
         return RecordedBattleViews.Build(session, names, map);
     }
 
+    /// <summary>Reads what led from one beat to the next.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives Play its moves, shots and dice.</para>
+    /// <para>When to use: By <see cref="Read"/>, for each beat with a result.</para>
+    /// <para>Expected outcome: The playback.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> when the result is damaged, is not a beat's or does not fit the board.</para>
+    /// </remarks>
     private static BeatPlayback Playback(PackedRow row, BattleView before, RecordingNames names, GameMap map)
     {
         BeatRowJson result = RecordingRows.Unpack<BeatRowJson>(row);

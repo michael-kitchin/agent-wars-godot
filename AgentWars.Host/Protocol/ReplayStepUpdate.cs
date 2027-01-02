@@ -10,14 +10,14 @@ namespace AgentWars.Host.Protocol;
 
 /// <summary>Answers a <see cref="ReplayStepRequest"/>.</summary>
 /// <remarks>
-/// <para>Purpose: Gives one recorded turn, cut to what the client's seat may see.</para>
+/// <para>Purpose: Gives one recorded turn or beat, cut to what the client's seat may see.</para>
 /// <para>When to use: Sent only to the client that asked.</para>
 /// <para>Expected outcome: Carries the request number. With <see cref="Failed"/> or a <see cref="Refusal"/>, the view is null.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Request">The number of the request that this answers.</param>
-/// <param name="Turn">The turn that was asked for.</param>
-/// <param name="View">The view at the start of the turn, or null when the request failed or was refused.</param>
+/// <param name="Step">The step that was asked for.</param>
+/// <param name="View">The world map at the step, or null when the request failed or was refused.</param>
 public sealed record ReplayStepUpdate(int Request, TimelineStep Step, MatchView? View) : HostMessage
 {
     /// <summary>Gets the turn that the step shows or belongs to.</summary>
@@ -56,6 +56,15 @@ public sealed record ReplayStepUpdate(int Request, TimelineStep Step, MatchView?
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public BattleEndPart? BattleEnd { get; init; }
+
+    /// <summary>Gets the last beat of this step's own battle, when this step is that beat and the battle has ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that ended in the open turn, or that ended the match, has no later step that could show its last beat.</para>
+    /// <para>When to use: By playback, and only on the last step of the timeline, because any other step leaves it to <see cref="BattleEnd"/> of the next.</para>
+    /// <para>Expected outcome: Null for a turn, for any earlier beat and for a battle that was left or is still open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndPart? OwnBattleEnd { get; init; }
 
     /// <summary>Gets the view at the start of the turn before, or null.</summary>
     /// <remarks>

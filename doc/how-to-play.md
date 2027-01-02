@@ -550,7 +550,9 @@ Hover a chart for each side's value at that turn. Scroll over a chart to zoom th
 
 ### Replay
 
-Press **P**, or tick **Playback…** in the game menu, to look back at the match so far. Replay holds one history of the world map's turns and the battles' beats, in the order in which they showed on your screen. Each stop in it is a step. A panel at the map's bottom-left steps back and forward, jumps to the first or last step with the double arrows, and its chevron shows a slider and a field for jumping to any step. **Play** runs every step's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
+Press **P**, or tick **Playback…** in the game menu, to look back at the match so far. Replay holds one history of the world map's turns and the battles' beats, in the order in which they showed on your screen. Each stop in it is a step.
+
+A panel at the map's bottom-left steps back and forward, jumps to the first or last step with the double arrows, and its chevron shows a slider and a field for jumping to any step. **Play** runs every step's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
 
 ![Replaying an earlier step of a match. The panel is at the map's bottom left.](media/playback-whole-screen.png)
 
@@ -558,10 +560,15 @@ Press **P**, or tick **Playback…** in the game menu, to look back at the match
 | --- | --- |
 | ![Expanded: type a step number, or drag the slider, to jump to it. The buttons rewind, step back, step forward, play, and fast forward.](media/playback-expanded.png) | ![Collapsed, on the last step: there's nothing ahead, so Step forward, Play, and Fast forward are off.](media/playback-last-turn.png) |
 
+A step of a turn shows the map as you saw it then, and a step of a beat shows that battle on its own tilted map, with that step's update and messages. Between the two, and from one battle to the next, the camera glides. Dragging the slider switches maps at once, as Reduce motion does. A battle that you couldn't see isn't in your history or its count. After the match, or while you're watching, replay shows every side and every battle.
 
-A step of a turn shows the map as you saw it then, and a step of a beat shows that battle on its own tilted map, with that step's update and messages. Between the two, and from one battle to the next, the camera glides. Dragging the slider switches maps at once, as Reduce motion does. A battle that you couldn't see isn't in your history or its count. After the match, or while you're watching, replay shows every side and every battle. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
+On the map, **P** opens your newest turn. If you've already fought a battle from a map marker in that turn, the battle's beats come after it, so step forward to see them.
 
-Inside a battle, **P** opens the same history on the beat on screen, so you can go back to earlier turns and battles. Leaving returns you to the battle with your drafted orders as they were. Your orders are still sent when the beat's time runs out, and a battle that ends meanwhile doesn't close replay. The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn of the step you're viewing, and follow the slider. On the result screen, **P** opens the last step, and a finished match that you saved and loaded again replays the same way.
+Replay changes nothing. While it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so. An update or message window that was open when you pressed **P** doesn't come back when you leave, but you can still read it in the Reports tab. Those that arrive during replay show once you leave.
+
+Inside a battle, **P** opens the same history on the beat on screen, so you can go back to earlier turns and battles. Leaving returns you to the battle with your drafted orders as they were. Your orders are still sent when the beat's time runs out, and a battle that ends meanwhile doesn't close replay.
+
+The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn of the step you're viewing, and follow the slider. On the result screen, **P** opens the last step, and a finished match that you saved and loaded again replays the same way.
 
 ## Agent-Only Games
 

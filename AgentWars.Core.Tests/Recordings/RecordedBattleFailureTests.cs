@@ -17,8 +17,22 @@ namespace AgentWars.Core.Tests.Recordings;
 /// </remarks>
 public sealed class RecordedBattleFailureTests
 {
+    /// <summary>The map of the made-up recordings.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reader checks every battle against its map.</para>
+    /// <para>When to use: By every test.</para>
+    /// <para>Expected outcome: The map, loaded once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly GameMap Map = GameMapLoader.Load(PackFolder.Root(), "western_europe");
 
+    /// <summary>The hex of the battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle needs a hex that the map has.</para>
+    /// <para>When to use: By every test.</para>
+    /// <para>Expected outcome: A home hex of the first home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly HexCell Hex = Map.Homes[0].Hexes[0];
 
     /// <summary>Gives the ways in which a battle is damaged.</summary>
@@ -28,7 +42,7 @@ public sealed class RecordedBattleFailureTests
     /// <para>Expected outcome: The names of the faults.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public static TheoryData<string> Faults => ["gap", "late", "reason", "damaged", "cell", "owner", "unit"];
+    public static TheoryData<string> Faults => ["gap", "late", "reason", "damaged", "cell", "owner", "unit", "twice"];
 
     /// <summary>A damaged battle is left out, and the turns and a sound battle stay.</summary>
     /// <remarks>
@@ -63,6 +77,9 @@ public sealed class RecordedBattleFailureTests
                 break;
             case "cell":
                 Change(session => session["tacticalChildH3Indexes"] = new List<string> { Map.Homes[2].Hexes[0].ToString() });
+                break;
+            case "twice":
+                Change(session => ((Dictionary<string, string>)session["tacticalTerrainKindByH3"]!)[bad.Cell(0).ToUpperInvariant()] = "plains");
                 break;
             case "owner":
                 Change(session => session["leadPartyId"] = "stranger");

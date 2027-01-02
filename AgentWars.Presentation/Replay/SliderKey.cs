@@ -9,10 +9,10 @@ namespace AgentWars.Presentation.Replay;
 /// </remarks>
 public enum SliderKey
 {
-    /// <summary>The Up arrow, one turn later.</summary>
+    /// <summary>The Up arrow, one step later.</summary>
     Up,
 
-    /// <summary>The Down arrow, one turn earlier.</summary>
+    /// <summary>The Down arrow, one step earlier.</summary>
     Down,
 
     /// <summary>Page Up, a tenth of the recording later.</summary>

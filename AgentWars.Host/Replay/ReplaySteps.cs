@@ -18,10 +18,10 @@ namespace AgentWars.Host.Replay;
 
 /// <summary>Builds the steps of a replay from the records of a match file.</summary>
 /// <remarks>
-/// <para>Purpose: Turns a recorded turn into what one viewer may see, so a client never gets more than its seat's fog allows.</para>
+/// <para>Purpose: Turns a recorded turn or beat into what one viewer may see, so a client never gets more than its seat's fog allows.</para>
 /// <para>When to use: On the writer's loop, through <see cref="MatchDatabase.ReadRecordsAsync"/>.</para>
 /// <para>Expected outcome: Pure reads. Nothing is written and nothing is sent.</para>
-/// <para>Exceptions: <see cref="MatchStorageException"/> for a turn that is not recorded or a record that does not read. No message holds a path.</para>
+/// <para>Exceptions: <see cref="MatchStorageException"/> for a record that does not read, and <see cref="TimelineStepMissingException"/> for a step that the viewer's timeline lacks. No message holds a path.</para>
 /// </remarks>
 public static class ReplaySteps
 {
@@ -75,6 +75,7 @@ public static class ReplaySteps
             PlaysTurn = playsTurn,
             Battle = step.IsBeat ? ReplayBattleParts.Beat(reader, map, state, step, viewer) : null,
             BattleEnd = ReplayBattleParts.End(reader, map, marks, at > 0 ? timeline[at - 1] : null, viewer),
+            OwnBattleEnd = ReplayBattleParts.End(reader, map, marks, step, viewer),
         };
     }
 

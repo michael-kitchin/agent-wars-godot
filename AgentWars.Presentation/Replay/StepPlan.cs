@@ -20,5 +20,5 @@ public sealed record StepPlan(ImmutableArray<StepPart> Parts, bool Cuts)
     /// <para>Expected outcome: True when the plan has such a part.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool TakesTime => Parts.Any(part => part is StepPart.PlayBattleEnd or StepPart.PlayTurn or StepPart.EnterBattle or StepPart.PlayBeat || (part == StepPart.LeaveBattle && !Cuts));
+    public bool TakesTime => Parts.Any(part => part is StepPart.PlayBattleEnd or StepPart.PlayTurn or StepPart.EnterBattle or StepPart.PlayBeat or StepPart.PlayOwnEnd || (part == StepPart.LeaveBattle && !Cuts));
 }

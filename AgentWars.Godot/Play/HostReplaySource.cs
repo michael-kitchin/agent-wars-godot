@@ -180,7 +180,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
     {
         if (answer.Refusal is not null || answer.Failed || answer.View is null)
         {
-            reading.TrySetException(new MatchStorageException("The turn could not be read."));
+            reading.TrySetException(new MatchStorageException("The step could not be read."));
             return;
         }
 
@@ -202,6 +202,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
                     PlaysTurn = answer.PlaysTurn,
                     Battle = answer.Battle,
                     BattleEnd = answer.BattleEnd,
+                    OwnBattleEnd = answer.OwnBattleEnd,
                 };
                 ReplayFrame frame = ReplayStepFrames.Build(_map, step, viewer, answer.IsAllSides);
                 _cache.Add(index, frame);
@@ -209,7 +210,7 @@ internal sealed class HostReplaySource : IOpenedReplaySource
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
-                reading.TrySetException(new MatchStorageException("The turn could not be built (" + exception.GetType().Name + ")."));
+                reading.TrySetException(new MatchStorageException("The step could not be built (" + exception.GetType().Name + ")."));
             }
         });
     }

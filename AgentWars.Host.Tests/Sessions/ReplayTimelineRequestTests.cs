@@ -203,7 +203,7 @@ public sealed class ReplayTimelineRequestTests(MapFixture maps) : IClassFixture<
         gated.Open();
         ReplayTimelineUpdate served = await client.WaitForAsync<ReplayTimelineUpdate>(update => update.Request == 1);
 
-        Assert.Equal("Wait for the turn that is loading.", refused.Refusal);
+        Assert.Equal("Wait for the step that is loading.", refused.Refusal);
         Assert.Null(served.Refusal);
     }
 
@@ -240,11 +240,12 @@ public sealed class ReplayTimelineRequestTests(MapFixture maps) : IClassFixture<
             PlaysTurn = true,
             Battle = new BattlePart(board, null, null),
             BattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
+            OwnBattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
             Reports = [new TurnReport(seat, new ProductionReport(seat, ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], [])],
         };
         int Size(HostMessage message) => MessageCodec.Encode(message).Length;
         ReplayStepUpdate noReports = step with { Reports = [] };
-        ReplayStepUpdate noEnd = noReports with { BattleEnd = null };
+        ReplayStepUpdate noEnd = noReports with { BattleEnd = null, OwnBattleEnd = null };
         ReplayStepUpdate noLead = noEnd with { ViewBefore = null, PlaysTurn = false };
 
         Assert.Same(step, ReplayRequests.Fitting(step, Size(step)));

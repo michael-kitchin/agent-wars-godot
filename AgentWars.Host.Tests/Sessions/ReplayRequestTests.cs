@@ -240,7 +240,7 @@ public sealed class ReplayRequestTests(MapFixture maps) : IClassFixture<MapFixtu
         await client.SendAsync(new ReplayTimelineRequest(3));
         ReplayTimelineUpdate third = await client.WaitForAsync<ReplayTimelineUpdate>(update => update.Request == 3);
 
-        Assert.Equal("Wait for the turn that is loading.", refused.Refusal);
+        Assert.Equal("Wait for the step that is loading.", refused.Refusal);
         Assert.Null(served.Refusal);
         Assert.Null(third.Refusal);
         Assert.False(third.Failed);

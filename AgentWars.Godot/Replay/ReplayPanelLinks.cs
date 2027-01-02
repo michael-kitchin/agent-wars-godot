@@ -33,7 +33,7 @@ internal static class ReplayPanelLinks
         panel.SliderMoved += player.SliderMoved;
         panel.SliderReleased += player.SliderReleased;
         panel.SliderKeyed += player.SliderKeyed;
-        panel.TurnEntered += player.GoTo;
+        panel.StepEntered += player.GoTo;
         panel.GripDragged += dragged;
         panel.FollowToggled += on =>
         {

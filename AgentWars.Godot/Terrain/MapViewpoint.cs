@@ -28,6 +28,6 @@ internal sealed class MapViewpoint(CameraRig rig, ConsolePan pan)
     public void GlideBack((CameraState Camera, float Shifted) saved)
     {
         pan.Shifted = saved.Shifted;
-        rig.GlideBack(saved.Camera);
+        rig.Restore(saved.Camera, glides: true);
     }
 }

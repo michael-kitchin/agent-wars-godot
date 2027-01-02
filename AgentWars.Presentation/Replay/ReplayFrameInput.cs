@@ -12,7 +12,7 @@ namespace AgentWars.Presentation.Replay;
 
 /// <summary>Holds what <see cref="ReplayFrameBuilder"/> needs to make a frame.</summary>
 /// <remarks>
-/// <para>Purpose: The recording and the host's replay both turn the facts of a turn into a frame. One input record keeps the call short.</para>
+/// <para>Purpose: The recording and the host's replay both turn the facts of a step into a frame. One input record keeps the call short.</para>
 /// <para>When to use: Made by a frame source for each step it reads.</para>
 /// <para>Expected outcome: A plain record with required properties.</para>
 /// <para>Exceptions: None.</para>
@@ -58,7 +58,16 @@ public sealed record ReplayFrameInput
     /// </remarks>
     public BattleEndFrame? BattleEnd { get; init; }
 
-    /// <summary>Gets the view at the start of the turn.</summary>
+    /// <summary>Gets the last beat of this step's own battle, when this step is that beat and the battle has ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that ended in the open turn, or that ended the match, has no later step that could show its last beat.</para>
+    /// <para>When to use: By playback, and only on the last step of the timeline, because any other step leaves it to <see cref="BattleEnd"/> of the next.</para>
+    /// <para>Expected outcome: Null for a turn, for any earlier beat and for a battle that was left or is still open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public BattleEndFrame? OwnBattleEnd { get; init; }
+
+    /// <summary>Gets the world map at the step.</summary>
     public required MatchView View { get; init; }
 
     /// <summary>Gets the view before the turn that led to it, or null for the first turn.</summary>

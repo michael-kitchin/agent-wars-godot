@@ -15,7 +15,7 @@ namespace AgentWars.Host.Sessions;
 
 /// <summary>Serves the replay requests of the clients from the match file.</summary>
 /// <remarks>
-/// <para>Purpose: Lets a client see a recorded turn only as its seat may see it, with at most one read of the file in flight for each client.</para>
+/// <para>Purpose: Lets a client see a recorded step only as its seat may see it, with at most one read of the file in flight for each client.</para>
 /// <para>When to use: One for each session. The session loop calls <see cref="Handle"/> for each replay request and <see cref="Send"/> for each answer.</para>
 /// <para>Expected outcome: Every request is answered with a replay message that carries its request number. It never changes the match and never broadcasts.</para>
 /// <para>Exceptions: None escape. A failed read answers with a failed message, logged by its turn and exception type only.</para>
@@ -29,7 +29,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     internal const string NoSeat = "Claim a seat first.";
 
     /// <summary>The sentence for a request that comes while the client's last one is still being read.</summary>
-    internal const string Waiting = "Wait for the turn that is loading.";
+    internal const string Waiting = "Wait for the step that is loading.";
 
     /// <summary>The sentence for a request that reaches a lobby, where no match has started.</summary>
     internal const string NotStarted = "The match has not started.";
@@ -49,8 +49,8 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     /// <summary>Starts the read that a request asks for, or answers at once with a refusal.</summary>
     /// <remarks>
     /// <para>Purpose: Keeps every request answered and no client able to queue reads.</para>
-    /// <para>When to use: On the session loop, for a replay request of the turns or of a battle's beats.</para>
-    /// <para>Expected outcome: A refusal for a client with no seat, for a beat request that names a battle that is not open or that the client does not see, or with a read in flight. Otherwise a read starts and its answer is posted.</para>
+    /// <para>When to use: On the session loop, for a request for the list of steps or for one of them.</para>
+    /// <para>Expected outcome: A refusal for a client with no seat or with a read in flight. Otherwise a read starts and its answer is posted.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="client">The client that asked.</param>
@@ -146,7 +146,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             else
             {
                 // A client drops an answer over its limits without a word, so it would wait for the step for good.
-                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for step {0} is too large or holds too many items and was not sent", NumberOf(request));
+                GameLog.Error(new MatchStorageException("A replay answer is too large."), "The replay answer for a step of turn {0} is too large or holds too many items and was not sent", NumberOf(request));
                 answer = Failed(request);
             }
         }
@@ -158,7 +158,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // The exception's text can quote a path, so only its type is logged.
-            GameLog.Error(new MatchStorageException("A replay read failed."), "A replay read failed for step {0} ({1})", NumberOf(request), exception.GetType().Name);
+            GameLog.Error(new MatchStorageException("A replay read failed."), "A replay read failed for a step of turn {0} ({1})", NumberOf(request), exception.GetType().Name);
             answer = Failed(request);
         }
 
@@ -196,7 +196,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         ReplayStepUpdate[] smaller =
         [
             step with { Reports = [] },
-            step with { Reports = [], BattleEnd = null },
+            step with { Reports = [], BattleEnd = null, OwnBattleEnd = null },
         ];
         if (step.Step.IsBeat)
         {
@@ -220,6 +220,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
 
     /// <summary>Gives the turn that a request names, for the log.</summary>
     private static int? NumberOf(ClientMessage request) => request is ReplayStepRequest step ? step.Step.Turn : null;
+
     /// <summary>Makes the host message of a built step.</summary>
     private static ReplayStepUpdate StepUpdate(ReplayStepRequest request, ReplayStep step, ReplayViewer viewer, bool hidesRecords) =>
         new(request.Request, step.Step, step.View)
@@ -227,6 +228,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             PlaysTurn = step.PlaysTurn,
             Battle = step.Battle,
             BattleEnd = step.BattleEnd,
+            OwnBattleEnd = step.OwnBattleEnd,
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
             Sights = step.Sights,

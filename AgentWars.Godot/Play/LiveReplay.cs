@@ -83,7 +83,7 @@ internal sealed record LiveReplayParts
 /// <para>Purpose: Turns replay on and off with the P key and the game menu, asks the host for the list and the steps that this client's seat may see, and shows them with the replay panel, the player and the stage of past battles. While it is on the live match waits: queued views, battle offers, orders and the commanders' windows.</para>
 /// <para>When to use: One for each played match, added to the chrome.</para>
 /// <para>Expected outcome: Leaving shows the live match as it stood, then everything that waited goes on in its order.</para>
-/// <para>Exceptions: None. A step or list that cannot be read toasts a sentence, and replay stays off or goes on at the turn that showed.</para>
+/// <para>Exceptions: None. A step or list that cannot be read toasts a sentence, and replay stays off or goes on at the step that showed.</para>
 /// </remarks>
 internal sealed partial class LiveReplay : Node
 {
@@ -93,7 +93,7 @@ internal sealed partial class LiveReplay : Node
         /// <summary>No replay.</summary>
         Off,
 
-        /// <summary>The list of turns was asked for.</summary>
+        /// <summary>The list of steps was asked for.</summary>
         Opening,
 
         /// <summary>The first step is being read.</summary>
@@ -127,10 +127,10 @@ internal sealed partial class LiveReplay : Node
     /// <summary>Whether the result screen was open when replay started, and so is set aside on every step but the last.</summary>
     private bool _resultWasOpen;
 
-    /// <summary>The wait for the list of turns.</summary>
+    /// <summary>The wait for the list of steps.</summary>
     private Task<string?>? _opened;
 
-    /// <summary>The wait for the newest turn.</summary>
+    /// <summary>The wait for the step that playback opens on.</summary>
     private Task<ReplayFrame>? _first;
 
     /// <summary>Runs the steps.</summary>
@@ -142,7 +142,7 @@ internal sealed partial class LiveReplay : Node
     /// <summary>The box that holds the panel.</summary>
     private VBoxContainer? _corner;
 
-    /// <summary>The turn on screen.</summary>
+    /// <summary>The turn of the step on screen.</summary>
     private int _turn;
 
     /// <summary>How playback opens over a live battle and goes back to it.</summary>
@@ -207,7 +207,7 @@ internal sealed partial class LiveReplay : Node
     /// <remarks>
     /// <para>Purpose: P and the menu's Playback do the same.</para>
     /// <para>When to use: On the key and on the menu entry.</para>
-    /// <para>Expected outcome: A refusal shows its sentence and replay stays off. Otherwise the list of turns is asked for.</para>
+    /// <para>Expected outcome: A refusal shows its sentence and replay stays off. Otherwise the list of steps is asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Toggle()
@@ -379,7 +379,7 @@ internal sealed partial class LiveReplay : Node
         _past?.Close();
     }
 
-    /// <summary>Asks for the list of turns.</summary>
+    /// <summary>Asks for the list of steps.</summary>
     /// <remarks>
     /// <para>Purpose: The first step of turning replay on. The live match is held from here on.</para>
     /// <para>When to use: After the rules allowed the start.</para>
@@ -405,11 +405,11 @@ internal sealed partial class LiveReplay : Node
         _stage = Stage.Opening;
     }
 
-    /// <summary>Handles the answer with the list of turns.</summary>
+    /// <summary>Handles the answer with the list of steps.</summary>
     /// <remarks>
-    /// <para>Purpose: A refusal, a failure or an empty list toasts its sentence and ends replay. Otherwise the newest turn is read.</para>
+    /// <para>Purpose: A refusal, a failure or an empty list toasts its sentence and ends replay. Otherwise the step to open on is read.</para>
     /// <para>When to use: When the wait for the list has ended.</para>
-    /// <para>Expected outcome: The newest turn is being read, or replay is off.</para>
+    /// <para>Expected outcome: The step to open on is being read, or replay is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="opened">The finished wait.</param>
@@ -417,7 +417,7 @@ internal sealed partial class LiveReplay : Node
     {
         if (opened.IsFaulted || opened.IsCanceled)
         {
-            GameLog.Info("The turns of the match could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
+            GameLog.Info("The steps of the match could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
             GiveUp(ReplayAvailability.StepFailed);
         }
         else if (opened.Result is { } sentence)
@@ -483,6 +483,7 @@ internal sealed partial class LiveReplay : Node
         _parts.InterfaceRoot.AddChild(_corner);
         ReplayPanelLinks.Connect(_panel, _player, delta => ReplayCorner.Shift += delta, on => ReplayFollow.On = on);
         _player.Changed += ShowPanel;
+        _player.OwnEndReached += ended => _parts.Dialogs.StepWithOwnEnd(ended, ended.Board.IsObserving ? null : _parts.Viewer());
         _player.Follow = ReplayFollow.On;
         _stage = Stage.On;
         _player.ShowFirst(frame, null);
@@ -528,7 +529,7 @@ internal sealed partial class LiveReplay : Node
     /// <summary>Ends a replay that did not get to show.</summary>
     /// <remarks>
     /// <para>Purpose: Toasts the sentence, frees the source and lets the live match go on.</para>
-    /// <para>When to use: When the list or the newest turn could not be had.</para>
+    /// <para>When to use: When the list or the first step could not be had.</para>
     /// <para>Expected outcome: Replay is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

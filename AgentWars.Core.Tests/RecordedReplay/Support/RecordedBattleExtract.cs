@@ -17,6 +17,13 @@ namespace AgentWars.Core.Tests.RecordedReplay.Support;
 /// </remarks>
 internal static class RecordedBattleExtract
 {
+    /// <summary>The Electron game's names of the seats.</summary>
+    /// <remarks>
+    /// <para>Purpose: The units of an extract name their owners so.</para>
+    /// <para>When to use: By <see cref="Names"/>.</para>
+    /// <para>Expected outcome: The person's seat first, in the seats' order.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly string[] Seats = ["human", "opponent", "opponent2", "opponent3", "opponent4", "opponent5"];
 
     /// <summary>Gets the seats of the extracted matches.</summary>
@@ -93,6 +100,13 @@ internal static class RecordedBattleExtract
         return RecordedBeatPlaybacks.Build(Unpack<BeatPlaybackJson>(playback), before, Names(), map);
     }
 
+    /// <summary>Names the fields of an extract's moves.</summary>
+    /// <remarks>
+    /// <para>Purpose: The extract stores a move as a short array.</para>
+    /// <para>When to use: By <see cref="Playback"/>.</para>
+    /// <para>Expected outcome: The moves in the recorded shape.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonArray Moves(JsonElement moves) =>
         new([.. moves.EnumerateArray().Select(move => (JsonNode?)new JsonObject
         {
@@ -102,11 +116,25 @@ internal static class RecordedBattleExtract
             ["pathH3Indexes"] = JsonNode.Parse(move[3].GetRawText()),
         })]);
 
+    /// <summary>Turns one value of a table by cell back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The extract stores the sides of a road as a text of 0 and 1.</para>
+    /// <para>When to use: By <see cref="Board"/>.</para>
+    /// <para>Expected outcome: A list of flags for roads and railways, and a copy of the value for the rest.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonNode? Value(string key, JsonNode value) =>
         key is "tacticalRoadSidesByH3" or "tacticalRailSidesByH3"
             ? new JsonArray([.. ((string)value!).Select(side => (JsonNode?)JsonValue.Create(side == '1'))])
             : value.DeepClone();
 
+    /// <summary>Names the fields of an extract's unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: The extract stores a unit as a short array.</para>
+    /// <para>When to use: By <see cref="Board"/>.</para>
+    /// <para>Expected outcome: The unit in the recorded shape.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static JsonObject Unit(JsonArray row) => new()
     {
         ["id"] = row[0]!.DeepClone(),
@@ -117,6 +145,13 @@ internal static class RecordedBattleExtract
         ["isMercenary"] = row[6] is JsonValue flag && (flag.TryGetValue(out bool set) ? set : flag.GetValue<int>() != 0),
     };
 
+    /// <summary>Packs JSON as the Electron game does and reads it back.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reader's own code must take the value.</para>
+    /// <para>When to use: For every part of an extract.</para>
+    /// <para>Expected outcome: The value that the reader sees.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> when the JSON does not fit the type.</para>
+    /// </remarks>
     private static T Unpack<T>(JsonNode node)
         where T : class => RecordingRows.Unpack<T>(new PackedRow(1, RecordingBuilder.Pack(node)));
 }

@@ -75,6 +75,7 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
             PlaysTurn = true,
             Battle = new BattlePart(board, board, new BeatPlayback()),
             BattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
+            OwnBattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
         };
         ImmutableArray<TimelineRun> runs = [new TimelineRun(1, null, 0, 2), new TimelineRun(2, board.Id, 1, 3)];
 
@@ -109,6 +110,13 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
         Assert.False(HostMessageLimits.Accepts(step with { Reports = step.Reports.Add(Report(1)) }));
     }
 
+    /// <summary>Makes an empty report for a seat.</summary>
+    /// <remarks>
+    /// <para>Purpose: Only the number of reports matters here.</para>
+    /// <para>When to use: By the tests of the limits.</para>
+    /// <para>Expected outcome: A report with nothing in it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static TurnReport Report(int seat) => new(new SeatId(seat), new ProductionReport(new SeatId(seat), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []);
 
     /// <summary>A step of the global map with six sides is under the socket's line limit.</summary>
@@ -131,6 +139,7 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
         {
             Battle = new BattlePart(board, board, new BeatPlayback()),
             BattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
+            OwnBattleEnd = new BattleEndPart(board, new BeatPlayback(), null),
             ViewBefore = view,
             IsAllSides = true,
             Births = UnitBirths.Of(global, hosted.State, view, new Dictionary<UnitId, AgentWars.Core.State.MatchUnit>(), null),

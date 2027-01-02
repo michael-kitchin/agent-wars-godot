@@ -85,7 +85,11 @@ The replay is not part of a match, so it has no Playback, Waiting or Match over 
 
 ### Replay over a Match
 
-P, or Playback… in the game menu, turns it on while a match runs and no turn is resolving, on the world map or inside a battle that the client shows. The map and the interface show a past step of the match, a turn or a battle beat, as the client's seat saw it, or of every side for an observer, with the replay panel at the selection panel's place. Ready is disabled, no order can be given, and everything that happens in the live match waits: its views, its battle offers, the automatic Ready and the commanders' windows. A live battle is set aside and comes back with its camera, selection and drafts. P, Escape and unchecking Playback… leave it and show the present. After the match has ended it works from the match's file on the computer that hosted it, and the result screen shows only on the last step. [replay-panel.md](replay-panel.md) describes it.
+P, or Playback… in the game menu, turns it on while a match runs and no turn is resolving, on the world map or inside a battle that the client shows. The map and the interface show a past step of the match, a turn or a battle beat, as the client's seat saw it, or of every side for an observer, with the replay panel at the selection panel's place.
+
+Ready is disabled, no order can be given, and everything that happens in the live match waits: its views, its battle offers, the automatic Ready and the commanders' windows. A live battle is set aside and comes back with its camera, selection and drafts.
+
+P, Escape and unchecking Playback… leave it and show the present. After the match has ended it works from the match's file on the computer that hosted it, and the result screen shows only on the last step. [replay-panel.md](replay-panel.md) describes it.
 
 ### Match Over
 
@@ -102,7 +106,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | A still picture of the map, then Strategic planning or Observe | Start on the global map while its preview is drawn ([new-game-dialog.md](new-game-dialog.md)) |
-| Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
+| Lobby | Loading, then Replay of a recording | A recording is chosen, when its first step is read |
 | Loading | Lobby | Cancel, or Back after an error |
 | Title screen | Loading, then the saved match | Continue, or a file chosen in the Load panel |
 | Lobby | Loading, then the saved match | A file chosen in the Load panel of Load game… |

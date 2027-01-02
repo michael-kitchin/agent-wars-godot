@@ -249,50 +249,36 @@ public sealed partial class CameraRig : Node3D
     /// <summary>Restores a saved camera state.</summary>
     /// <remarks>
     /// <para>Purpose: Returns to the same view of the strategic map. The limits are worked out again for the window's current shape.</para>
-    /// <para>When to use: When a battle closes.</para>
+    /// <para>When to use: When a battle closes, or when playback leaves a past one.</para>
     /// <para>Expected outcome: The saved pose, brought inside the current limits.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="state">The saved state.</param>
-    internal void Restore(CameraState state)
+    /// <param name="glides">Whether the camera glides there and does not cut.</param>
+    internal void Restore(CameraState state, bool glides = false)
     {
         UpdateAspect();
         _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
         _home = state.Home;
-        _glider.Cancel();
-        Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
-    }
+        CameraPose pose = state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits);
+        if (glides)
+        {
+            GlideTo(pose);
+            return;
+        }
 
-    /// <summary>Glides back to a saved camera state.</summary>
-    /// <remarks>
-    /// <para>Purpose: The same end as <see cref="Restore"/>, reached by a glide.</para>
-    /// <para>When to use: When playback leaves a past battle.</para>
-    /// <para>Expected outcome: The camera glides to the saved pose, inside the current limits.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="state">The saved state.</param>
-    internal void GlideBack(CameraState state)
-    {
-        UpdateAspect();
-        _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
-        _home = state.Home;
-        GlideTo(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
+        _glider.Cancel();
+        Apply(pose);
     }
 
     /// <summary>Ends a glide that runs at its target, at once.</summary>
     /// <remarks>
     /// <para>Purpose: A move that must start where another would have ended.</para>
-    /// <para>When to use: Right after a move that glides.</para>
+    /// <para>When to use: Right after a move that glides, on a configured map.</para>
     /// <para>Expected outcome: The camera stands at the glide's end.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    internal void Settle()
-    {
-        if (_limits is not null)
-        {
-            Apply(_glider.Step(Pose, CameraGlide.FitSeconds * 2.0, 0.0, _limits));
-        }
-    }
+    internal void Settle() => Apply(_glider.Step(Pose, CameraGlide.FitSeconds * 2.0, 0.0, _limits!));
 
     /// <summary>Glides the camera to show a fitted area, keeping its turn.</summary>
     /// <remarks>
@@ -455,7 +441,7 @@ public sealed partial class CameraRig : Node3D
         }
 
         double from = _glider.ZoomEnd ?? Pose.Distance;
-        (double x, double z) = pointer is Vector2 at && GroundUnder(at) is Vector3 ground ? (ground.X, ground.Z) : (Pose.TargetX, Pose.TargetZ);
+        (double x, double z) = pointer is Vector2 at && GroundPlane.Under(_camera, at) is Vector3 ground ? (ground.X, ground.Z) : (Pose.TargetX, Pose.TargetZ);
         _glider.Start(CameraGlide.ZoomAround(Pose, from * Math.Pow(CameraPose.WheelFactor, steps), x, z, CameraGlide.WheelSeconds, _limits));
     }
 
@@ -520,12 +506,12 @@ public sealed partial class CameraRig : Node3D
             _lastPress = _pressedTwice ? null : (now, button.Position);
             _moved = false;
             _boxDrag.Press(button.ShiftPressed);
-            Pressed?.Invoke(PressOf(button));
-            _grabbed = GroundUnder(button.Position);
+            Pressed?.Invoke(MapPress.Of(button));
+            _grabbed = GroundPlane.Under(_camera, button.Position);
             return;
         }
 
-        if (_boxDrag.Armed && _moved && _pressedAt is Vector2 from && _limits is not null && _boxDrag.Release(from, button.Position, GetViewport().GetVisibleRect().Size, GroundUnder, Pose, _limits) is { } boxed)
+        if (_boxDrag.Armed && _moved && _pressedAt is Vector2 from && _limits is not null && _boxDrag.Release(from, button.Position, GetViewport().GetVisibleRect().Size, at => GroundPlane.Under(_camera, at), Pose, _limits) is { } boxed)
         {
             GlideTo(boxed);
         }
@@ -538,7 +524,7 @@ public sealed partial class CameraRig : Node3D
         if (click)
         {
             Clicked?.Invoke(button.Position);
-            ClickedWith?.Invoke(PressOf(button) with { DoubleClick = _pressedTwice });
+            ClickedWith?.Invoke(MapPress.Of(button) with { DoubleClick = _pressedTwice });
         }
 
         _pressedTwice = false;
@@ -568,7 +554,7 @@ public sealed partial class CameraRig : Node3D
             return;
         }
 
-        if (_grabbed is not Vector3 grabbed || GroundUnder(motion.Position) is not Vector3 now || _limits is null)
+        if (_grabbed is not Vector3 grabbed || GroundPlane.Under(_camera, motion.Position) is not Vector3 now || _limits is null)
         {
             return;
         }
@@ -576,26 +562,6 @@ public sealed partial class CameraRig : Node3D
         CameraPose pose = Pose with { TargetX = Pose.TargetX + grabbed.X - now.X, TargetZ = Pose.TargetZ + grabbed.Z - now.Z };
         Apply(pose.ClampedTo(_limits));
     }
-
-    /// <summary>Describes a left button event for the map input.</summary>
-    /// <remarks>
-    /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
-    /// <para>When to use: On a press and on its release.</para>
-    /// <para>Expected outcome: A press with the engine's tick count as its time.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="button">The button event.</param>
-    private static MapPress PressOf(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
-
-    /// <summary>Finds the point on the plane at height 0 under a viewport position.</summary>
-    /// <remarks>
-    /// <para>Purpose: The ground point for panning.</para>
-    /// <para>When to use: By the drag handlers.</para>
-    /// <para>Expected outcome: The point, or null when the ray misses the plane.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="screen">The viewport position.</param>
-    private Vector3? GroundUnder(Vector2 screen) => new Plane(Vector3.Up, 0f).IntersectsRay(_camera.ProjectRayOrigin(screen), _camera.ProjectRayNormal(screen));
 
     /// <summary>Reads the viewport's shape, keeping the last one when it has no size.</summary>
     /// <remarks>

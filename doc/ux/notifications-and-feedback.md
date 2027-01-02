@@ -8,7 +8,7 @@ List the feedback channels, say which exist, and say what each is used for, so a
 
 ## Availability
 
-The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That turn could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window, the hex, control and Bonuses tooltips, the chimes and the banners of a match between computers are built too.
+The map toast, the Reports tab and the stack callout are built. A turn's summary (with the sentence about fights the seat did not see, and, for an observer of every side, one summary of the whole map) and a knockout notice are informational toasts, and each is also filed in the Reports tab ([reports-tab.md](reports-tab.md)). The replay of a recording uses the map toast for "That step could not be loaded." ([replay-panel.md](replay-panel.md)). The commander message window, the hex, control and Bonuses tooltips, the chimes and the banners of a match between computers are built too.
 
 ## Information Displayed
 
@@ -31,7 +31,8 @@ The map toast, the Reports tab and the stack callout are built. A turn's summary
 An AI commander's words show in a window at the top of the map, left of the console, as Electron's AI strategy toast does (`commanderMessageTabsUi.ts`). It has one tab for each AI side in side order, each with the side's number flag and name. A tab is off until its commander says something or the reason that it said nothing is known. The chosen tab shows Messages, then Strategy. Messages holds the broadcast in italics after the megaphone, then one line for each message the commander wrote, with a bold arrow, the recipient's flag and name, in side order. The arrow, the flag and the first line of text are centred on one another, as are the megaphone and the broadcast's first line. Strategy holds the note. A silent tab shows one line, such as "Knocked out on turn 5.", "No reply in time on turn 4, so its standing orders ran instead." or "No new consult was required, so its standing orders still apply."
 
 - The window opens when words arrive, stays 24 seconds from the newest words, and each new words restart that time and choose their tab. A click on an enabled tab does the same. The close button, or the time, shuts it, and the next words build the tabs again.
-- It never opens while a turn is played back, and waits for the end. A replay has none.
+- It never opens while a turn is played back, and waits for the end.
+- In a replay of the match it opens on the words of each step. Words that arrive meanwhile wait until the replay is left, and a window or toast that was open when the replay started does not come back. A replay of an Electron recording has no window ([replay-panel.md](replay-panel.md), Updates and Messages).
 - It is as wide as the reference's message band: a third of the map, or the room beside the minimap when that is wider, and never narrower than its tab row, inside 12 px of each map edge (`ChatPanelSize.MessageBandWidth`). The chat panel takes the same band.
 - It has no field to write in. Writing is the chat panel ([chat-panel.md](chat-panel.md)).
 - Every text is plain text: BBCode, HTML and placeholders show as typed. A side code such as `h1` or `a2` that stands alone becomes the side's name, and a unit ID or a hex code is left alone (`SideCodeText`).

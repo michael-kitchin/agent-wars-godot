@@ -23,7 +23,7 @@ public sealed class ReplayAsks(Func<ClientMessage, Task> send)
     /// <param name="request">The request's number.</param>
     public Task TimelineAsync(int request) => send(new ReplayTimelineRequest(request));
 
-    /// <summary>Asks the host for one recorded turn.</summary>
+    /// <summary>Asks the host for one recorded step.</summary>
     /// <remarks>
     /// <para>Purpose: Gives the replay one picture, as this seat may see it.</para>
     /// <para>When to use: After the turns were answered, one request at a time.</para>
@@ -31,6 +31,6 @@ public sealed class ReplayAsks(Func<ClientMessage, Task> send)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="request">The request number, which the client counts up.</param>
-    /// <param name="step">The turn to show.</param>
+    /// <param name="step">The turn or beat to show.</param>
     public Task StepAsync(int request, TimelineStep step) => send(new ReplayStepRequest(request, step));
 }

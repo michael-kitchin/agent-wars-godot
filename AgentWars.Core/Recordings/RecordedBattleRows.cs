@@ -13,6 +13,13 @@ namespace AgentWars.Core.Recordings;
 /// </remarks>
 internal static class RecordedBattleRows
 {
+    /// <summary>The record type of a snapshot row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Tells a beat's board from the result that leads out of it.</para>
+    /// <para>When to use: When the headers are read.</para>
+    /// <para>Expected outcome: The name that the Electron game writes.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private const string SnapshotType = "view_snapshot";
 
     /// <summary>Adds the battle rows and the strategic snapshots that lie just before a battle.</summary>
@@ -66,6 +73,13 @@ internal static class RecordedBattleRows
         }
     }
 
+    /// <summary>Reads the packed rows of one battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat that was written more than once counts with its last row.</para>
+    /// <para>When to use: Once for each battle of a recording.</para>
+    /// <para>Expected outcome: The battle, or null when it has no snapshot, spans two turns, is over a size limit or has a row that cannot be read. The budget goes down by what was kept.</para>
+    /// <para>Exceptions: <see cref="SqliteException"/> when the file cannot be read.</para>
+    /// </remarks>
     private static PackedBattle? Battle(SqliteConnection connection, ImmutableArray<Header> rows, ref long budget, CancellationToken token)
     {
         ImmutableArray<Header> kept =
@@ -94,7 +108,13 @@ internal static class RecordedBattleRows
         return new PackedBattle(rows[0].Turn, rows[0].Battle, rows[0].Id, snapshots.ToImmutable(), results.ToImmutable());
     }
 
-    // The snapshot just before each battle of a turn is what the turn's step may show. The first and the newest are already held.
+    /// <summary>Adds to each turn the snapshots that were written just before its battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: The step of a turn that a battle follows shows the map as that battle began. The first and the newest snapshot of a turn are already held, so they are not read again.</para>
+    /// <para>When to use: After the battles have been read.</para>
+    /// <para>Expected outcome: The turns in their order, with the snapshots that fit the budget.</para>
+    /// <para>Exceptions: <see cref="SqliteException"/> when the file cannot be read.</para>
+    /// </remarks>
     private static ImmutableArray<PackedTurn> Between(SqliteConnection connection, ImmutableArray<PackedTurn> turns, IReadOnlyList<PackedBattle> battles, ref long budget, CancellationToken token)
     {
         var result = ImmutableArray.CreateBuilder<PackedTurn>(turns.Length);
@@ -131,6 +151,13 @@ internal static class RecordedBattleRows
         return result.MoveToImmutable();
     }
 
+    /// <summary>Lists the battle rows of the file without their payloads.</summary>
+    /// <remarks>
+    /// <para>Purpose: The sizes are checked before a payload is read.</para>
+    /// <para>When to use: Before the battles are read.</para>
+    /// <para>Expected outcome: The rows in the file's order, without those that have no battle, beat or packed payload.</para>
+    /// <para>Exceptions: <see cref="SqliteException"/> when the file cannot be read.</para>
+    /// </remarks>
     private static ImmutableArray<Header> Headers(SqliteConnection connection)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -155,5 +182,18 @@ internal static class RecordedBattleRows
         return headers.ToImmutable();
     }
 
+    /// <summary>One battle row without its payload.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets rows be grouped and measured before they are read.</para>
+    /// <para>When to use: By <see cref="Headers"/>.</para>
+    /// <para>Expected outcome: The row's facts.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="Id">The row's id.</param>
+    /// <param name="IsSnapshot">True for a board, and false for a beat's result.</param>
+    /// <param name="Turn">The turn of the battle.</param>
+    /// <param name="Battle">The battle's id.</param>
+    /// <param name="Beat">The beat, counted from 1.</param>
+    /// <param name="Length">The bytes of the packed payload.</param>
     private sealed record Header(long Id, bool IsSnapshot, int Turn, string Battle, int Beat, long Length);
 }

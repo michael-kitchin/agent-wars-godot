@@ -56,10 +56,28 @@ public enum StepPart
 
     /// <summary>Draw the step.</summary>
     /// <remarks>
-    /// <para>Purpose: Every plan ends here.</para>
+    /// <para>Purpose: Every plan has it, and only the end of the step's own battle can follow.</para>
     /// <para>When to use: Always.</para>
     /// <para>Expected outcome: The step's map or board shows.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     Show,
+
+    /// <summary>Animate the last beat of the step's own battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: No later step would show it.</para>
+    /// <para>When to use: While playing, on the last step of the timeline.</para>
+    /// <para>Expected outcome: The last dice and movement, and the board after them.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    PlayOwnEnd,
+
+    /// <summary>Put up how the step's own battle ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: The result sentence and the last losses have no later step either.</para>
+    /// <para>When to use: On the last step of the timeline, playing or not.</para>
+    /// <para>Expected outcome: The step's update also names the result.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    ShowOwnEnd,
 }

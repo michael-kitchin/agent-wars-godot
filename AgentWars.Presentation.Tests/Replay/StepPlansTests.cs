@@ -33,48 +33,65 @@ public sealed class StepPlansTests
     [Fact]
     public void TheCameraFollowsWhereTheStepIs()
     {
-        Assert.Equal([StepPart.Show], StepPlans.For(Frame(null), null, false, false).Parts);
-        Assert.Equal([StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("a"), null, false, false).Parts);
-        Assert.Equal([StepPart.LeaveBattle, StepPart.Show], StepPlans.For(Frame(null), "a", false, false).Parts);
-        Assert.Equal([StepPart.LeaveBattle, StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("b"), "a", false, false).Parts);
-        Assert.Equal([StepPart.Show], StepPlans.For(Frame("a", hasBefore: true), "a", false, false).Parts);
-        Assert.Equal([StepPart.PlayBeat, StepPart.Show], StepPlans.For(Frame("a", hasBefore: true), "a", true, false).Parts);
+        Assert.Equal([StepPart.Show], StepPlans.For(Frame(null), null, false, false, false).Parts);
+        Assert.Equal([StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("a"), null, false, false, false).Parts);
+        Assert.Equal([StepPart.LeaveBattle, StepPart.Show], StepPlans.For(Frame(null), "a", false, false, false).Parts);
+        Assert.Equal([StepPart.LeaveBattle, StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("b"), "a", false, false, false).Parts);
+        Assert.Equal([StepPart.Show], StepPlans.For(Frame("a", hasBefore: true), "a", false, false, false).Parts);
+        Assert.Equal([StepPart.PlayBeat, StepPart.Show], StepPlans.For(Frame("a", hasBefore: true), "a", true, false, false).Parts);
     }
 
     /// <summary>Play from the last beat of one battle into the next shows the end first and then enters the other.</summary>
     [Fact]
     public void PlayRunsTheBattlesEndBeforeTheNextBattle()
     {
-        StepPlan plan = StepPlans.For(Frame("b", ended: "a"), "a", true, false);
+        StepPlan plan = StepPlans.For(Frame("b", ended: "a"), "a", true, false, false);
 
         Assert.Equal([StepPart.PlayBattleEnd, StepPart.LeaveBattle, StepPart.EnterBattle, StepPart.Show], plan.Parts);
         Assert.True(plan.TakesTime);
     }
 
+    /// <summary>A battle that ends the timeline shows its own end, and only Play animates it. Any other beat leaves the end to the next step.</summary>
+    [Fact]
+    public void TheLastStepShowsHowItsOwnBattleEnded()
+    {
+        ReplayFrame frame = Frame("a") with { OwnBattleEnd = new BattleEndFrame(Board("a"), new BeatPlayback(), null) };
+
+        StepPlan played = StepPlans.For(frame, "a", true, false, isLast: true);
+        StepPlan stepped = StepPlans.For(frame, "a", false, false, isLast: true);
+
+        Assert.Equal([StepPart.Show, StepPart.PlayOwnEnd, StepPart.ShowOwnEnd], played.Parts);
+        Assert.True(played.TakesTime);
+        Assert.Equal([StepPart.Show, StepPart.ShowOwnEnd], stepped.Parts);
+        Assert.False(stepped.TakesTime);
+        Assert.Equal([StepPart.Show], StepPlans.For(frame, "a", true, false, isLast: false).Parts);
+        Assert.Equal([StepPart.Show], StepPlans.For(Frame("a"), "a", true, false, isLast: true).Parts);
+    }
+
     /// <summary>A turn's step after its Ready battle leaves the battle and plays no turn.</summary>
     [Fact]
     public void ATurnAfterItsReadyBattlePlaysNoTurn() =>
-        Assert.Equal([StepPart.LeaveBattle, StepPart.Show], StepPlans.For(Frame(null), "a", true, false).Parts);
+        Assert.Equal([StepPart.LeaveBattle, StepPart.Show], StepPlans.For(Frame(null), "a", true, false, false).Parts);
 
     /// <summary>Play runs the turn's lead-in on the world map, and before the battle when the step is a beat. A drag shows no animation.</summary>
     [Fact]
     public void OnlyPlayRunsTheTurnsLeadIn()
     {
-        Assert.Equal([StepPart.PlayTurn, StepPart.Show], StepPlans.For(Frame(null, playsTurn: true), null, true, false).Parts);
-        Assert.Equal([StepPart.LeaveBattle, StepPart.PlayTurn, StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("b", playsTurn: true), "a", true, false).Parts);
-        Assert.Equal([StepPart.Show], StepPlans.For(Frame(null, playsTurn: true), null, false, false).Parts);
+        Assert.Equal([StepPart.PlayTurn, StepPart.Show], StepPlans.For(Frame(null, playsTurn: true), null, true, false, false).Parts);
+        Assert.Equal([StepPart.LeaveBattle, StepPart.PlayTurn, StepPart.EnterBattle, StepPart.Show], StepPlans.For(Frame("b", playsTurn: true), "a", true, false, false).Parts);
+        Assert.Equal([StepPart.Show], StepPlans.For(Frame(null, playsTurn: true), null, false, false, false).Parts);
     }
 
     /// <summary>A drag and reduced motion cut, so a return to the world map takes no time.</summary>
     [Fact]
     public void ACutBackToTheWorldMapTakesNoTime()
     {
-        StepPlan cut = StepPlans.For(Frame(null), "a", false, cuts: true);
-        StepPlan glide = StepPlans.For(Frame(null), "a", false, cuts: false);
+        StepPlan cut = StepPlans.For(Frame(null), "a", false, cuts: true, isLast: false);
+        StepPlan glide = StepPlans.For(Frame(null), "a", false, cuts: false, isLast: false);
 
         Assert.True(cut.Cuts);
         Assert.False(cut.TakesTime);
         Assert.True(glide.TakesTime);
-        Assert.True(StepPlans.For(Frame("a"), null, false, cuts: true).TakesTime);
+        Assert.True(StepPlans.For(Frame("a"), null, false, cuts: true, isLast: false).TakesTime);
     }
 }

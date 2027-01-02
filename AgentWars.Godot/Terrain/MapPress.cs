@@ -13,4 +13,15 @@ namespace AgentWars.Godot.Terrain;
 /// <param name="Shift">Whether Shift was held.</param>
 /// <param name="TimeMs">The engine's tick count when the event arrived.</param>
 /// <param name="DoubleClick">Whether the press was the second of a double-click.</param>
-internal readonly record struct MapPress(Vector2 Position, bool Shift, long TimeMs, bool DoubleClick);
+internal readonly record struct MapPress(Vector2 Position, bool Shift, long TimeMs, bool DoubleClick)
+{
+    /// <summary>Describes a left button event for the map input.</summary>
+    /// <remarks>
+    /// <para>Purpose: Collects the position, Shift, time and double-click flag of an event in one value.</para>
+    /// <para>When to use: On a press and on its release.</para>
+    /// <para>Expected outcome: A press with the engine's tick count as its time.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="button">The button event.</param>
+    public static MapPress Of(InputEventMouseButton button) => new(button.Position, button.ShiftPressed, (long)Time.GetTicksMsec(), button.DoubleClick);
+}

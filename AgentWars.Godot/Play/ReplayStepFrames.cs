@@ -38,7 +38,8 @@ internal static class ReplayStepFrames
             Step = step.Step,
             PlaysTurn = step.PlaysTurn,
             Battle = step.Battle is { } battle ? new BattleFrame(battle.View, battle.ViewBefore, battle.Playback) : null,
-            BattleEnd = step.BattleEnd is { } end ? new BattleEndFrame(end.View, end.Playback, end.EndReason) : null,
+            BattleEnd = EndOf(step.BattleEnd),
+            OwnBattleEnd = EndOf(step.OwnBattleEnd),
             View = step.View,
             ViewBefore = step.ViewBefore,
             Playback = step.Playback,
@@ -50,4 +51,8 @@ internal static class ReplayStepFrames
             Observing = allSides,
         });
     }
+
+    /// <summary>Hands on the host's battle end, or null.</summary>
+    /// <param name="end">The host's part.</param>
+    private static BattleEndFrame? EndOf(BattleEndPart? end) => end is null ? null : new BattleEndFrame(end.View, end.Playback, end.EndReason);
 }

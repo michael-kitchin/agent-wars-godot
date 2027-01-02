@@ -34,6 +34,9 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
     /// <summary>The ID of the battle that the scene shows.</summary>
     private string? _held;
 
+    /// <summary>The units of the board that was drawn last, or null before the first.</summary>
+    private BattleUnitBoard? _board;
+
     /// <summary>The world around the beat on screen.</summary>
     private StageWorld? _world;
 
@@ -162,7 +165,8 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
             return;
         }
 
-        BattleView after = BattleOutcome.After(end.View, end.Playback, end.EndReason);
+        // No beat followed, so the header keeps the number of the last one, which is also the number of the step.
+        BattleView after = BattleOutcome.After(end.View, end.Playback, end.EndReason) with { Beat = end.View.Beat };
         Animate(end.View, after, end.Playback, end.View.Beat);
     }
 
@@ -189,6 +193,15 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
             }
 
             Free();
+        }
+
+        // When the whole program closes, the world map's camera has left the tree before this runs, and nobody will see it again.
+        if (!world.IsInsideTree())
+        {
+            _saved = null;
+            _returning = null;
+            _glideLeft = 0.0;
+            return;
         }
 
         if (_saved is { } saved)
@@ -345,6 +358,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
         _map.QueueFree();
         _map = null;
         _held = null;
+        _board = null;
     }
 
     /// <summary>Draws a view on the scene, and frames the units when Follow units is on.</summary>
@@ -352,10 +366,26 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
     {
         BattleUnitBoard board = BoardOf(view);
         _map!.Show(board, view);
+        _board = board;
         _dressing.Show(_map, view, _world!, false);
         if (ReplayFollow.On)
         {
             _map.FitUnits(board);
+        }
+    }
+
+    /// <summary>Fits the camera to the units of the beat on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: Follow units fits at once when the player turns it on.</para>
+    /// <para>When to use: While a battle covers the map.</para>
+    /// <para>Expected outcome: The battle's camera glides to its units. Nothing happens while the first scene loads or a beat plays, because the next picture fits by itself.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void FitUnits()
+    {
+        if (_map is not null && _board is not null && !_player.Playing)
+        {
+            _map.FitUnits(_board);
         }
     }
 

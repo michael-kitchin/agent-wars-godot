@@ -56,7 +56,7 @@ public sealed class ReplayFrames : IReplayFrameSource
     /// <para>Purpose: The player asks every frame source the same way.</para>
     /// <para>When to use: When the player wants a step it does not hold.</para>
     /// <para>Expected outcome: A task that ends with the frame, or faults as <see cref="Read"/> does.</para>
-    /// <para>Exceptions: The task faults with <see cref="RecordingException"/> for a damaged turn and <see cref="ArgumentOutOfRangeException"/> for a step that does not exist.</para>
+    /// <para>Exceptions: The task faults with <see cref="RecordingException"/> for a damaged step and <see cref="ArgumentOutOfRangeException"/> for a step that does not exist.</para>
     /// </remarks>
     /// <param name="index">The step, from 0.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
@@ -67,7 +67,7 @@ public sealed class ReplayFrames : IReplayFrameSource
     /// <para>Purpose: Builds both boards with every side visible, and the animation with its sight lines and hexes lost without a fight.</para>
     /// <para>When to use: On a worker, for each step that is shown.</para>
     /// <para>Expected outcome: The frame, from the cache when it is there.</para>
-    /// <para>Exceptions: <see cref="RecordingException"/> for a damaged turn. <see cref="ArgumentOutOfRangeException"/> for a step that does not exist.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> for a damaged step. <see cref="ArgumentOutOfRangeException"/> for a step that does not exist.</para>
     /// </remarks>
     /// <param name="step">The step, from 0.</param>
     public ReplayFrame Read(int step)
@@ -109,8 +109,13 @@ public sealed class ReplayFrames : IReplayFrameSource
             Mercenaries = turn.Mercenaries,
             PlaysTurn = step.PlaysTurn,
             Battle = step.Battle is { } beat ? new BattleFrame(beat.View, beat.ViewBefore, beat.Playback) : null,
-            BattleEnd = step.BattleEnd is { } end ? new BattleEndFrame(end.View, end.Playback, end.EndReason) : null,
+            BattleEnd = EndOf(step.BattleEnd),
+            OwnBattleEnd = EndOf(step.OwnBattleEnd),
             Observing = true,
         });
     }
+
+    /// <summary>Hands on a recorded battle's end, or null.</summary>
+    /// <param name="end">The recorded end.</param>
+    private static BattleEndFrame? EndOf(RecordedBattleEnd? end) => end is null ? null : new BattleEndFrame(end.View, end.Playback, end.EndReason);
 }

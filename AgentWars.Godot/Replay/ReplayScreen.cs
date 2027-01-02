@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
+using AgentWars.Core.Views;
 using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
@@ -48,7 +49,6 @@ internal sealed partial class ReplayScreen : Node
     /// <summary>The frame on screen, or null before the first one.</summary>
     private ReplayFrame? _frame;
 
-    /// <summary>Whether Follow units is on, kept until the program closes and across recordings.</summary>
     /// <summary>How far the player moved the panel from its home at the bottom left, kept until the program closes and not saved.</summary>
     private static Vector2 _shift;
 
@@ -119,10 +119,10 @@ internal sealed partial class ReplayScreen : Node
     /// <remarks>
     /// <para>Purpose: A screenshot waits for it.</para>
     /// <para>When to use: By the screenshot node, through the game client.</para>
-    /// <para>Expected outcome: True once the map has drawn a board.</para>
+    /// <para>Expected outcome: True once the map has drawn a board and the first step, which can be a beat, is on screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool IsDrawn => _map?.IsDrawn == true;
+    public bool IsDrawn => _map?.IsDrawn == true && _player?.HasOpened == true;
 
     /// <summary>Stops listening to the settings.</summary>
     /// <remarks>
@@ -268,11 +268,13 @@ internal sealed partial class ReplayScreen : Node
         _chrome.Update(Opened.Loaded.Map, frame.View, frame.Board, seats, null);
         _tips?.SetView(Opened.Loaded.Map, frame.View, null);
         _map.Inspection.SetView(Opened.Loaded.Map, frame.View, null);
-        bool shows = ReplayPanelModel.ShowsResult(Opened.Frames.Steps.IndexOf(frame.Step), Opened.Frames.Steps.Length, frame.View.Result is not null);
-        SeatId? viewer = frame.View.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
+        // The result belongs to the match and not to the step, whose view is an earlier one when the last step is a beat.
+        MatchView final = Opened.Final;
+        bool shows = ReplayPanelModel.ShowsResult(Opened.Frames.Steps.IndexOf(frame.Step), Opened.Frames.Steps.Length, final.Result is not null);
+        SeatId? viewer = final.Seats.Where(seat => seat.Kind == SeatKind.Human).Select(seat => (SeatId?)seat.Id).FirstOrDefault();
         _result.Present(
-            shows ? EndDialogs.MatchOver(Opened.Loaded.Map, frame.View, viewer) : null,
-            shows ? MatchResults.Build(Opened.Loaded.Map, frame.View, viewer, [.. Opened.Recording.Commanders.Select(StandingCommander.From)]) : null);
+            shows ? EndDialogs.MatchOver(Opened.Loaded.Map, final, viewer) : null,
+            shows ? MatchResults.Build(Opened.Loaded.Map, final, viewer, [.. Opened.Recording.Commanders.Select(StandingCommander.From)]) : null);
         _chrome.Minimap.Visible = !shows;
     }
 

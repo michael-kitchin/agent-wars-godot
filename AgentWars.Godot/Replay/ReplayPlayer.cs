@@ -75,7 +75,7 @@ internal sealed class ReplayPlayer
         _frames = frames;
         _map = map;
         _chrome = chrome;
-        _director = new StepDirector(map, chrome, past) { ShowChrome = updateChrome, Completed = StepDone };
+        _director = new StepDirector(map, chrome, past) { ShowChrome = updateChrome, ShowOwnEnd = frame => OwnEndReached?.Invoke(frame), Completed = StepDone };
         _sequence = new ReplaySequence(frames.Steps.Length, step);
         _announced = _sequence.Position;
     }
@@ -89,14 +89,23 @@ internal sealed class ReplayPlayer
     /// </remarks>
     public event Action? Changed;
 
+    /// <summary>Raised when the last step's own battle is to say how it ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: No later step can put up that battle's result and its last losses.</para>
+    /// <para>When to use: The replay over a match listens. A recording shows no updates.</para>
+    /// <para>Expected outcome: Raised once each time the step shows, after its last beat when Play runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public event Action<ReplayFrame>? OwnEndReached;
+
     /// <summary>The position of the replay.</summary>
     public ReplayPosition Position => _sequence.Position;
 
     /// <summary>The step that the slider chose and that is not on screen yet.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>sliderThumbPinned</c>. The thumb stays where a key or a release put it while the turns behind it load, so a held key keeps moving it.</para>
+    /// <para>Purpose: Ports <c>sliderThumbPinned</c>. The thumb stays where a key or a release put it while the steps behind it load, so a held key keeps moving it.</para>
     /// <para>When to use: For every redraw of the panel.</para>
-    /// <para>Expected outcome: A step, or null when the thumb belongs on the turn on screen.</para>
+    /// <para>Expected outcome: A step, or null when the thumb belongs on the step on screen.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int? ThumbStep => _isFromSlider ? _chosen ?? _sequence.WantedStep : null;
@@ -114,6 +123,15 @@ internal sealed class ReplayPlayer
         set => _director.Follow = value;
     }
 
+    /// <summary>Gets whether the first step is on screen, or could not be shown.</summary>
+    /// <remarks>
+    /// <para>Purpose: A screenshot of a recording that opens on a beat waits for the battle's scene.</para>
+    /// <para>When to use: After <see cref="ShowFirst"/>.</para>
+    /// <para>Expected outcome: False until the first run has ended, and true from then on.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool HasOpened { get; private set; }
+
     /// <summary>Shows the frame that opens the recording.</summary>
     /// <remarks>
     /// <para>Purpose: The first picture frames the camera as a watched match's first view and honors the <c>look</c> option.</para>
@@ -125,17 +143,18 @@ internal sealed class ReplayPlayer
     /// <param name="look">The hex that the <c>look</c> option names, or null.</param>
     public void ShowFirst(ReplayFrame frame, HexCell? look)
     {
-        if (!frame.Step.IsBeat)
+        // A recording that opens on a beat has no world map yet, and the camera goes back to that map after the battle.
+        if (!frame.Step.IsBeat || !_map.IsDrawn)
         {
             _director.Open(frame.Board, look);
         }
 
-        _director.Run(frame, StepPlans.For(frame, _director.Shown, false, true));
+        _director.Run(frame, StepPlans.For(frame, _director.Shown, false, true, IsLast(frame)));
     }
 
     /// <summary>Goes to a step at once.</summary>
     /// <remarks>
-    /// <para>Purpose: Rewind, the step buttons and Fast forward show the turn without an animation.</para>
+    /// <para>Purpose: Rewind, the step buttons and Fast forward show the step without an animation.</para>
     /// <para>When to use: When one of them is pressed. It is ignored while playing or loading.</para>
     /// <para>Expected outcome: The step loads and is shown.</para>
     /// <para>Exceptions: None.</para>
@@ -150,9 +169,9 @@ internal sealed class ReplayPlayer
 
     /// <summary>Starts a drag of the slider.</summary>
     /// <remarks>
-    /// <para>Purpose: The drag previews each turn it passes, at most one start every 250 ms.</para>
+    /// <para>Purpose: The drag previews each step it passes, at most one start every 250 ms.</para>
     /// <para>When to use: When the thumb is pressed.</para>
-    /// <para>Expected outcome: The drag is known, with the turn on screen as its origin.</para>
+    /// <para>Expected outcome: The drag is known, with the step on screen as its origin.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SliderPressed()
@@ -174,9 +193,9 @@ internal sealed class ReplayPlayer
 
     /// <summary>Lets go of the thumb.</summary>
     /// <remarks>
-    /// <para>Purpose: A press without a move changes nothing. Otherwise the chosen turn is shown after a preview that is still loading, and the one that waits behind it is dropped. That holds also for the turn where the drag began.</para>
+    /// <para>Purpose: A press without a move changes nothing. Otherwise the chosen step is shown after a preview that is still loading, and the one that waits behind it is dropped. That holds also for the step where the drag began.</para>
     /// <para>When to use: When the thumb is released.</para>
-    /// <para>Expected outcome: The chosen turn is on screen once the loads are over.</para>
+    /// <para>Expected outcome: The chosen step is on screen once the loads are over.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void SliderReleased()
@@ -188,9 +207,9 @@ internal sealed class ReplayPlayer
         Announce();
     }
 
-    /// <summary>Goes to the turn that the slider's keys chose.</summary>
+    /// <summary>Goes to the step that the slider's keys chose.</summary>
     /// <remarks>
-    /// <para>Purpose: Arrow keys, Home, End, Page Up and Page Down move the focused slider directly, with no previews. A key that comes while an earlier turn still loads is not lost: the newest step is shown next.</para>
+    /// <para>Purpose: Arrow keys, Home, End, Page Up and Page Down move the focused slider directly, with no previews. A key that comes while an earlier step still loads is not lost: the newest step is shown next.</para>
     /// <para>When to use: When a key changed the slider's value.</para>
     /// <para>Expected outcome: The step loads and is shown, and the thumb stays on it until then.</para>
     /// <para>Exceptions: None.</para>
@@ -211,7 +230,7 @@ internal sealed class ReplayPlayer
 
     /// <summary>Whether the recording plays over and over by itself, which a frame-time measurement needs.</summary>
     /// <remarks>
-    /// <para>Purpose: With <see cref="LoopStep"/>, Process starts playing from that turn and, at the last turn, goes back to it and plays again.</para>
+    /// <para>Purpose: With <see cref="LoopStep"/>, Process starts playing from that step and, at the last step, goes back to it and plays again.</para>
     /// <para>When to use: Only for a measurement.</para>
     /// <para>Expected outcome: The recording never stays stopped.</para>
     /// <para>Exceptions: None.</para>
@@ -220,14 +239,14 @@ internal sealed class ReplayPlayer
 
     /// <summary>The step that a looping recording starts again from.</summary>
     /// <remarks>
-    /// <para>Purpose: The first measured turn.</para>
+    /// <para>Purpose: The first measured step.</para>
     /// <para>When to use: With <see cref="Loops"/>.</para>
     /// <para>Expected outcome: The step that playing starts from.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public int LoopStep { get; set; }
 
-    /// <summary>Starts playing, or asks playing to stop after this turn.</summary>
+    /// <summary>Starts playing, or asks playing to stop after this step.</summary>
     /// <remarks>
     /// <para>Purpose: The one button is Play, and Pause while playing.</para>
     /// <para>When to use: When Play or Pause is pressed.</para>
@@ -289,9 +308,9 @@ internal sealed class ReplayPlayer
         Announce();
     }
 
-    /// <summary>Starts playing from the loop's first turn, and again when the recording has ended.</summary>
+    /// <summary>Starts playing from the loop's first step, and again when the recording has ended.</summary>
     /// <remarks>
-    /// <para>Purpose: A measurement plays turns by itself for as long as it measures.</para>
+    /// <para>Purpose: A measurement plays the steps by itself for as long as it measures.</para>
     /// <para>When to use: Every frame, after the sequence has moved on.</para>
     /// <para>Expected outcome: Nothing changes unless <see cref="Loops"/> is set and the player is idle.</para>
     /// <para>Exceptions: None.</para>
@@ -330,7 +349,7 @@ internal sealed class ReplayPlayer
 
     /// <summary>Takes the frame of a finished read.</summary>
     /// <remarks>
-    /// <para>Purpose: A read that failed ends playing, keeps the last good turn on screen and shows the toast. A read for a step that is no longer wanted is dropped by the sequence.</para>
+    /// <para>Purpose: A read that failed ends playing, keeps the last good step on screen and shows the toast. A read for a step that is no longer wanted is dropped by the sequence.</para>
     /// <para>When to use: Every frame.</para>
     /// <para>Expected outcome: The sequence knows that the step loaded or failed.</para>
     /// <para>Exceptions: None. Only the type of an error is logged, because its message can quote the file.</para>
@@ -346,7 +365,7 @@ internal sealed class ReplayPlayer
         _read = null;
         if (read.IsFaulted || read.IsCanceled)
         {
-            GameLog.Info("A recorded turn could not be read ({0})", TaskFaults.NameOf(read, "canceled"));
+            GameLog.Info("A recorded step could not be read ({0})", TaskFaults.NameOf(read, "canceled"));
             if (_sequence.WantedStep == step)
             {
                 _chrome.Toast(ReplayAvailability.StepFailed);
@@ -383,9 +402,9 @@ internal sealed class ReplayPlayer
         }
     }
 
-    /// <summary>Shows the turn that a released drag or a key chose, once no preview is loading.</summary>
+    /// <summary>Shows the step that a released drag or a key chose, once no preview is loading.</summary>
     /// <remarks>
-    /// <para>Purpose: Letting go waits for a preview that is still loading and then shows the chosen turn.</para>
+    /// <para>Purpose: Letting go waits for a preview that is still loading and then shows the chosen step.</para>
     /// <para>When to use: After a release and every frame.</para>
     /// <para>Expected outcome: The chosen step is wanted, or already on screen.</para>
     /// <para>Exceptions: None.</para>
@@ -438,11 +457,15 @@ internal sealed class ReplayPlayer
 
     /// <summary>Makes the plan of a frame from what is on screen. A slider drag and reduced motion cut.</summary>
     private StepPlan Plan(ReplayFrame frame, bool playing) =>
-        StepPlans.For(frame, _director.Shown, playing, _preview.IsDragging || AgentWars.Godot.Chrome.MotionSetting.Reduced);
+        StepPlans.For(frame, _director.Shown, playing, _preview.IsDragging || AgentWars.Godot.Chrome.MotionSetting.Reduced, IsLast(frame));
+
+    /// <summary>Tells whether a frame is that of the last step.</summary>
+    private bool IsLast(ReplayFrame frame) => _frames.Steps[^1] == frame.Step;
 
     /// <summary>Lets the sequence go on after a step was shown, or goes back to the last good step.</summary>
     private void StepDone(ReplayFrame frame, bool shown)
     {
+        HasOpened = true;
         if (shown)
         {
             _good = frame;

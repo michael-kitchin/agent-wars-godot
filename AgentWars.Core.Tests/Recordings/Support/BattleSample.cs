@@ -13,6 +13,13 @@ namespace AgentWars.Core.Tests.Recordings.Support;
 /// <param name="map">The map, which has at least two homes.</param>
 public sealed class BattleSample(GameMap map)
 {
+    /// <summary>The hex of the first battle, where the extra units stand too.</summary>
+    /// <remarks>
+    /// <para>Purpose: The snapshots of a turn must differ, so that a test can tell which one a step shows.</para>
+    /// <para>When to use: By <see cref="WithUnits"/>.</para>
+    /// <para>Expected outcome: A home hex of the first home.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HexCell _first = map.Homes[0].Hexes[0];
 
     /// <summary>Gets the battle picked after Ready.</summary>
@@ -56,6 +63,13 @@ public sealed class BattleSample(GameMap map)
         return builder.AddResult(2, new { success = true }).AddSnapshot(3, SnapshotFactory.Create(map, 3));
     }
 
+    /// <summary>Makes a snapshot of turn 2 with some extra units.</summary>
+    /// <remarks>
+    /// <para>Purpose: The number of units tells the snapshots of the turn apart.</para>
+    /// <para>When to use: By <see cref="Build"/>.</para>
+    /// <para>Expected outcome: The snapshot.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Dictionary<string, object?> WithUnits(int extra)
     {
         Dictionary<string, object?> snapshot = SnapshotFactory.Create(map, 2);

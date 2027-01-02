@@ -14,7 +14,7 @@ namespace AgentWars.Godot.Play;
 /// <summary>Shows the update toast and the message window for the steps of a replay of the running match.</summary>
 /// <remarks>
 /// <para>Purpose: The reference shows both on each step of its replay and files nothing. The port does the same for a match played here and keeps recordings of the Electron game to facts only.</para>
-/// <para>When to use: Playback calls it after each step lands, except the first, and closes it when it ends.</para>
+/// <para>When to use: Playback calls it as each step shows, the first included, and closes it when it ends.</para>
 /// <para>Expected outcome: The toast shows the step's summary and the window the lines that this seat already received for that turn or beat, and the update of a battle that ended before the step. No entry is filed and no line is marked read.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
@@ -40,7 +40,7 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
         {
             // Noted first, so a unit lost before this client loaded the match still shows its flag.
             log.NoteBirths(frame.Births);
-            ReportText? update = ReplayEnding.Before(Ending(frame, viewer), MatchReports.StepText(map, frame.View, frame.Reports, viewer));
+            ReportText? update = ReplayEnding.Joined(Ending(frame, frame.BattleEnd, viewer), MatchReports.StepText(map, frame.View, frame.Reports, viewer));
             log.ShowOnly(map, update);
             shown = update is not null;
         }
@@ -73,12 +73,7 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
             return false;
         }
 
-        MatchView strategic = frame.View;
-        ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
-        ReportText? own = beat is { Before: { } before, Playback: { } playback }
-            ? BeatReport.Build(new BeatReportInput(before, beat.View, playback, viewer, order, owner => SideNames.Of(map, strategic, owner)))
-            : null;
-        ReportText? update = ReplayEnding.Before(Ending(frame, viewer), own);
+        ReportText? update = Update(frame, beat, viewer);
         reports()?.ShowOnly(map, update);
         bool shown = update is not null;
         if (messages() is { } window)
@@ -91,9 +86,37 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
         return shown;
     }
 
-    /// <summary>The update of a battle that ended before a step.</summary>
-    private ReportText? Ending(ReplayFrame frame, SeatId? viewer) =>
-        ReplayEnding.Of(frame.BattleEnd, [.. frame.View.Seats.Select(seat => seat.Id)], frame.Board.IsObserving ? null : viewer, owner => SideNames.Of(map, frame.View, owner));
+    /// <summary>Shows a beat's update again, followed by how its own battle ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: On the last step of the timeline, no later step can name the result.</para>
+    /// <para>When to use: After <see cref="Step"/>, when the picture of the last step is up and its last beat has played or is not to play.</para>
+    /// <para>Expected outcome: The toast holds the beat's own update and then the battle's end. The message window stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The step.</param>
+    /// <param name="viewer">The seat that plays, or null for an observer.</param>
+    public void StepWithOwnEnd(ReplayFrame frame, SeatId? viewer)
+    {
+        if (frame.Battle is { } beat)
+        {
+            reports()?.ShowOnly(map, ReplayEnding.Joined(Update(frame, beat, viewer), Ending(frame, frame.OwnBattleEnd, viewer)));
+        }
+    }
+
+    /// <summary>The update of a beat step: a battle that ended before it, then the losses that led to it.</summary>
+    private ReportText? Update(ReplayFrame frame, BattleFrame beat, SeatId? viewer)
+    {
+        MatchView strategic = frame.View;
+        ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
+        ReportText? own = beat is { Before: { } before, Playback: { } playback }
+            ? BeatReport.Build(new BeatReportInput(before, beat.View, playback, viewer, order, owner => SideNames.Of(map, strategic, owner)))
+            : null;
+        return ReplayEnding.Joined(Ending(frame, frame.BattleEnd, viewer), own);
+    }
+
+    /// <summary>The update of a battle that ended.</summary>
+    private ReportText? Ending(ReplayFrame frame, BattleEndFrame? end, SeatId? viewer) =>
+        ReplayEnding.Of(end, [.. frame.View.Seats.Select(seat => seat.Id)], frame.Board.IsObserving ? null : viewer, owner => SideNames.Of(map, frame.View, owner));
 
     /// <summary>Closes the toast and the window.</summary>
     /// <remarks>

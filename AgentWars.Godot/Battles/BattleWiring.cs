@@ -181,7 +181,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <summary>Reads a battle view as the tips and the popup of a battle need it.</summary>
     /// <remarks>
     /// <para>Purpose: A watcher has no order input, so it builds its own.</para>
-    /// <para>When to use: For a watched battle and for a beat of the replay.</para>
+    /// <para>When to use: For a watched battle.</para>
     /// <para>Expected outcome: The view's sub-units as the viewer sees them, or from a party's side for an observer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

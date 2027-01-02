@@ -81,6 +81,17 @@ internal static class HostMessageLimits
     private static bool Accepts(LobbySeat seat) =>
         (seat.PlayerName is null || Text(seat.PlayerName)) && (seat.HomeId is null || Text(seat.HomeId)) && Text(seat.CommanderName) && (seat.Model is null || Text(seat.Model));
 
+    /// <summary>Checks a list of steps: its runs, the sum of their counts and the text of each battle.</summary>
+    private static bool Accepts(ReplayTimelineUpdate timeline) =>
+        Within(timeline.Runs, MaxTimelineRuns)
+        && timeline.Runs.All(run => run is { Count: >= 1 } && (run.Battle is null || Text(run.Battle)))
+        && timeline.Runs.Sum(run => (long)run.Count) <= MaxTimelineSteps
+        && (timeline.Refusal is null || Text(timeline.Refusal));
+
+    /// <summary>Checks the battle names of a step.</summary>
+    private static bool Accepts(ReplayStepUpdate step) =>
+        (step.Step.Battle is null || Text(step.Step.Battle)) && (step.Battle is null || Text(step.Battle.View.Id)) && (step.BattleEnd is null || Text(step.BattleEnd.View.Id)) && (step.OwnBattleEnd is null || Text(step.OwnBattleEnd.View.Id));
+
     /// <summary>Tells whether a list exists and is not too long.</summary>
     /// <remarks>
     /// <para>Purpose: A list that the codec left default would fail when it is read.</para>
@@ -91,17 +102,6 @@ internal static class HostMessageLimits
     /// <typeparam name="T">The kind of item.</typeparam>
     /// <param name="list">The list.</param>
     /// <param name="bound">The most items.</param>
-    /// <summary>Checks a list of steps: its runs, the sum of their counts and the text of each battle.</summary>
-    private static bool Accepts(ReplayTimelineUpdate timeline) =>
-        Within(timeline.Runs, MaxTimelineRuns)
-        && timeline.Runs.All(run => run is { Count: >= 1 } && (run.Battle is null || Text(run.Battle)))
-        && timeline.Runs.Sum(run => (long)run.Count) <= MaxTimelineSteps
-        && (timeline.Refusal is null || Text(timeline.Refusal));
-
-    /// <summary>Checks the battle names of a step.</summary>
-    private static bool Accepts(ReplayStepUpdate step) =>
-        (step.Step.Battle is null || Text(step.Step.Battle)) && (step.Battle is null || Text(step.Battle.View.Id)) && (step.BattleEnd is null || Text(step.BattleEnd.View.Id));
-
     private static bool Within<T>(ImmutableArray<T> list, int bound) => !list.IsDefault && list.Length <= bound;
 
     /// <summary>Tells whether a text exists and is not too long.</summary>

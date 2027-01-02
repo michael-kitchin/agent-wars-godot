@@ -29,10 +29,10 @@ public sealed class ReplaySequence(int stepCount, int index)
         /// <summary>Not playing.</summary>
         Idle,
 
-        /// <summary>Holding the shown turn, and then waiting for the next one to load.</summary>
+        /// <summary>Holding the shown step, and then waiting for the next one to load.</summary>
         Holding,
 
-        /// <summary>Running the animation into the shown turn.</summary>
+        /// <summary>Running the animation into the shown step.</summary>
         Animating,
     }
 
@@ -81,7 +81,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public int? WantedStep => _wanted;
 
-    /// <summary>Tells whether the animation into the shown turn runs.</summary>
+    /// <summary>Tells whether the animation into the shown step runs.</summary>
     /// <remarks>
     /// <para>Purpose: The client ticks the animation only then.</para>
     /// <para>When to use: On each tick.</para>
@@ -92,7 +92,7 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>Asks to show a step, as a button or the step field does.</summary>
     /// <remarks>
-    /// <para>Purpose: Stepping and jumping show the turn at once, with no animation.</para>
+    /// <para>Purpose: Stepping and jumping show the step at once, with no animation.</para>
     /// <para>When to use: When a step button, the step field or a released slider asks for a step.</para>
     /// <para>Expected outcome: <see cref="WantedStep"/> names the step. Ignored while playing, while another load is wanted, for the shown step and for a step that does not exist.</para>
     /// <para>Exceptions: None.</para>
@@ -128,7 +128,7 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>Starts playing.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the shown turn for <see cref="HoldMs"/>, then shows the next one with its animation, and goes on until the last step.</para>
+    /// <para>Purpose: Holds the shown step for <see cref="HoldMs"/>, then shows the next one with its animation, and goes on until the last step.</para>
     /// <para>When to use: When Play is pressed.</para>
     /// <para>Expected outcome: Playing, with the next step wanted. Ignored on the last step, while a load is wanted and while already playing.</para>
     /// <para>Exceptions: None.</para>
@@ -147,7 +147,7 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>Asks playing to stop.</summary>
     /// <remarks>
-    /// <para>Purpose: Pause takes effect when the running animation or hold ends, as the tip says: "Stop after this turn."</para>
+    /// <para>Purpose: Pause takes effect when the running animation or hold ends, as the tip says: "Stop after this step."</para>
     /// <para>When to use: When Pause is pressed.</para>
     /// <para>Expected outcome: Playing ends at the end of the hold or the animation. Ignored when not playing.</para>
     /// <para>Exceptions: None.</para>

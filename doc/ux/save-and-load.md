@@ -86,7 +86,7 @@ Escape is Cancel on the panel, the question and the seat dialog. Save has no key
 
 - **Writing.** The copy is made on a worker, from the match's writer, so the match goes on and the turn does not wait. A second save waits until the first ends.
 - **Listing and inspecting.** The panel lists the folder on a worker, and a chosen file is read on a worker before the seat dialog or the load. Another choice made while a file is read is ignored.
-- **Finished match.** The file is complete, so the copy can be loaded and replayed later: load it, and P or Playback… steps through every turn with no fog ([replay-panel.md](replay-panel.md)). A finished match loads like any other.
+- **Finished match.** The file is complete, so the copy can be loaded and replayed later: load it, and P or Playback… steps through every turn and battle with no fog ([replay-panel.md](replay-panel.md)). A finished match loads like any other.
 
 ## Invariants
 

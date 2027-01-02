@@ -3,7 +3,7 @@ using AgentWars.Presentation.Playback;
 
 namespace AgentWars.Presentation.Replay;
 
-/// <summary>Turns the facts of a turn into the frame that the replay shows.</summary>
+/// <summary>Turns the facts of a step into the frame that the replay shows.</summary>
 /// <remarks>
 /// <para>Purpose: The boards before and after, the playback script and the sight lines are made the same way for an Electron recording and for the host's replay of the port's own match.</para>
 /// <para>When to use: By a frame source, on a worker.</para>
@@ -16,10 +16,10 @@ public static class ReplayFrameBuilder
     /// <remarks>
     /// <para>Purpose: One place for the frame's parts.</para>
     /// <para>When to use: For each step that is read.</para>
-    /// <para>Expected outcome: The frame of the turn.</para>
+    /// <para>Expected outcome: The frame of the step.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
     /// </remarks>
-    /// <param name="input">The facts of the turn.</param>
+    /// <param name="input">The facts of the step.</param>
     public static ReplayFrame Build(ReplayFrameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -32,6 +32,6 @@ public static class ReplayFrameBuilder
             script = made.HasContent ? made : null;
         }
 
-        return new ReplayFrame(input.Step, input.View, board, start, script, SightLines.Of(input.Sights)) { Mercenaries = input.Mercenaries, Reports = input.Reports, Births = input.Births, PlaysTurn = input.PlaysTurn, Battle = input.Battle, BattleEnd = input.BattleEnd };
+        return new ReplayFrame(input.Step, input.View, board, start, script, SightLines.Of(input.Sights)) { Mercenaries = input.Mercenaries, Reports = input.Reports, Births = input.Births, PlaysTurn = input.PlaysTurn, Battle = input.Battle, BattleEnd = input.BattleEnd, OwnBattleEnd = input.OwnBattleEnd };
     }
 }

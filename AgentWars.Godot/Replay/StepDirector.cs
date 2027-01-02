@@ -47,6 +47,9 @@ internal sealed class StepDirector(MatchMap map, MatchChrome chrome, PastBattleS
     /// <summary>Gets or sets what shows a frame's view in the interface.</summary>
     public required Action<ReplayFrame> ShowChrome { get; init; }
 
+    /// <summary>Puts up how the last step's own battle ended.</summary>
+    public required Action<ReplayFrame> ShowOwnEnd { get; init; }
+
     /// <summary>Gets or sets what hears that a run ended, with false when its battle could not be shown.</summary>
     public required Action<ReplayFrame, bool> Completed { get; init; }
 
@@ -63,7 +66,16 @@ internal sealed class StepDirector(MatchMap map, MatchChrome chrome, PastBattleS
         set
         {
             _follow = value;
-            if (value && _onMap is not null && past?.Covers != true)
+            if (!value)
+            {
+                return;
+            }
+
+            if (past?.Covers == true)
+            {
+                past.FitUnits();
+            }
+            else if (_onMap is not null)
             {
                 map.FrameUnits(_onMap);
             }
@@ -120,7 +132,7 @@ internal sealed class StepDirector(MatchMap map, MatchChrome chrome, PastBattleS
     /// </remarks>
     public void Hurry()
     {
-        StepPart[] kept = [.. _parts.Where(part => part is not (StepPart.PlayBattleEnd or StepPart.PlayTurn or StepPart.PlayBeat))];
+        StepPart[] kept = [.. _parts.Where(part => part is not (StepPart.PlayBattleEnd or StepPart.PlayTurn or StepPart.PlayBeat or StepPart.PlayOwnEnd))];
         _parts.Clear();
         foreach (StepPart part in kept)
         {
@@ -214,6 +226,13 @@ internal sealed class StepDirector(MatchMap map, MatchChrome chrome, PastBattleS
             case StepPart.PlayBattleEnd when past is not null && frame.BattleEnd is { } end:
                 past.PlayEnd(end);
                 _waiting = () => !past.IsWorking;
+                break;
+            case StepPart.PlayOwnEnd when past is not null && frame.OwnBattleEnd is { } own:
+                past.PlayEnd(own);
+                _waiting = () => !past.IsWorking;
+                break;
+            case StepPart.ShowOwnEnd:
+                ShowOwnEnd(frame);
                 break;
             case StepPart.LeaveBattle:
                 Leave(frame, entry);

@@ -39,21 +39,21 @@ internal static class ReplayBattleParts
         return new BattlePart(view, earlier, Playback(reader, map, frame, before, viewer));
     }
 
-    /// <summary>Builds the end of the battle whose last beat comes just before a step, if that beat ended it.</summary>
+    /// <summary>Builds the end of the battle whose last beat is a given step, if that beat ended it.</summary>
     /// <remarks>
-    /// <para>Purpose: No frame shows the board after a battle's last beat, so the step that follows it carries its playback.</para>
-    /// <para>When to use: For any step, with the step before it in the viewer's own timeline.</para>
-    /// <para>Expected outcome: Null unless the step before is the battle's last recorded beat, the battle has ended and that beat was resolved.</para>
+    /// <para>Purpose: No frame shows the board after a battle's last beat, so the step that follows it carries its playback, and so does the beat itself for a timeline that stops there.</para>
+    /// <para>When to use: For any step, once with the step before it in the viewer's own timeline and once with the step itself.</para>
+    /// <para>Expected outcome: Null unless that step is the battle's last recorded beat, the battle has ended and that beat was resolved.</para>
     /// <para>Exceptions: <see cref="Core.Storage.MatchStorageException"/> for a record that does not read.</para>
     /// </remarks>
     /// <param name="reader">The reader.</param>
     /// <param name="map">The map.</param>
     /// <param name="marks">The marks of all frames.</param>
-    /// <param name="previous">The step before, or null.</param>
+    /// <param name="beat">The step that may be a battle's last beat, or null.</param>
     /// <param name="viewer">Through whose eyes.</param>
-    public static BattleEndPart? End(MatchRecordReader reader, GameMap map, IReadOnlyCollection<TimelineMark> marks, TimelineStep? previous, ReplayViewer viewer)
+    public static BattleEndPart? End(MatchRecordReader reader, GameMap map, IReadOnlyCollection<TimelineMark> marks, TimelineStep? beat, ReplayViewer viewer)
     {
-        if (previous is not { Battle: { } battle } last || marks.Any(mark => mark.Step.Battle == battle && mark.Step.Beat > last.Beat))
+        if (beat is not { Battle: { } battle } last || marks.Any(mark => mark.Step.Battle == battle && mark.Step.Beat > last.Beat))
         {
             return null;
         }

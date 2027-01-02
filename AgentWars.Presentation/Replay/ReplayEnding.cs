@@ -56,17 +56,17 @@ public static class ReplayEnding
         return sections.Count == 0 ? null : new ReportText(sections.ToImmutable());
     }
 
-    /// <summary>Puts the ended battle's sections before the step's own.</summary>
+    /// <summary>Joins two updates into one.</summary>
     /// <remarks>
-    /// <para>Purpose: One toast shows both, in the order in which the live match showed them.</para>
+    /// <para>Purpose: One toast shows an ended battle and the step's own news, in the order in which the live match showed them.</para>
     /// <para>When to use: After both are built.</para>
     /// <para>Expected outcome: The one that exists, both in order, or null when neither does.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="ending">The ended battle's update, or null.</param>
-    /// <param name="own">The step's own update, or null.</param>
-    public static ReportText? Before(ReportText? ending, ReportText? own) =>
-        ending is null ? own : own is null ? ending : new ReportText([.. ending.Sections, .. own.Sections]);
+    /// <param name="first">The update that comes first, or null.</param>
+    /// <param name="second">The update that follows, or null.</param>
+    public static ReportText? Joined(ReportText? first, ReportText? second) =>
+        first is null ? second : second is null ? first : new ReportText([.. first.Sections, .. second.Sections]);
 
     /// <summary>The result as the live match told it to this viewer.</summary>
     private static string? Sentence(BattleEndFrame end, BattleView after, SeatId? viewer, Func<Owner, string> sideName)

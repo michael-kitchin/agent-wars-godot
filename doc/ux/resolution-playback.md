@@ -18,7 +18,7 @@ The playback is built from the host's playback message for this seat, the board 
 
 In this order, skipping any stage with nothing to show:
 
-1. Sight lines, in a replay of an Electron recording ([replay-panel.md](replay-panel.md)), and for an observer of a live match while Fog of war and Sight cues are on. An observer who views as one seat sees that seat's lines only. With reduced motion on ([settings.md](settings.md)) the lines are not drawn in: they show fully drawn with their rings during the hold and not at all outside it, as the reference does, and the stage keeps its length.
+1. Sight lines, in a replay of an Electron recording or of a match seen from every side ([replay-panel.md](replay-panel.md)), and for an observer of a live match while Fog of war and Sight cues are on. An observer who views as one seat sees that seat's lines only. With reduced motion on ([settings.md](settings.md)) the lines are not drawn in: they show fully drawn with their rings during the hold and not at all outside it, as the reference does, and the stage keeps its length.
 2. Air units fly out on the dashed crimson arrow, and missile launches fly with them on a dotted crimson line. Both rise in an arc, and the flying piece follows it (`FlightArc`), as do the units' pieces on their way home. A flying piece's stalk runs to the ground below it, where its shadow moves with it. Then come air combat and air casualties, and last the air units return on a movement line in their seat's color.
    - **A missile's own piece** flies with its line, stands on the target until the strike's losses have shown, and is then gone. Its target is marked in air combat like a strike's, and the infrastructure and based air lost to it are part of that strike and stand until the air casualties end. A launch whose start is not known has no flight and begins with its mark.
    - **An air drop** plays here. The air unit flies to the target, and back when it survives, and each infantry unit it carried lands on the target. Each defender there that can fire at air rolls a die against it, shown as an AA row, until the air unit is destroyed with its infantry. With step losses off one hit destroys it, and with them on it can be hit and still land the drop ([../combat-rules-v4.md](../combat-rules-v4.md), §4.1).
@@ -69,7 +69,7 @@ A shot or flight with no known origin draws no line and marks only its target he
 
 ## Inputs and Responses
 
-- Playback has no controls. It cannot be skipped or paused. In a replay, the replay panel's Pause stops after the turn that runs.
+- Playback has no controls. It cannot be skipped or paused. In a replay, the replay panel's Pause stops after the step that runs.
 - Map gestures that change orders or the selection are ignored. Pan, zoom, right-click and the selection panel's close control still work.
 - The Ready button reads "Ready" and is disabled, as in the reference. No order can be given.
 - Updates that arrive during playback wait in order. A waiting view that the next one replaces, of the same turn, viewer and phase with nothing to play, mark or finish, is not shown, so many edits redraw the screen once. When the view that arrives is for a different viewer than the board on the screen, such as after a watched seat's knockout, the new view shows at once without playback.

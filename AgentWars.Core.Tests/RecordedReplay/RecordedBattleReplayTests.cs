@@ -15,6 +15,13 @@ namespace AgentWars.Core.Tests.RecordedReplay;
 /// </remarks>
 public sealed class RecordedBattleReplayTests
 {
+    /// <summary>The global map, on which both recordings were played.</summary>
+    /// <remarks>
+    /// <para>Purpose: The reader checks every battle against its map.</para>
+    /// <para>When to use: By the test.</para>
+    /// <para>Expected outcome: The map, loaded once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly GameMap Map = GameMapLoader.Load(PackFolder.Root(), "global");
 
     /// <summary>Converts each beat of each battle.</summary>

@@ -232,7 +232,7 @@ With no options, or with only `sides`, `observe`, `seed` or `matches`, the Godot
 `recording=<file>` opens a recording of the Electron game at once, as the new-game screen's "Watch a recording…" button does through the system's file dialog ([doc/ux/replay-panel.md](doc/ux/replay-panel.md)). Put a path with spaces in quotes. A recording is a person's own data, so no message, log line or problem text holds its path.
 
 - `recording-turn=<number>` opens it on that turn's step. Without it, or when the recording has no such turn, it opens on the last step.
-- `screenshot`, `measure`, `view`, `look`, `turn` and `relief` work with it, and `turn` stays the camera's rotation. `screenshot` waits for the first picture, and exits with 1 when the recording is refused.
+- `screenshot`, `measure`, `view`, `look`, `turn` and `relief` work with it, and `turn` stays the camera's rotation. `screenshot` waits for the first step's picture, which for a battle's beat is the battle's scene, and exits with 1 when the recording is refused.
 - `match`, `map`, `select`, `battle`, `busy`, `weather`, `sides`, `observe`, `seed`, `matches`, `full-detail`, `load`, `ai-seats`, `human-seats`, `ai-only-battles` and `battles` are a problem together with it and are ignored.
 - `measure` times the replay while it plays by itself. It starts on the first step, or on the step of `recording-turn=`, and starts again from there after the last one.
 

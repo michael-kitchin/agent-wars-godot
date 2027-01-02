@@ -330,5 +330,12 @@ internal sealed class ResolutionJson
     /// </remarks>
     public List<string>? ControlLossLightningHexes { get; init; }
 
+    /// <summary>Gets the hex of the battle that was picked after Ready.</summary>
+    /// <remarks>
+    /// <para>Purpose: Holds the member <c>tacticalAutoStartH3Index</c> of the recorded JSON, which puts that battle before the turn that follows it.</para>
+    /// <para>When to use: Read by the code that converts the recorded battle.</para>
+    /// <para>Expected outcome: The value of the file, or null when the member is missing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     public string? TacticalAutoStartH3Index { get; init; }
 }

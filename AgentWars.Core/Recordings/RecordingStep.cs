@@ -66,4 +66,13 @@ public sealed record RecordingStep(TimelineStep Step, RecordingTurn Turn)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public RecordedBattleEnd? BattleEnd { get; init; }
+
+    /// <summary>Gets the last beat of this step's own battle, when this step is that beat and the battle has ended, or null.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle that ended in the open turn, or that ended the match, has no later step that could show its last beat.</para>
+    /// <para>When to use: By playback, and only on the last step of the timeline, because any other step leaves it to <see cref="BattleEnd"/> of the next.</para>
+    /// <para>Expected outcome: Null for a turn, for any earlier beat and for a battle that was left or is still open.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public RecordedBattleEnd? OwnBattleEnd { get; init; }
 }

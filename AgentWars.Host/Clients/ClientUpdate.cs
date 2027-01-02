@@ -340,9 +340,9 @@ public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> R
 /// <param name="Answer">The answer.</param>
 public sealed record ReplayTimelineArrived(ReplayTimelineUpdate Answer) : ClientUpdate;
 
-/// <summary>The host answered a request for one turn of a replay.</summary>
+/// <summary>The host answered a request for one step of the playback.</summary>
 /// <remarks>
-/// <para>Purpose: Gives the replay one recorded turn, cut to what this seat may see.</para>
+/// <para>Purpose: Gives the playback one recorded turn or beat, cut to what this seat may see.</para>
 /// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
 /// <para>Expected outcome: Carries the number of the request it answers.</para>
 /// <para>Exceptions: None.</para>

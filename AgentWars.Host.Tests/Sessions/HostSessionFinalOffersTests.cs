@@ -20,6 +20,13 @@ namespace AgentWars.Host.Tests.Sessions;
 /// <param name="maps">The loaded maps.</param>
 public sealed class HostSessionFinalOffersTests(MapFixture maps) : IClassFixture<MapFixture>
 {
+    /// <summary>The settings that offer a person every battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last turn must end in an offer.</para>
+    /// <para>When to use: By the test.</para>
+    /// <para>Expected outcome: Battles for people on, and none between AI sides.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static readonly BattleSettings Every = new(AiOnlyBattles.None, null, HumanBattles.Every);
 
     /// <summary>The last turn and the result are written to the match file and reach the player.</summary>

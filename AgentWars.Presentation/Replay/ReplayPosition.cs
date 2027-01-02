@@ -7,7 +7,7 @@ namespace AgentWars.Presentation.Replay;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="StepCount">How many steps the replay has, one for each recorded turn.</param>
+/// <param name="StepCount">How many steps the replay has, one for each recorded turn and battle beat.</param>
 /// <param name="Index">The step on screen, from 0.</param>
 /// <param name="IsBusy">Whether a step is loading because of a request.</param>
 /// <param name="IsPlaying">Whether the replay plays on by itself.</param>

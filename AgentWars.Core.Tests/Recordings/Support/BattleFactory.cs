@@ -17,6 +17,13 @@ namespace AgentWars.Core.Tests.Recordings.Support;
 /// <param name="id">The battle's id.</param>
 public sealed class BattleFactory(GameMap map, HexCell hex, int turn, string id)
 {
+    /// <summary>The cells on which the battle's units stand.</summary>
+    /// <remarks>
+    /// <para>Purpose: A unit must stand on the board.</para>
+    /// <para>When to use: By <see cref="Cell"/>.</para>
+    /// <para>Expected outcome: Twelve cells inside the battle's hex.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private readonly HexCell[] _cells = [.. BattleArea.For(map, hex).Core.Take(12)];
 
     /// <summary>Gets the lead seat.</summary>
@@ -126,6 +133,13 @@ public sealed class BattleFactory(GameMap map, HexCell hex, int turn, string id)
         return builder.AddBeatRow("resolution_view", turn, (id, beat), RecordingBuilder.Pack(new { kind = "tactical", result = new { tacticalResolutionPlayback = playback } }));
     }
 
+    /// <summary>Makes one sub-unit.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the fields that the Electron game writes.</para>
+    /// <para>When to use: For the units of a snapshot.</para>
+    /// <para>Expected outcome: An infantry sub-unit on the cell.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private Dictionary<string, object?> Unit(string unit, string player, int cell) => new()
     {
         ["id"] = unit,

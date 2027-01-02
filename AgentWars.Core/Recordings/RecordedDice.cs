@@ -45,6 +45,13 @@ internal static class RecordedDice
             Cell = cell(row.AnchorH3Index),
         })];
 
+    /// <summary>Reads the kind of a die.</summary>
+    /// <remarks>
+    /// <para>Purpose: The names are the Electron game's.</para>
+    /// <para>When to use: For each recorded die.</para>
+    /// <para>Expected outcome: The kind.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> for any other name.</para>
+    /// </remarks>
     private static DieRollKind DieKind(string? text) => text switch
     {
         "airStrike" => DieRollKind.AirStrike,
@@ -57,6 +64,13 @@ internal static class RecordedDice
         _ => throw RecordingNames.Damaged(),
     };
 
+    /// <summary>Reads the unit type of a die, which may be no unit type of the port.</summary>
+    /// <remarks>
+    /// <para>Purpose: The type only names the die in the picture, so an unknown one does not refuse the battle.</para>
+    /// <para>When to use: For each recorded die with a unit type.</para>
+    /// <para>Expected outcome: The unit type, or null for any other text.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     private static UnitType? UnitTypeOrNull(string text)
     {
         try

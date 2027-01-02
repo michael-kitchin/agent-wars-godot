@@ -23,7 +23,7 @@ public static class ReplayAvailability
     /// <summary>The refusal for a guest after the match has ended.</summary>
     public const string GuestAfterEnd = "The replay of a finished match is available on the computer that hosted it.";
 
-    /// <summary>The sentence for a match with no turn to replay.</summary>
+    /// <summary>The sentence for a match with no step to replay.</summary>
     public const string NoTurns = "This match has no recorded steps to replay yet.";
 
     /// <summary>The sentence for a replay that closes because the match ended under it.</summary>
@@ -36,7 +36,7 @@ public static class ReplayAvailability
     /// <remarks>
     /// <para>Purpose: One answer for the P key and the menu.</para>
     /// <para>When to use: Before the replay turns on.</para>
-    /// <para>Expected outcome: Inside a battle, the battle sentence when the client does not show it, the busy sentence while it is busy, else null. Outside one, the guest sentence, then the busy sentence, or null. Whether there are turns or beats is known only from the host's answer.</para>
+    /// <para>Expected outcome: Inside a battle, the battle sentence when the client does not show it, the busy sentence while it is busy, else null. Outside one, the guest sentence, then the busy sentence, or null. Whether there are steps is known only from the host's answer.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null input.</para>
     /// </remarks>
     /// <param name="input">The facts.</param>

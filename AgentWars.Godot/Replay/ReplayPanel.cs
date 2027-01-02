@@ -51,7 +51,7 @@ internal sealed partial class ReplayPanel : Container
     /// <summary>The panel's box.</summary>
     private readonly StyleBoxFlat _box = PanelBox();
 
-    /// <summary>The label of the shown turn.</summary>
+    /// <summary>The label of the shown step.</summary>
     private readonly Label _label = new() { Name = "ReplayLabel", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(0f, 0f), MouseFilter = MouseFilterEnum.Ignore };
 
     /// <summary>The expand button.</summary>
@@ -155,7 +155,7 @@ internal sealed partial class ReplayPanel : Container
         _seek.Moved += step => SliderMoved?.Invoke(step);
         _seek.Released += () => SliderReleased?.Invoke();
         _seek.Keyed += step => SliderKeyed?.Invoke(step);
-        _seek.TurnEntered += step => TurnEntered?.Invoke(step);
+        _seek.StepEntered += step => StepEntered?.Invoke(step);
     }
 
     /// <summary>The column that holds the rows of the panel, with the bar as its last row.</summary>
@@ -188,8 +188,8 @@ internal sealed partial class ReplayPanel : Container
     /// <summary>Raised when a key moves the slider.</summary>
     public event Action<int>? SliderKeyed;
 
-    /// <summary>Raised when a valid turn was entered in the field.</summary>
-    public event Action<int>? TurnEntered;
+    /// <summary>Raised when a valid step was entered in the field.</summary>
+    public event Action<int>? StepEntered;
 
     /// <summary>Raised with the pointer's movement while the grip is dragged.</summary>
     public event Action<Vector2>? GripDragged;

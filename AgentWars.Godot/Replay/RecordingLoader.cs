@@ -74,7 +74,7 @@ internal static class RecordingLoader
             step("Reading the first turn");
             var frames = new ReplayFrames(recording, loaded.Map);
             int index = StepOf(recording, request.WantedTurn);
-            return new RecordingOpening(new OpenedRecording(recording, loaded, frames, index, frames.Read(index)), null);
+            return new RecordingOpening(new OpenedRecording(recording, loaded, frames, index, frames.Read(index), recording.FinalView(loaded.Map)), null);
         }
         catch (RecordingException exception)
         {
@@ -98,7 +98,7 @@ internal static class RecordingLoader
 
     /// <summary>Finds the step that opens first.</summary>
     /// <remarks>
-    /// <para>Purpose: The wanted turn number gives its step. A turn that the recording lacks is noted and the last turn is used.</para>
+    /// <para>Purpose: The wanted turn number gives its step. A turn that the recording lacks is noted and the last step is used.</para>
     /// <para>When to use: By <see cref="Load"/>.</para>
     /// <para>Expected outcome: A step of the recording.</para>
     /// <para>Exceptions: None.</para>

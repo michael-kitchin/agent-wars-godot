@@ -62,6 +62,25 @@ public sealed class ReplayTimelineStepTests(MapFixture maps) : IClassFixture<Map
         Assert.Empty(next.Sights);
     }
 
+    /// <summary>The last beat of an ended battle carries its own end, for a timeline that stops there, and an earlier beat or a left battle does not.</summary>
+    /// <param name="beat">The beat that is read.</param>
+    /// <param name="leftAtOnce">Whether a player left before the last beat was resolved.</param>
+    /// <param name="hasEnd">Whether the beat carries the end.</param>
+    [Theory]
+    [InlineData(2, false, true)]
+    [InlineData(1, false, false)]
+    [InlineData(2, true, false)]
+    public async Task OnlyTheLastBeatOfAnEndedBattleCarriesItsOwnEnd(int beat, bool leftAtOnce, bool hasEnd)
+    {
+        ReplayStep step = await ReadAsync(
+            false,
+            (reader, sights, battle) => ReplaySteps.Build(reader, maps.Map, new TimelineStep(1, battle, beat), Watcher, sights),
+            leftAtOnce);
+
+        Assert.Equal(hasEnd, step.OwnBattleEnd is not null);
+        Assert.Null(step.BattleEnd);
+    }
+
     /// <summary>A battle that a player left before its last beat was resolved has no last beat to play.</summary>
     [Fact]
     public async Task ABattleLeftAtOnceHasNoEndToPlay()

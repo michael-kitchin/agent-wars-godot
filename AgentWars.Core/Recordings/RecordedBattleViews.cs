@@ -153,10 +153,31 @@ internal static class RecordedBattleViews
         ];
     }
 
+    /// <summary>Reads a list of cells.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same cell may be named twice.</para>
+    /// <para>When to use: For the lists of a board.</para>
+    /// <para>Expected outcome: The cells, or an empty set for a missing list.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> for a list that is too long or a cell that does not parse.</para>
+    /// </remarks>
     private static HashSet<HexCell> Set(List<string>? cells) => [.. RecordingNames.Guard(cells).Select(RecordingNames.Cell)];
 
+    /// <summary>Reads the cells whose flag is set.</summary>
+    /// <remarks>
+    /// <para>Purpose: The Electron game stores a flag for each cell, and false means the same as a missing one.</para>
+    /// <para>When to use: For the seaports, airports, urban cells and rubble of a board.</para>
+    /// <para>Expected outcome: The cells with a true flag.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> as for <see cref="ByCell"/>.</para>
+    /// </remarks>
     private static HashSet<HexCell> Flagged(Dictionary<string, bool>? flags) => [.. ByCell(flags).Where(pair => pair.Value).Select(pair => pair.Key)];
 
+    /// <summary>Reads a table that is keyed by cell.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every table of a board has the same checks.</para>
+    /// <para>When to use: For the terrain, the flags and the roads of a board.</para>
+    /// <para>Expected outcome: The values by cell, or an empty table for a missing one.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> for a table that is too long, a missing value or a cell that does not parse.</para>
+    /// </remarks>
     private static Dictionary<HexCell, T> ByCell<T>(Dictionary<string, T>? rows) =>
         rows is null ? []
         : rows.Count > RecordingNames.MaxListLength || rows.Values.Any(value => value is null) ? throw RecordingNames.Damaged()
