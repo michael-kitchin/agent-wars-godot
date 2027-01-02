@@ -194,6 +194,9 @@ internal sealed partial class BattleMap : Node3D, IPlaybackMap
     /// </remarks>
     public Func<float>? ViewShift { get; set; }
 
+    /// <summary>Gets the map's camera and console shift, to save and bring back.</summary>
+    internal MapViewpoint Viewpoint => new(_rig, _pan);
+
     /// <summary>The battle's own camera rig.</summary>
     /// <remarks>
     /// <para>Purpose: Lets the host block its keys and apply the client's preferences.</para>

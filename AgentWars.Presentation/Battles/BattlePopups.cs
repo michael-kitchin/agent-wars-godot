@@ -13,11 +13,10 @@ public static class BattlePopups
     /// <remarks>
     /// <para>Purpose: One rule for the players and the watchers of a battle.</para>
     /// <para>When to use: Each frame during a battle.</para>
-    /// <para>Expected outcome: True while a beat plays back, while the replay of the beats is on, and after a party's Ready until the next beat.</para>
+    /// <para>Expected outcome: True while a beat plays back and after a party's Ready until the next beat.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="playing">Whether a beat plays back.</param>
-    /// <param name="replaying">Whether the replay of the beats shows a past beat.</param>
     /// <param name="waiting">Whether the viewer is a party that sent Ready for the beat on screen.</param>
-    public static bool Held(bool playing, bool replaying, bool waiting) => playing || replaying || waiting;
+    public static bool Held(bool playing, bool waiting) => playing || waiting;
 }

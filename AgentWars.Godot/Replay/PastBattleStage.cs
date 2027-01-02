@@ -38,7 +38,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
     private StageWorld? _world;
 
     /// <summary>The request that waits for its scene, or null.</summary>
-    private (BattleFrame Frame, StageWorld World, TaskCompletionSource Done)? _pending;
+    private (BattleFrame Frame, StageWorld World, TaskCompletionSource Done, Action<BattleMap>? Taking)? _pending;
 
     /// <summary>The world map's view before the first battle covered it.</summary>
     private (CameraState Camera, float Shifted)? _saved;
@@ -80,7 +80,8 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
     /// <param name="frame">The beat.</param>
     /// <param name="world">The world around it.</param>
     /// <param name="entry">Whether the camera glides toward a new battle.</param>
-    public Task ShowAsync(BattleFrame frame, StageWorld world, StageEntry entry)
+    /// <param name="taking">Called with a new scene just before it takes the screen, or null. It is not called for the scene that is on screen.</param>
+    public Task ShowAsync(BattleFrame frame, StageWorld world, StageEntry entry, Action<BattleMap>? taking = null)
     {
         if (_closed)
         {
@@ -99,7 +100,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
         }
 
         var done = new TaskCompletionSource();
-        _pending = (frame, world, done);
+        _pending = (frame, world, done, taking);
         if (_loading.Running && string.Equals(_loading.BattleId, battle, StringComparison.Ordinal))
         {
             if (entry == StageEntry.Cut)
@@ -112,7 +113,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
 
         _loading.Abandon();
         // A glide back that still runs must not become the view to go back to.
-        _saved ??= _returning ?? parts.Loading.World.CaptureView();
+        _saved ??= _returning ?? parts.Loading.World.Viewpoint.Capture();
         _returning = null;
         _glideLeft = 0.0;
         _loading.Begin(frame.View, entry == StageEntry.Glide);
@@ -183,7 +184,8 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
         {
             if (entry == StageEntry.Glide && _map.View is { } view)
             {
-                world.StandAt(view.Hex);
+                world.GlideToward(view.Hex);
+                world.Rig.Settle();
             }
 
             Free();
@@ -193,20 +195,20 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
         {
             if (entry == StageEntry.Glide)
             {
-                world.GlideBack(saved);
+                world.Viewpoint.GlideBack(saved);
                 _returning = saved;
                 _glideLeft = MotionSeconds;
             }
             else
             {
-                world.RestoreView(saved);
+                world.Viewpoint.Restore(saved);
             }
 
             _saved = null;
         }
         else if (entry == StageEntry.Cut && _returning is { } returning)
         {
-            world.RestoreView(returning);
+            world.Viewpoint.Restore(returning);
             _returning = null;
             _glideLeft = 0.0;
         }
@@ -300,6 +302,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
             map = new BattleMap { Name = "PastBattle" };
             parts.Loading.Parent.AddChild(map);
             map.Build(content, parts.Loading.World.Bands, 0.0);
+            pending.Taking?.Invoke(map);
             Free();
             _map = map;
             _held = pending.Frame.View.Id;
@@ -322,7 +325,7 @@ internal sealed class PastBattleStage(PastBattleStageParts parts) : IDisposable
 
             if (_map is null && _saved is { } saved)
             {
-                parts.Loading.World.RestoreView(saved);
+                parts.Loading.World.Viewpoint.Restore(saved);
                 _saved = null;
             }
 

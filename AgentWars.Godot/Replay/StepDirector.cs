@@ -319,7 +319,7 @@ internal sealed class StepDirector(MatchMap map, MatchChrome chrome, PastBattleS
     }
 
     /// <summary>The world around a beat.</summary>
-    private static StageWorld WorldOf(ReplayFrame frame) => new(frame.View, frame.Births.IsDefault ? [] : frame.Births);
+    internal static StageWorld WorldOf(ReplayFrame frame) => new(frame.View, frame.Births.IsDefault ? [] : frame.Births);
 
     /// <summary>Stops the turn animation.</summary>
     private void StopAnimation()

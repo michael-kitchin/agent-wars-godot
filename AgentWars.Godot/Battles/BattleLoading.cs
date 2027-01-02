@@ -83,7 +83,7 @@ internal sealed class BattleLoading(BattleLoadingParts parts) : IDisposable
     public void Begin(BattleView view, bool glide = true)
     {
         BattleId = view.Id;
-        _saved = parts.World.CaptureView();
+        _saved = parts.World.Viewpoint.Capture();
         _glideLeft = 0.0;
         if (glide)
         {
@@ -182,6 +182,15 @@ internal sealed class BattleLoading(BattleLoadingParts parts) : IDisposable
         _work?.TrackSpinner(false);
     }
 
+    /// <summary>Where the world map's camera stood before the battle, or null when none was saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: Playback that steps out of a live battle shows the world from there.</para>
+    /// <para>When to use: While a battle is open.</para>
+    /// <para>Expected outcome: The saved pose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public (CameraState Camera, float Shifted)? Saved => _saved;
+
     /// <summary>Brings back the world map's camera as it was before the glide.</summary>
     /// <remarks>
     /// <para>Purpose: A battle that closes, or that could not be shown, leaves the world map as it found it.</para>
@@ -193,7 +202,7 @@ internal sealed class BattleLoading(BattleLoadingParts parts) : IDisposable
     {
         if (_saved is { } saved)
         {
-            parts.World.RestoreView(saved);
+            parts.World.Viewpoint.Restore(saved);
             _saved = null;
         }
     }

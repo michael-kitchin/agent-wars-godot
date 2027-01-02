@@ -62,6 +62,18 @@ internal sealed class BattleScreen(MatchMap world, MatchChrome chrome, ClientSet
     public void GiveBack()
     {
         StopFollowing();
+        Uncover();
+    }
+
+    /// <summary>Gives the screen to the world map while a battle scene stays as it is, to be taken again.</summary>
+    /// <remarks>
+    /// <para>Purpose: Playback sets a live battle aside and comes back to it.</para>
+    /// <para>When to use: While the scene is hidden. <see cref="Take"/> brings it back.</para>
+    /// <para>Expected outcome: The world map runs, and the scene still follows the player's choices.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Uncover()
+    {
         world.SetCovered(false);
         chrome.Bar.SetBattle(null);
         chrome.Markers.Visible = true;

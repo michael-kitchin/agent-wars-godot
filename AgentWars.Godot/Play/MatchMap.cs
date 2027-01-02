@@ -323,6 +323,18 @@ internal sealed partial class MatchMap : Node3D, IPlaybackMap
     /// <param name="owner">The owner.</param>
     public bool IsMirrored(AgentWars.Core.State.Owner owner) => _board?.IsMirrored(owner) ?? owner.Seat is null;
 
+    /// <summary>Gets the map's camera and console shift, to save and bring back.</summary>
+    internal MapViewpoint Viewpoint => new(_rig, _pan);
+
+    /// <summary>Sets the season of the shared look back to the board's, after a past battle's scene set its own.</summary>
+    internal void RestoreSeason()
+    {
+        if (_board is not null)
+        {
+            _bands.SetSeason(_board.YearShare);
+        }
+    }
+
     /// <summary>Gives how far the picture is moved left, in pixels.</summary>
     /// <remarks>
     /// <para>Purpose: Half the console's width, so the map keeps its middle in the part of the window that the console does not cover.</para>
