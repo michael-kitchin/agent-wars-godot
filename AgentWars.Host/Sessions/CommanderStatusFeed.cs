@@ -88,10 +88,11 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
 
         ClientConnection[] audience = Audience();
         bool changed = _sentAt is null || !Same(rows, _sent);
-        bool gapPassed = _sentAt is not { } at || time.GetElapsedTime(at) >= MinimumGap;
-        if (changed && !gapPassed)
+        // Read the clock once: if the thread pauses between two reads, the gap can pass in between and leave a negative wait.
+        TimeSpan left = _sentAt is { } at ? MinimumGap - time.GetElapsedTime(at) : TimeSpan.Zero;
+        if (changed && left > TimeSpan.Zero)
         {
-            Arm(time.GetElapsedTime(_sentAt!.Value));
+            Arm(left);
             changed = false;
         }
 
@@ -187,8 +188,8 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
     private ClientConnection[] Audience() => [.. claims.Holders.Select(holder => holder.Value).Concat(observers.Watching.Select(entry => entry.Client)).Distinct()];
 
     /// <summary>Sets the timer that ends the wait for the gap to pass.</summary>
-    /// <param name="since">How long ago the last message went out.</param>
-    private void Arm(TimeSpan since)
+    /// <param name="left">How much of the gap is left, which is more than zero.</param>
+    private void Arm(TimeSpan left)
     {
         if (_timer is not null)
         {
@@ -196,10 +197,13 @@ internal sealed class CommanderStatusFeed(HostedMatch match, SeatClaims claims, 
         }
 
         GameLog.Trace("A commander status change waits for the gap to pass");
-        _timer = time.CreateTimer(_ =>
+        // Started only after it is stored: with almost no wait left it can fire first, and storing it then would block every later timer.
+        ITimer timer = time.CreateTimer(_ =>
         {
             _timer = null;
             Wake();
-        }, null, MinimumGap - since, Timeout.InfiniteTimeSpan);
+        }, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer = timer;
+        timer.Change(left, Timeout.InfiniteTimeSpan);
     }
 }

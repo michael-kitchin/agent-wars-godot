@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <!-- The title screen, the About tab and the log header read this version. Raise it with config/version and the host's. -->
-    <Version>0.1.0-preview.2</Version>
+    <Version>0.1.0-preview.3</Version>
   </PropertyGroup>
 
   <ItemGroup>

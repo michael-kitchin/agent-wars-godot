@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using AgentWars.Core.Campaigns;
+using AgentWars.Core.Memories;
 
 namespace AgentWars.Core.Replies;
 
@@ -50,13 +51,17 @@ public static class ReplyReader
 
     /// <summary>Cleans the text of a broadcast.</summary>
     /// <remarks>
-    /// <para>Purpose: Ports <c>cleanPropagandaText</c>: invisible direction and zero-width marks go, white space runs become one space, other control characters go, and the text is cut to 280 characters, counting each code point once.</para>
+    /// <para>Purpose: Ports <c>cleanPropagandaText</c>: invisible direction and zero-width marks go, white space runs become one space, other control characters go, and the text is cut to 280 characters, counting each code point once. Unlike the reference, a dummy word in place of a broadcast counts as none (<see cref="BroadcastFiller"/>).</para>
     /// <para>When to use: On the <c>propaganda</c> field of a reply.</para>
-    /// <para>Expected outcome: The cleaned text. An empty string for a field that is not a string.</para>
+    /// <para>Expected outcome: The cleaned text. An empty string for filler and for a field that is not a string.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="text">The text, or null.</param>
-    public static string CleanPropaganda(string? text) => text is null ? string.Empty : SideMessageText.Clean(text, PropagandaLimit);
+    public static string CleanPropaganda(string? text)
+    {
+        string cleaned = text is null ? string.Empty : SideMessageText.Clean(text, PropagandaLimit);
+        return BroadcastFiller.IsFiller(cleaned) ? string.Empty : cleaned;
+    }
 
     /// <summary>The most characters of a broadcast.</summary>
     /// <remarks>
