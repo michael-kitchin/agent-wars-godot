@@ -250,6 +250,15 @@ internal sealed class ReplayPlayer
         Announce();
     }
 
+    /// <summary>Notes that the step being shown put up an update or messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: Play waits long enough for them to be read.</para>
+    /// <para>When to use: When the interface shows a popup for a step.</para>
+    /// <para>Expected outcome: See <see cref="ReplaySequence.PopupShown"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PopupShown() => _sequence.PopupShown();
+
     /// <summary>Moves the work on.</summary>
     /// <remarks>
     /// <para>Purpose: Polls the worker, runs the animation and counts the hold, in that order.</para>

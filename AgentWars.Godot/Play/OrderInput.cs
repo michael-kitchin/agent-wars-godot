@@ -59,6 +59,9 @@ internal sealed class OrderInput
     /// <summary>The line of the hover preview, empty when there is none.</summary>
     private HoverRoute _preview = HoverRoute.None;
 
+    /// <summary>Whether playback has taken the lines off the map.</summary>
+    private bool _hidden;
+
     /// <summary>Builds the order input.</summary>
     /// <remarks>
     /// <para>Purpose: Connects to the map input's double-click, hover and change events.</para>
@@ -209,6 +212,27 @@ internal sealed class OrderInput
         }
     }
 
+    /// <summary>Takes the lines of the live turn off the map, or lets them back.</summary>
+    /// <remarks>
+    /// <para>Purpose: Playback draws past turns on the same map, and the pointer still moves over it. The live turn's orders belong to none of them.</para>
+    /// <para>When to use: True when playback starts, false before the live view is drawn again.</para>
+    /// <para>Expected outcome: While true, no line, reach outline or preview shows, whatever changes. The drafts stay.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="hidden">Whether the lines are hidden.</param>
+    public void Hide(bool hidden)
+    {
+        _hidden = hidden;
+        if (hidden)
+        {
+            _layer.Show(null, [], [], null);
+        }
+        else
+        {
+            Redraw();
+        }
+    }
+
     /// <summary>Builds the lines and the reach outline again and shows them.</summary>
     /// <remarks>
     /// <para>Purpose: The lines are those of the standing marches and the drafts, the hover preview, and the reach of the aim that is on.</para>
@@ -218,7 +242,7 @@ internal sealed class OrderInput
     /// </remarks>
     private void Redraw()
     {
-        if (_view is null)
+        if (_view is null || _hidden)
         {
             return;
         }

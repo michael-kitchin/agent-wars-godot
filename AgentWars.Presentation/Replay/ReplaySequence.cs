@@ -20,6 +20,9 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public const double HoldMs = 500;
 
+    /// <summary>The least time that Play leaves a step's update or messages on screen, in milliseconds.</summary>
+    public const double ReadMs = 3000;
+
     /// <summary>The part of the playing loop that the sequence is in.</summary>
     private enum Stage
     {
@@ -50,6 +53,9 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>What is left of the hold, in milliseconds.</summary>
     private double _holdLeft;
+
+    /// <summary>What is left of the time to read the step's popups, in milliseconds.</summary>
+    private double _readLeft;
 
     /// <summary>Whether the wanted step has loaded while playing.</summary>
     private bool _loaded;
@@ -154,6 +160,21 @@ public sealed class ReplaySequence(int stepCount, int index)
         }
     }
 
+    /// <summary>Tells the sequence that the step being shown put up an update or messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat with nothing to animate would pass in half a second, too soon to read what it shows.</para>
+    /// <para>When to use: When the screen shows a popup for a step.</para>
+    /// <para>Expected outcome: While playing, the next step waits until <see cref="ReadMs"/> has passed, the time of the animation included. Nothing otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PopupShown()
+    {
+        if (_playing)
+        {
+            _readLeft = ReadMs;
+        }
+    }
+
     /// <summary>Tells the sequence that a step has loaded.</summary>
     /// <remarks>
     /// <para>Purpose: Shows a requested step, or lets playing go on when its hold is over.</para>
@@ -215,7 +236,13 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// <param name="milliseconds">The time that passed.</param>
     public ReplayChange Tick(double milliseconds)
     {
-        if (!_playing || _stage != Stage.Holding)
+        if (!_playing)
+        {
+            return ReplayChange.Nothing;
+        }
+
+        _readLeft = Math.Max(0, _readLeft - Math.Max(0, milliseconds));
+        if (_stage != Stage.Holding)
         {
             return ReplayChange.Nothing;
         }
@@ -271,7 +298,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     private ReplayChange TryAdvance()
     {
-        if (_stage != Stage.Holding || _holdLeft > 0)
+        if (_stage != Stage.Holding || _holdLeft > 0 || (_readLeft > 0 && !_stopRequested))
         {
             return ReplayChange.Nothing;
         }
@@ -344,6 +371,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     {
         _playing = false;
         _stopRequested = false;
+        _readLeft = 0;
         _stage = Stage.Idle;
         _wanted = null;
         _loaded = false;

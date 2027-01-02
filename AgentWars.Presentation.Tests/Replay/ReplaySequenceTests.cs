@@ -48,6 +48,38 @@ public sealed class ReplaySequenceTests
         Assert.True(elapsed >= 13 * ReplaySequence.HoldMs);
     }
 
+    /// <summary>A step that puts up a popup stays long enough to be read, and no longer than that.</summary>
+    /// <remarks>
+    /// <para>Purpose: Beats with nothing to animate would otherwise pass before their update or messages could be read.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The next step waits for the reading time, the animation into the shown one included. A stop does not wait for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStepWithAPopupStaysToBeRead()
+    {
+        var sequence = new ReplaySequence(5, 0);
+        sequence.Play();
+        sequence.StepLoaded(1, hasAnimation: false);
+        Assert.True(sequence.Tick(ReplaySequence.HoldMs).IsChange);
+        sequence.PopupShown();
+        sequence.StepLoaded(2, hasAnimation: true);
+        Assert.False(sequence.Tick(ReplaySequence.ReadMs - 1).IsChange);
+        Assert.Equal(new ReplayChange(ReplayChangeKind.Animate, 2), sequence.Tick(1));
+
+        // Time in the animation counts: after a long one only the usual hold is left.
+        sequence.PopupShown();
+        sequence.Tick(ReplaySequence.ReadMs);
+        sequence.AnimationEnded();
+        sequence.StepLoaded(3, hasAnimation: false);
+        Assert.True(sequence.Tick(ReplaySequence.HoldMs).IsChange);
+
+        sequence.PopupShown();
+        sequence.RequestStop();
+        sequence.Tick(ReplaySequence.HoldMs);
+        Assert.False(sequence.Position.IsPlaying);
+    }
+
     /// <summary>Each turn is held for half a second before the next one shows, also without an animation.</summary>
     /// <remarks>
     /// <para>Purpose: The hold comes first. A turn with nothing to animate still gets its hold after it shows.</para>
