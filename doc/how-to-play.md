@@ -589,6 +589,10 @@ A battle between AI sides is offered only on a hex that holds the units of exact
 
 The next turn waits until you click **Ready**, or tick **Start the next turn when every commander is ready**, above Ready. While that box is ticked, the chat panel hides, and the camera fits the units you can see, with three hexes of ground around them, at the start of each turn.
 
+![An observed match, with the sides along the top bar, View as on all sides with no fog, each side's territory glowing in its color, and Ready at the bottom right.](media/match-opener.png)
+
+*Turn 13 of a four-side match over Western Europe.*
+
 | To | Do this |
 | --- | --- |
 | Look through one side's fog | Pick that side from **View as**, in the top bar. |
