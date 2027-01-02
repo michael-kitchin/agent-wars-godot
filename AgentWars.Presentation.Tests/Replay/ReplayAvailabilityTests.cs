@@ -32,7 +32,7 @@ public sealed class ReplayAvailabilityTests
     [Fact]
     public void RefusalsComeInTheDocumentedOrder()
     {
-        Assert.Equal("Replay shows the turns of the world map. It is available again once this battle ends.", ReplayAvailability.Refusal(new ReplayInput(true, true, true, false)));
+        Assert.Equal("Playback is available again once this battle ends.", ReplayAvailability.Refusal(new ReplayInput(true, true, true, false)));
         Assert.Equal("The replay of a finished match is available on the computer that hosted it.", ReplayAvailability.Refusal(new ReplayInput(false, true, true, false)));
         Assert.Equal("Replay is available once this turn finishes resolving.", ReplayAvailability.Refusal(new ReplayInput(false, true, false, false)));
         Assert.False(ReplayAvailability.Playback(new ReplayInput(false, true, false, false)).Enabled);

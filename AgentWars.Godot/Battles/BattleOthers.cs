@@ -19,7 +19,11 @@ namespace AgentWars.Godot.Battles;
 /// <param name="Stage">The stage of the battle on screen.</param>
 /// <param name="MapOpen">Whether a battle scene is open.</param>
 /// <param name="Active">Whether any battle is queued, loading or open.</param>
-internal sealed record BattleOthersLinks(Func<BattleView?> Shown, Func<BattleStage> Stage, Func<bool> MapOpen, Func<bool> Active);
+internal sealed record BattleOthersLinks(Func<BattleView?> Shown, Func<BattleStage> Stage, Func<bool> MapOpen, Func<bool> Active)
+{
+    /// <summary>Gets the stage of the live battle, which playback does not change.</summary>
+    public required Func<BattleStage> LiveStage { get; init; }
+}
 
 /// <summary>What a player who does not fight, or whose clock ran out, can do with a battle.</summary>
 /// <remarks>
@@ -89,7 +93,7 @@ internal sealed class BattleOthers(BattleOthersParts given)
     /// <param name="beat">The beat that the host asked for.</param>
     public BeatOrders? TimedBeat(int beat)
     {
-        if (_links.Shown() is not { } view || view.Beat != beat || !_human.IsParty(view) || _links.Stage() != BattleStage.Planning || _desk.Pressed)
+        if (_links.Shown() is not { } view || view.Beat != beat || !_human.IsParty(view) || !TimedDrafts.Sends(_links.LiveStage(), _desk.Pressed))
         {
             return null;
         }

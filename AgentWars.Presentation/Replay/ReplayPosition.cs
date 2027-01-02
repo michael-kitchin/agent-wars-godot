@@ -7,7 +7,7 @@ namespace AgentWars.Presentation.Replay;
 /// <para>Expected outcome: An immutable value.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="StepCount">How many steps the replay has, one for each recorded turn.</param>
+/// <param name="StepCount">How many steps the replay has, one for each recorded turn and battle beat.</param>
 /// <param name="Index">The step on screen, from 0.</param>
 /// <param name="IsBusy">Whether a step is loading because of a request.</param>
 /// <param name="IsPlaying">Whether the replay plays on by itself.</param>
@@ -40,10 +40,10 @@ public readonly record struct ReplayPosition(int StepCount, int Index, bool IsBu
     /// </remarks>
     public bool CanPlay => IsPlaying || (Index < StepCount - 1 && !IsBusy);
 
-    /// <summary>Tells whether the slider and the turn field work.</summary>
+    /// <summary>Tells whether the slider and the step field work.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>canSeek</c>. They stay on while a step loads, so a drag can go on.</para>
-    /// <para>When to use: To enable the slider and the turn field.</para>
+    /// <para>When to use: To enable the slider and the step field.</para>
     /// <para>Expected outcome: True unless the replay is playing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -4,6 +4,7 @@ using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Timelines;
 using Microsoft.Data.Sqlite;
 
 namespace AgentWars.Core.Storage.Records;
@@ -148,6 +149,54 @@ public sealed class MatchRecordReader : IDisposable
         return [.. keys.OrderBy(key => key.Beat)];
     }
 
+    /// <summary>Lists every frame's step and place, without reading a frame.</summary>
+    /// <remarks>
+    /// <para>Purpose: The order of the playback timeline comes from the order in which the frames were written.</para>
+    /// <para>When to use: When a timeline is listed or a step of it is read.</para>
+    /// <para>Expected outcome: One mark for each frame, in the order written. A step that was written again has one mark for each time.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a step key that does not read.</para>
+    /// </remarks>
+    public ImmutableArray<TimelineMark> FrameMarks()
+    {
+        GameLog.Trace("Listing the marks of the frames");
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT sequence, step_key FROM match_records WHERE kind = 'frame' ORDER BY sequence";
+        using SqliteDataReader reader = command.ExecuteReader();
+        ImmutableArray<TimelineMark>.Builder marks = ImmutableArray.CreateBuilder<TimelineMark>();
+        while (reader.Read())
+        {
+            StepKey key = Key(reader.GetString(1));
+            marks.Add(new TimelineMark(new TimelineStep(key.Turn, key.Battle?.Value, key.Beat), reader.GetInt64(0)));
+        }
+
+        return marks.ToImmutable();
+    }
+
+    /// <summary>Lists every event of one type, with the step of each.</summary>
+    /// <remarks>
+    /// <para>Purpose: Finds facts that belong to no one step, such as where each battle started.</para>
+    /// <para>When to use: When the whole file is searched for one type.</para>
+    /// <para>Expected outcome: The events in the order they were written, with no payload read yet.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a damaged row.</para>
+    /// </remarks>
+    /// <param name="type">The event's type.</param>
+    public ImmutableArray<StepEvent> EventsOfType(string type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        GameLog.Trace("Listing the recorded events of type {0}", type);
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT step_key, sequence, record_type, record_version, seat_id FROM match_records WHERE kind = 'event' AND record_type = $1 ORDER BY sequence";
+        command.Parameters.AddWithValue("$1", type);
+        using SqliteDataReader reader = command.ExecuteReader();
+        ImmutableArray<StepEvent>.Builder events = ImmutableArray.CreateBuilder<StepEvent>();
+        while (reader.Read())
+        {
+            events.Add(new StepEvent(Key(reader.GetString(0)), Row(reader, 1)));
+        }
+
+        return events.ToImmutable();
+    }
+
     /// <summary>Lists the events of a step.</summary>
     /// <remarks>
     /// <para>Purpose: Shows what happened in a step.</para>
@@ -166,8 +215,7 @@ public sealed class MatchRecordReader : IDisposable
         ImmutableArray<RecordRow>.Builder rows = ImmutableArray.CreateBuilder<RecordRow>();
         while (reader.Read())
         {
-            SeatId? seat = reader.IsDBNull(3) ? null : SeatId.TryParse(reader.GetString(3)) ?? throw new MatchStorageException("A record in the match file names a seat that does not read.");
-            rows.Add(new RecordRow(reader.GetInt64(0), reader.GetString(1), reader.GetInt32(2), seat));
+            rows.Add(Row(reader, 0));
         }
 
         return rows.ToImmutable();
@@ -201,18 +249,34 @@ public sealed class MatchRecordReader : IDisposable
     public MatchState FrameAt(StepKey step, GameMap map)
     {
         GameLog.Trace("Reading the recorded frame of step {0}", step);
-        using SqliteCommand command = _connection.CreateCommand();
-        command.CommandText = "SELECT payload, record_version FROM match_records WHERE kind = 'frame' AND step_key = $1 ORDER BY sequence DESC LIMIT 1";
-        command.Parameters.AddWithValue("$1", step.ToString());
-        using SqliteDataReader reader = command.ExecuteReader();
-        if (!reader.Read())
-        {
-            throw new MatchStorageException("The match file holds no frame for that step.");
-        }
-
-        using System.Text.Json.JsonDocument document = RecordPayload.Document((byte[])reader.GetValue(0), reader.GetInt32(1));
-        return StateFrames.Restore(document, map);
+        return Frame(step, map, long.MaxValue);
     }
+
+    /// <summary>Reads the state that the last frame of a step before a place shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn with a battle started from a map marker has a frame from before the battle and one from after it.</para>
+    /// <para>When to use: With the place from <see cref="TimelineOrder.TurnFrameLimit"/>.</para>
+    /// <para>Expected outcome: As <see cref="FrameAt(StepKey, GameMap)"/>, of the frames written before the place.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when the step has no such frame or the frame does not read.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="map">The match's map.</param>
+    /// <param name="before">The sequence that the frame's must be lower than.</param>
+    public MatchState FrameAt(StepKey step, GameMap map, long before)
+    {
+        GameLog.Trace("Reading the recorded frame of step {0} before place {1}", step, before);
+        return Frame(step, map, before);
+    }
+
+    /// <summary>Reads the last frame of a step as it is stored.</summary>
+    /// <remarks>
+    /// <para>Purpose: Lets a caller restore frames away from the file's writer.</para>
+    /// <para>When to use: When many frames are read.</para>
+    /// <para>Expected outcome: The frame's bytes, or null when the step has none.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    public PackedFrame? PackedFrameAt(StepKey step) => Packed(step, long.MaxValue);
 
     /// <summary>Closes the file.</summary>
     /// <remarks>
@@ -227,6 +291,58 @@ public sealed class MatchRecordReader : IDisposable
         {
             _connection.Dispose();
         }
+    }
+
+    /// <summary>Reads the last frame of a step before a place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The body of both reads of a frame.</para>
+    /// <para>When to use: By <see cref="FrameAt(StepKey, GameMap)"/> and <see cref="FrameAt(StepKey, GameMap, long)"/>.</para>
+    /// <para>Expected outcome: The state.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> when there is no such frame or it does not read.</para>
+    /// </remarks>
+    private MatchState Frame(StepKey step, GameMap map, long before) =>
+        Packed(step, before)?.Restore(map) ?? throw new MatchStorageException("The match file holds no frame for that step.");
+
+    /// <summary>Reads the stored bytes of the last frame of a step before a place.</summary>
+    /// <remarks>
+    /// <para>Purpose: The query of every read of a frame.</para>
+    /// <para>When to use: By <see cref="Frame"/> and <see cref="PackedFrameAt"/>.</para>
+    /// <para>Expected outcome: The bytes, or null when the step has no such frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PackedFrame? Packed(StepKey step, long before)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT payload, record_version FROM match_records WHERE kind = 'frame' AND step_key = $1 AND sequence < $2 ORDER BY sequence DESC LIMIT 1";
+        command.Parameters.AddWithValue("$1", step.ToString());
+        command.Parameters.AddWithValue("$2", before);
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() ? new PackedFrame((byte[])reader.GetValue(0), reader.GetInt32(1)) : null;
+    }
+
+    /// <summary>Reads a step key of a row.</summary>
+    /// <remarks>
+    /// <para>Purpose: Every read refuses a key that does not parse in the same words.</para>
+    /// <para>When to use: For each row that a list reads.</para>
+    /// <para>Expected outcome: The key.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a key that does not read.</para>
+    /// </remarks>
+    private static StepKey Key(string text) =>
+        StepKey.TryParse(text) ?? throw new MatchStorageException("A record in the match file has a step key that does not read.");
+
+    /// <summary>Reads the event row that starts at a column.</summary>
+    /// <remarks>
+    /// <para>Purpose: The two lists of events read the same four columns.</para>
+    /// <para>When to use: For each row of those lists.</para>
+    /// <para>Expected outcome: The sequence, type, version and seat.</para>
+    /// <para>Exceptions: <see cref="MatchStorageException"/> for a seat that does not read.</para>
+    /// </remarks>
+    private static RecordRow Row(SqliteDataReader reader, int first)
+    {
+        SeatId? seat = reader.IsDBNull(first + 3)
+            ? null
+            : SeatId.TryParse(reader.GetString(first + 3)) ?? throw new MatchStorageException("A record in the match file names a seat that does not read.");
+        return new RecordRow(reader.GetInt64(first), reader.GetString(first + 1), reader.GetInt32(first + 2), seat);
     }
 
     /// <summary>Lists each step key once, in the order of its first record.</summary>

@@ -48,6 +48,38 @@ public sealed class ReplaySequenceTests
         Assert.True(elapsed >= 13 * ReplaySequence.HoldMs);
     }
 
+    /// <summary>A step that puts up a popup stays long enough to be read, and no longer than that.</summary>
+    /// <remarks>
+    /// <para>Purpose: Beats with nothing to animate would otherwise pass before their update or messages could be read.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The next step waits for the reading time, the animation into the shown one included. A stop does not wait for it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AStepWithAPopupStaysToBeRead()
+    {
+        var sequence = new ReplaySequence(5, 0);
+        sequence.Play();
+        sequence.StepLoaded(1, hasAnimation: false);
+        Assert.True(sequence.Tick(ReplaySequence.HoldMs).IsChange);
+        sequence.PopupShown();
+        sequence.StepLoaded(2, hasAnimation: true);
+        Assert.False(sequence.Tick(ReplaySequence.ReadMs - 1).IsChange);
+        Assert.Equal(new ReplayChange(ReplayChangeKind.Animate, 2), sequence.Tick(1));
+
+        // Time in the animation counts: after a long one only the usual hold is left.
+        sequence.PopupShown();
+        sequence.Tick(ReplaySequence.ReadMs);
+        sequence.AnimationEnded();
+        sequence.StepLoaded(3, hasAnimation: false);
+        Assert.True(sequence.Tick(ReplaySequence.HoldMs).IsChange);
+
+        sequence.PopupShown();
+        sequence.RequestStop();
+        sequence.Tick(ReplaySequence.HoldMs);
+        Assert.False(sequence.Position.IsPlaying);
+    }
+
     /// <summary>Each turn is held for half a second before the next one shows, also without an animation.</summary>
     /// <remarks>
     /// <para>Purpose: The hold comes first. A turn with nothing to animate still gets its hold after it shows.</para>
@@ -262,6 +294,32 @@ public sealed class ReplaySequenceTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ReplaySequence(0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ReplaySequence(3, 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ReplaySequence(3, -1));
+    }
+
+    /// <summary>A step that could not be shown goes back to the one on screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's scene can fail after its frame was read, also while playing.</para>
+    /// <para>When to use: Runs with the presentation tests.</para>
+    /// <para>Expected outcome: The position is the step on screen and playing has ended. A step outside the list changes nothing.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void AFailedShowGoesBackAndEndsPlaying()
+    {
+        var sequence = new ReplaySequence(3, 0);
+        sequence.Play();
+        sequence.StepLoaded(1, true);
+        sequence.Tick(ReplaySequence.HoldMs);
+
+        sequence.ShowFailed(0);
+
+        Assert.Equal(0, sequence.Position.Index);
+        Assert.False(sequence.Position.IsPlaying);
+        Assert.Null(sequence.WantedStep);
+
+        sequence.ShowFailed(7);
+
+        Assert.Equal(0, sequence.Position.Index);
     }
 
     /// <summary>Notes the step of a change.</summary>

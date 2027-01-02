@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Maps;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Views;
 
 namespace AgentWars.Core.Recordings;
@@ -9,7 +10,7 @@ namespace AgentWars.Core.Recordings;
 /// <remarks>
 /// <para>Purpose: Holds the packed rows of every recorded turn in memory, after the file is closed, and unpacks a turn only when it is asked for. The map ID and the turn numbers are known at once, so the client can check the map before it loads it.</para>
 /// <para>When to use: Open it on a worker, check the map, then read turns on any thread.</para>
-/// <para>Expected outcome: Immutable after <see cref="Open"/>. <see cref="ReadTurn"/> may run on any thread at the same time as another.</para>
+/// <para>Expected outcome: Immutable. <see cref="WithBattles"/> gives a new recording with the battles in its steps, and <see cref="ReadStep"/> and <see cref="ReadTurn"/> may run on any thread at the same time as another.</para>
 /// <para>Exceptions: <see cref="RecordingException"/> for every refusal, with a sentence that never holds a text of the file.</para>
 /// </remarks>
 public sealed class MatchRecording
@@ -52,7 +53,26 @@ public sealed class MatchRecording
         Commanders = commanders;
         MapId = mapId;
         Turns = [.. rows.Turns.Select(turn => turn.TurnNumber)];
+        Steps = [.. Turns.Select(turn => new TimelineStep(turn, null, 0))];
     }
+
+    /// <summary>Gets the battles that passed their checks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The boards of the beat steps.</para>
+    /// <para>When to use: By <see cref="ReadStep"/>.</para>
+    /// <para>Expected outcome: Empty before <see cref="WithBattles"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private ImmutableArray<RecordedBattle> Battles { get; init; } = [];
+
+    /// <summary>Gets every step in order: the turns, and after <see cref="WithBattles"/> the beats of the battles among them.</summary>
+    /// <remarks>
+    /// <para>Purpose: The playback timeline.</para>
+    /// <para>When to use: After <see cref="WithBattles"/>.</para>
+    /// <para>Expected outcome: One entry for each turn and beat.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<TimelineStep> Steps { get; private init; }
 
     /// <summary>Gets the ID of the map that the match was played on.</summary>
     /// <remarks>
@@ -137,6 +157,70 @@ public sealed class MatchRecording
         SnapshotViews.Build(_lastSnapshot, _rows.Turns[^1].TurnNumber, map);
     }
 
+    /// <summary>Builds the newest view of the match, which holds the result of a finished one.</summary>
+    /// <remarks>
+    /// <para>Purpose: The last step can be a beat of a battle, and the view around a beat was written before the match ended.</para>
+    /// <para>When to use: On a worker, after <see cref="CheckMap"/>, for the result panel.</para>
+    /// <para>Expected outcome: The view of the last snapshot, with its result when the match ended.</para>
+    /// </remarks>
+    /// <param name="map">The loaded map.</param>
+    /// <exception cref="RecordingException">The snapshot does not fit the map or cannot be read.</exception>
+    public MatchView FinalView(GameMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return SnapshotViews.Build(_lastSnapshot, _rows.Turns[^1].TurnNumber, map).View;
+    }
+
+    /// <summary>Checks the recording's battles against the map and puts them among the turns.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle can only be checked once the map is loaded.</para>
+    /// <para>When to use: On the loading worker, after <see cref="CheckMap"/>.</para>
+    /// <para>Expected outcome: A new recording whose <see cref="Steps"/> hold every sound battle. A battle that fails a check is left out, and nothing else changes.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when cancelled.</para>
+    /// </remarks>
+    /// <param name="map">The recording's map.</param>
+    /// <param name="token">Cancels the check.</param>
+    public MatchRecording WithBattles(GameMap map, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ImmutableArray<RecordedBattle> battles = RecordedBattles.Check(_rows, RecordingNames.From(_lastSnapshot.Seats), map, token);
+        var whole = new MatchRecording(_rows, _lastSnapshot, MapId, Charts, Commanders) { Battles = battles, Steps = RecordedBattles.Steps(_rows, battles) };
+        GameLog.Info("A recording has {0} battles and {1} steps", battles.Length, whole.Steps.Length);
+        return whole;
+    }
+
+    /// <summary>Reads one step of <see cref="Steps"/>.</summary>
+    /// <remarks>
+    /// <para>Purpose: Gives the world map and, for a beat, the battle's board and what led to it.</para>
+    /// <para>When to use: On a worker, for the step that is shown.</para>
+    /// <para>Expected outcome: The step. The turn before is read with the first step of a turn, and a fought-out battle's end with the step after it.</para>
+    /// <para>Exceptions: <see cref="ArgumentOutOfRangeException"/> for a step that the recording lacks, and <see cref="RecordingException"/> when the step cannot be read.</para>
+    /// </remarks>
+    /// <param name="step">The step.</param>
+    /// <param name="map">The recording's map.</param>
+    public RecordingStep ReadStep(TimelineStep step, GameMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        int at = Steps.IndexOf(step);
+        ArgumentOutOfRangeException.ThrowIfNegative(at, nameof(step));
+        int index = Turns.IndexOf(step.Turn);
+        bool playsTurn = index > 0 && !Steps.Take(at).Any(earlier => earlier.Turn == step.Turn);
+        RecordedBattle? battle = Battles.FirstOrDefault(row => string.Equals(row.Packed.Id, step.Battle, StringComparison.Ordinal));
+        PackedTurn turn = _rows.Turns[index];
+        PackedRow shown = battle is not null
+            ? battle.Packed.Snapshots[step.Beat]
+            : RecordedBattles.ShownRow(turn, index == 0 ? null : _rows.Turns[index - 1], Battles) ?? (index == _rows.Turns.Length - 1 ? turn.Newest : turn.First);
+        TimelineStep? earlier = at > 0 ? Steps[at - 1] : null;
+        RecordedBattle? ended = Battles.FirstOrDefault(row => string.Equals(row.Packed.Id, earlier?.Battle, StringComparison.Ordinal));
+        return new RecordingStep(step, TurnAt(index, shown, battle is null || playsTurn, map))
+        {
+            PlaysTurn = playsTurn,
+            Battle = battle?.Part(step.Beat),
+            BattleEnd = ended is not null && ended.Packed.Id != step.Battle && earlier?.Beat == ended.Beats ? ended.End : null,
+            OwnBattleEnd = battle is not null && step.Beat == battle.Beats ? battle.End : null,
+        };
+    }
+
     /// <summary>Reads one step.</summary>
     /// <remarks>
     /// <para>Purpose: Unpacks the snapshot that the step shows, which is the first of its turn and for the last turn the newest, and the newest snapshot of the turn before, from which an animation starts. When the newest of the turn before cannot be read, its first is used, and when that fails too, there is no view before.</para>
@@ -153,8 +237,21 @@ public sealed class MatchRecording
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _rows.Turns.Length);
         PackedTurn turn = _rows.Turns[index];
-        BuiltSnapshot built = Build(index == _rows.Turns.Length - 1 ? turn.Newest : turn.First, turn.TurnNumber, map);
-        if (index == 0)
+        return TurnAt(index, index == _rows.Turns.Length - 1 ? turn.Newest : turn.First, true, map);
+    }
+
+    /// <summary>Shows one snapshot of a turn, and leads into it from the turn before when asked to.</summary>
+    /// <remarks>
+    /// <para>Purpose: A turn that a battle follows shows an earlier snapshot than its newest, and only the step that plays the turn has a way in.</para>
+    /// <para>When to use: By <see cref="ReadTurn"/> and <see cref="ReadStep"/>.</para>
+    /// <para>Expected outcome: The turn, with no view before, playback or sight lines for the first turn or when no way in is asked for.</para>
+    /// <para>Exceptions: <see cref="RecordingException"/> when the shown snapshot is damaged or does not fit the map.</para>
+    /// </remarks>
+    private RecordingTurn TurnAt(int index, PackedRow shown, bool leadsIn, GameMap map)
+    {
+        PackedTurn turn = _rows.Turns[index];
+        BuiltSnapshot built = Build(shown, turn.TurnNumber, map);
+        if (index == 0 || !leadsIn)
         {
             return new RecordingTurn(turn.TurnNumber, built.View, null, null, []) { Mercenaries = built.Mercenaries };
         }

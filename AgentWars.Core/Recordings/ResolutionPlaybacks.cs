@@ -106,9 +106,9 @@ internal static class ResolutionPlaybacks
                 Shots = Shots(),
                 Moves = Moves(losses),
                 Losses = losses,
-                AirDice = Dice(result.AirStrikeDiceRolls),
-                RangedDice = Dice(result.RangedDiceRolls),
-                MeleeDice = Dice(result.MeleeDiceRolls),
+                AirDice = RecordedDice.Read(result.AirStrikeDiceRolls, after.Names, OnMap),
+                RangedDice = RecordedDice.Read(result.RangedDiceRolls, after.Names, OnMap),
+                MeleeDice = RecordedDice.Read(result.MeleeDiceRolls, after.Names, OnMap),
             };
             ImmutableArray<SightBeam> sights = [.. RecordingNames.Guard(result.SightCues).Select(cue =>
                 new SightBeam(names.Seat(cue.SeatId), OnMap(cue.FromH3Index), OnMap(cue.ToH3Index), cue.IsNewContact == true))];
@@ -354,72 +354,6 @@ internal static class ResolutionPlaybacks
         {
             PlaybackLoss? loss = losses.FirstOrDefault(row => row.Unit == move.Unit);
             return loss is null || (loss.Stage == PlaybackStage.Melee && loss.Cell == move.To && loss.Cell != move.From);
-        }
-
-        /// <summary>Reads the dice of one stage.</summary>
-        /// <remarks>
-        /// <para>Purpose: Maps the Electron game's kinds to the port's, with an owner of null for the fire of an infrastructure, and <c>infrastructureCounterFire</c> as counter fire, <c>meleeAttack</c> as melee and the infrastructure type as the defense.</para>
-        /// <para>When to use: By <see cref="Build"/>, for each of the three dice lists.</para>
-        /// <para>Expected outcome: One die for each row.</para>
-        /// </remarks>
-        /// <exception cref="RecordingException">A kind or a text cannot be read.</exception>
-        /// <param name="rows">The rows of the list.</param>
-        private ImmutableArray<DieRoll> Dice(List<DieJson>? rows) =>
-            [.. RecordingNames.Guard(rows).Select(row => new DieRoll
-            {
-                Kind = DieKind(row.Kind),
-                Owner = row.Player is null ? null : after.Names.Owner(row.Player),
-                Unit = row.UnitType is null ? null : UnitTypeOrNull(row.UnitType),
-                Defense = row.InfrastructureType switch
-                {
-                    "urban" => StrikeTarget.Urban,
-                    "airport" => StrikeTarget.Airport,
-                    "seaport" => StrikeTarget.Seaport,
-                    _ => null,
-                },
-                Threshold = row.Threshold ?? throw RecordingNames.Damaged(),
-                Face = row.Face ?? throw RecordingNames.Damaged(),
-                Cell = OnMap(row.AnchorH3Index),
-            })];
-
-        /// <summary>Maps the Electron game's die kind.</summary>
-        /// <remarks>
-        /// <para>Purpose: The seven texts of the file.</para>
-        /// <para>When to use: By <see cref="Dice"/>.</para>
-        /// <para>Expected outcome: The port's kind.</para>
-        /// </remarks>
-        /// <exception cref="RecordingException">The text is none of the seven.</exception>
-        /// <param name="text">The kind text.</param>
-        private static DieRollKind DieKind(string? text) => text switch
-        {
-            "airStrike" => DieRollKind.AirStrike,
-            "antiAir" => DieRollKind.AntiAir,
-            "infrastructureCounterFire" => DieRollKind.CounterFire,
-            "ranged" => DieRollKind.Ranged,
-            "returnFire" => DieRollKind.ReturnFire,
-            "meleeAttack" => DieRollKind.Melee,
-            "meleeDefense" => DieRollKind.MeleeDefense,
-            _ => throw RecordingNames.Damaged(),
-        };
-
-        /// <summary>Reads a unit type, or null for a text that no type has.</summary>
-        /// <remarks>
-        /// <para>Purpose: A die only shows its unit's icon, so an unknown type shows none.</para>
-        /// <para>When to use: By <see cref="Dice"/>.</para>
-        /// <para>Expected outcome: The type, or null.</para>
-        /// <para>Exceptions: None.</para>
-        /// </remarks>
-        /// <param name="text">The type text.</param>
-        private static UnitType? UnitTypeOrNull(string text)
-        {
-            try
-            {
-                return StoredText.ParseUnitType(text);
-            }
-            catch (MatchStorageException)
-            {
-                return null;
-            }
         }
     }
 }

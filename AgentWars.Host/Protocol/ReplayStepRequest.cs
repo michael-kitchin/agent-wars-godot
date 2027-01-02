@@ -1,12 +1,14 @@
+using AgentWars.Core.Timelines;
+
 namespace AgentWars.Host.Protocol;
 
-/// <summary>Asks the host for one recorded turn, as the client's seat may see it.</summary>
+/// <summary>Asks for one step of the match's playback timeline.</summary>
 /// <remarks>
-/// <para>Purpose: Gives the replay one picture.</para>
-/// <para>When to use: After <see cref="ReplayTurnsRequest"/> was answered, and one request at a time.</para>
-/// <para>Expected outcome: One <see cref="ReplayStepUpdate"/> with the same request number, never a bare rejection.</para>
+/// <para>Purpose: Gives a playback one picture.</para>
+/// <para>When to use: Sent by a seated client or an observer, for a step of the list that a <see cref="ReplayTimelineUpdate"/> gave.</para>
+/// <para>Expected outcome: A <see cref="ReplayStepUpdate"/> with the same request number. A step that is not in the client's timeline is refused.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Request">A number that the client counts up, so that it can drop a stale answer.</param>
-/// <param name="Turn">The turn to show.</param>
-public sealed record ReplayStepRequest(int Request, int Turn) : ClientMessage;
+/// <param name="Request">The number that the client counts up, returned in the answer.</param>
+/// <param name="Step">The turn or beat.</param>
+public sealed record ReplayStepRequest(int Request, TimelineStep Step) : ClientMessage;

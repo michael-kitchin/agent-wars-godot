@@ -1,6 +1,6 @@
 # Save Files
 
-How the host writes a match to a file, what the file holds and leaves out, what a load brings back, and how the recorder adds the history that a later replay will read.
+How the host writes a match to a file, what the file holds and leaves out, what a load brings back, and how the recorder adds the history that a replay reads.
 
 **Match files are private.** Every file holds what each side knows, plans and says, with no fog: units, orders, messages, strategies and reports. A file written with full detail also holds every prompt and every reply of the AI commanders. Share one only with people who may read all of it.
 
@@ -294,7 +294,7 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 | `seat_handed_over` | With a handover while the match waits, with a frame | None | The seat, and the battle's new parties when it was in one |
 | `tactical_orders_committed` | With the beat, for each party | The party | Its orders |
 | `tactical_resolution` | With the beat | None | The beat's playback with its dice |
-| `battle_ended` | With the step that ended the battle, once for each battle | None | The battle's id, the reason, who won an elimination, and the destroyed parents |
+| `battle_ended` | With the step that ended the battle, once for each battle | None | The battle's id, the reason (none when a party left), who won an elimination, and the destroyed parents |
 | `match_ended` | With the last frame of a match that its victory rule ended, and never for a run limit | None | The result, and each seat's place and tally |
 | `consultation_exchange` | Full detail only, for each model call | The seat | The request and the reply, the status and the time |
 | `random_draws` | Full detail only | None | The streams and the draws since the last step |
@@ -302,7 +302,11 @@ A payload that has no JSON form is written as `record_failed` with the type of t
 
 ### Who May See a Row
 
-`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A beat step of the open battle is cut with the battle's own sight rule (`BattleViews`) instead, and beats that were played while a planning base was held have no frame of their own and are left out of the replay. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
+`seat_id` names the only seat that may see the row. A null seat means that the row holds facts of every side and is only for an all-sides observer. A row with a seat holds only that seat's orders, playback, lines or summary. A row never goes to a client as it is stored, and the file's own path never goes anywhere.
+
+The host enforces it: a replay request is answered from the open file on the writer's own connection, and `ReplaySteps` projects the recorded frame for the asking seat, or for every side when the client observes every side or the match is over. A beat step is cut with the battle's own sight rule (`BattleViews`) instead. In older match files, beats that were played while a planning base was held have no frame of their own, and they are left out of the replay. A match that version 0.1.0-preview.1 ended with the answer to a battle offer lacks its last turn and its result, so it opens on that turn as an unfinished match.
+
+In the timeline of turns and beats (`ReplayTimeline`), a seat holds exactly the beats whose own frame passes that rule, which is every beat of a battle that it fights. The host keeps that answer in memory for the seats of people (`BattleSightIndex`), so a list of steps never reads a frame: a running match notes each beat as it writes it, and a loaded match that plays on reads the frames of the beats that it must before it writes or serves anything. A step that is not in a seat's timeline is refused in the same words as one that does not exist.
 
 ### Full Detail
 
@@ -328,7 +332,7 @@ The reference's table has types that the port does not write. Each fact is somew
 | `commander_propaganda`, `commander_strategy` | `commander_propaganda` and the turn notes in `turn_notes_history` |
 | `side_statistics`, `losses_attributed` | `statistics_history`, and the reports in `strategic_resolution` |
 | `hold_automatic_fire_against_changed` | The commander's spared sides in the stored memory |
-| `view_snapshot`, `resolution_view`, `seat_view` | None. A replay will rebuild a view from the frame and the playback |
+| `view_snapshot`, `resolution_view`, `seat_view` | None. A replay rebuilds a view from the frame and the playback |
 | `resolution_input` | None. The frame and `orders_committed` hold the state and the orders, and the draws are in `random_draws` |
 
 ### Beats and Battles
@@ -343,7 +347,7 @@ The recorder takes a beat from what `ResolveBeat` returns and never from `LastBe
 - **Seats can change hands.** The reference has one human seat and no such choice. With several humans, a person may not come back ([multiplayer-v1.md](multiplayer-v1.md), Save and Load).
 - **Nothing has to be removed from a save.** The reference removes keys and other settings of the computer from each save. The port never writes them to a match file.
 - **Automatic saves are named in UTC,** for the reason given in Automatic Saves.
-- **Fewer recorded events.** Other tables hold the same facts, and a replay will rebuild the views (Reference Records Without a Counterpart).
+- **Fewer recorded events.** Other tables hold the same facts, and a replay rebuilds the views (Reference Records Without a Counterpart).
 - **Full detail is an option of one run.** The reference reads the environment variable `AGENT_WARS_RECORD_FULL_DETAIL`. An option is easier to see, and a person should choose it on purpose each time.
 
 ## What Is Not Built

@@ -52,7 +52,7 @@ public sealed class ReplayReadoutsTests
         MatchRecording recording = MatchRecording.Open(ReplayExtract.Write(name, folder.Path), CancellationToken.None);
         var frames = new ReplayFrames(recording, map);
         List<string> shown = [];
-        for (int step = 0; step < recording.Turns.Length; step++)
+        for (int step = 0; step < frames.Steps.Length; step++)
         {
             ReplayFrame frame = frames.Read(step);
             TopBarModel bar = TopBarModel.Create(map, frame.View, [], null, null).WithMercenaries(map, frame.View, null, frame.Mercenaries);

@@ -155,6 +155,22 @@ public sealed class SignInTests
         await client.DisposeAsync();
     }
 
+    /// <summary>A client of the preview's protocol number is refused, even with the same game version.</summary>
+    [Fact]
+    public async Task AClientOfProtocolSixIsRefusedWithTheSameVersion()
+    {
+        await using var rig = new SignInRig();
+        (SocketTransport<SignInClientMessage, SignInHostMessage> client, Task<GateAdmission?> admitting) = await rig.OpenAsync();
+        await client.ReceiveAsync(TestContext.Current.CancellationToken);
+
+        await client.SendAsync(SignInRequestOf("Halyard", new byte[32]) with { ProtocolNumber = 6 }, TestContext.Current.CancellationToken);
+
+        Refused refused = Assert.IsType<Refused>(await client.ReceiveAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(RefusalReason.OtherVersion, refused.Reason);
+        Assert.Null(await rig.AdvanceAndTakeAsync(admitting));
+        await client.DisposeAsync();
+    }
+
     /// <summary>A client without the host's map is refused with the map named, and only after the password was right.</summary>
     [Fact]
     public async Task AMissingMapIsRefusedAfterThePassword()

@@ -152,7 +152,7 @@ No bug of the reference is open. When you find one, report it, list it here with
 
 #### What Is Not Ported Yet
 
-- **The replay of a battle.** Inside a battle the P key steps through the battle's beats, and elsewhere through the turns of the world map ([ux/replay-panel.md](ux/replay-panel.md)). A beat that was played while AI sides still planned has no frame of its own and is skipped.
+- **The replay of a battle.** The P key steps through one history of the world map's turns and the battles' beats, on the world map and inside a battle ([ux/replay-panel.md](ux/replay-panel.md)). In older match files, a beat that was played while AI sides still planned has no frame of its own and is skipped.
 
 #### What a Model-Led Seat Adds to a Turn
 

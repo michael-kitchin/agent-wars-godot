@@ -1,6 +1,6 @@
 namespace AgentWars.Presentation.Replay;
 
-/// <summary>A key that moves the turn slider and that Godot's horizontal slider does not know.</summary>
+/// <summary>A key that moves the step slider and that Godot's horizontal slider does not know.</summary>
 /// <remarks>
 /// <para>Purpose: Names the keys for <see cref="SliderKeys.Move"/> without a Godot type.</para>
 /// <para>When to use: When a key is pressed while the slider has the focus.</para>
@@ -9,10 +9,10 @@ namespace AgentWars.Presentation.Replay;
 /// </remarks>
 public enum SliderKey
 {
-    /// <summary>The Up arrow, one turn later.</summary>
+    /// <summary>The Up arrow, one step later.</summary>
     Up,
 
-    /// <summary>The Down arrow, one turn earlier.</summary>
+    /// <summary>The Down arrow, one step earlier.</summary>
     Down,
 
     /// <summary>Page Up, a tenth of the recording later.</summary>

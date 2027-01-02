@@ -550,18 +550,25 @@ Hover a chart for each side's value at that turn. Scroll over a chart to zoom th
 
 ### Replay
 
-Press **P**, or tick **Playback…** in the game menu, to look back at turns already played. A panel at the map's bottom-left steps back and forward through the turns, jumps to the first or last turn with the double arrows, and its chevron shows a slider and a field for jumping to any turn. **Play** runs every turn's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
+Press **P**, or tick **Playback…** in the game menu, to look back at the match so far. Replay holds one history of the world map's turns and the battles' beats, in the order in which they showed on your screen. Each stop in it is a step.
 
-![Replaying turn 12 of 13 in a match. The panel is at the map's bottom left.](media/playback-whole-screen.png)
+A panel at the map's bottom-left steps back and forward, jumps to the first or last step with the double arrows, and its chevron shows a slider and a field for jumping to any step. **Play** runs every step's movement and combat up to the present. The toggle beside the chevron keeps the map fitted to the units at every step. Drag the dotted grip in the panel's upper-right corner to move the panel out of the way. Press **P** again or Escape to return.
+
+![Replaying an earlier step of a match. The panel is at the map's bottom left.](media/playback-whole-screen.png)
 
 | | |
 | --- | --- |
-| ![Expanded: type a turn, or drag the slider, to jump to it. The buttons rewind, step back, step forward, play, and fast forward.](media/playback-expanded.png) | ![Collapsed, on the last turn: there's nothing ahead, so Step forward, Play, and Fast forward are off.](media/playback-last-turn.png) |
+| ![Expanded: type a step number, or drag the slider, to jump to it. The buttons rewind, step back, step forward, play, and fast forward.](media/playback-expanded.png) | ![Collapsed, on the last step: there's nothing ahead, so Step forward, Play, and Fast forward are off.](media/playback-last-turn.png) |
 
+A step of a turn shows the map as you saw it then, and a step of a beat shows that battle on its own tilted map, with that step's update and messages. Between the two, and from one battle to the next, the camera glides. Dragging the slider switches maps at once, as Reduce motion does. A battle that you couldn't see isn't in your history or its count. After the match, or while you're watching, replay shows every side and every battle.
 
-Each step shows the map as you saw it then, with that turn's update and messages. After the match, or while you're watching, replay shows every side. Replay changes nothing, and while it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so.
+On the map, **P** opens your newest turn. If you've already fought a battle from a map marker in that turn, the battle's beats come after it, so step forward to see them.
 
-Inside a battle, **P** replays that battle's beats instead. The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn you're viewing, and follow the slider. On the result screen, **P** opens the last turn, and a finished match that you saved and loaded again replays the same way.
+Replay changes nothing. While it's on, Ready and map clicks do nothing, and a turn that resolves meanwhile waits until you leave. It's refused while a turn is resolving, and says so. An update or message window that was open when you pressed **P** doesn't come back when you leave, but you can still read it in the Reports tab. Those that arrive during replay show once you leave.
+
+Inside a battle, **P** opens the same history on the beat on screen, so you can go back to earlier turns and battles. Leaving returns you to the battle with your drafted orders as they were. Your orders are still sent when the beat's time runs out, and a battle that ends meanwhile doesn't close replay.
+
+The [Charts](#charts) can stay open over replay. They show the match as it stood on the turn of the step you're viewing, and follow the slider. On the result screen, **P** opens the last step, and a finished match that you saved and loaded again replays the same way.
 
 ## Agent-Only Games
 
@@ -581,6 +588,10 @@ A battle between AI sides is offered only on a hex that holds the units of exact
 ### Watching
 
 The next turn waits until you click **Ready**, or tick **Start the next turn when every commander is ready**, above Ready. While that box is ticked, the chat panel hides, and the camera fits the units you can see, with three hexes of ground around them, at the start of each turn.
+
+![An observed match, with the sides along the top bar, View as on all sides with no fog, each side's territory glowing in its color, and Ready at the bottom right.](media/match-opener.png)
+
+*Turn 13 of a four-side match over Western Europe.*
 
 | To | Do this |
 | --- | --- |
@@ -634,12 +645,12 @@ Save game… and Load game… are in the game menu, under the button at the top 
 
 ## Recordings of the Electron Game
 
-The game also opens recordings of the Electron game and replays them turn by turn on the same map. Choose **Watch a recording** on the title screen, or **Watch a recording…** on the new-game screen, and pick an `.agentwars` file that the Electron game wrote.
+The game also opens recordings of the Electron game and replays them on the same map, their turns and the beats of their battles in one history. Choose **Watch a recording** on the title screen, or **Watch a recording…** on the new-game screen, and pick an `.agentwars` file that the Electron game wrote.
 
 ![Turn 5 of a recorded match, with the Close recording button above the replay panel.](media/recording-replay.png)
 
-- **What you see:** the map as the match played, with the sight lines that show which units saw which, the charts with the C key, and the result of a finished match.
-- **Controls:** the replay panel is the same as for your own matches. It has a Close recording button above it, and the recording opens on its last turn.
+- **What you see:** the map and the battles as the match played, with the sight lines that show which units saw which, the charts with the C key, and the result of a finished match.
+- **Controls:** the replay panel is the same as for your own matches. It has a Close recording button above it, and the recording opens on its last step.
 - **Watch only:** a recording is for watching. To play, start a new match.
 - **A file that can't be read** says why on the loading screen, with a Back button.
 

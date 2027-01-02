@@ -24,11 +24,8 @@ namespace AgentWars.Godot.Battles;
 /// <param name="pressed">Called when the Ready button asks for the next beat.</param>
 internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action exit)
 {
-    /// <summary>Applies a changed choice to the battle camera.</summary>
-    private Action<ClientPreferences>? _applyPreferences;
-
-    /// <summary>Applies a changed relief to the battle scene.</summary>
-    private Action<ReliefExaggeration>? _applyRelief;
+    /// <summary>Takes and gives back the screen for the battle scene.</summary>
+    private readonly BattleScreen _screen = new(parts.World, parts.Chrome, parts.Settings);
 
     /// <summary>The top bar's contents while a battle is on screen.</summary>
     private readonly BattleHeader _header = MakeHeader(exit);
@@ -43,12 +40,6 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>The hex tips of a battle that the client only watches, made with the first such view.</summary>
     private BattleWatchTips? _watch;
-
-    /// <summary>What the match knew around the live view that was shown last, for the past beats that are shown over it.</summary>
-    private (BattleWorld World, MatchView Strategic)? _match;
-
-    /// <summary>The past beat that the replay of the beats shows, and whether it plays back, or null for the live beat.</summary>
-    private (BattleView View, bool Playing)? _past;
 
     /// <summary>The order input of the battle on screen, or null for an observer's battle.</summary>
     /// <remarks>
@@ -104,19 +95,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="map">The battle scene.</param>
     public void Enter(BattleMap map)
     {
-        map.ViewShift = parts.World.ViewShift;
-        map.Rig.KeysBlocked = parts.World.Rig.KeysBlocked;
-        PreferenceEffects.Apply(map.Rig, parts.Settings.Current);
-        _applyPreferences = preferences => PreferenceEffects.Apply(map.Rig, preferences);
-        parts.Settings.Changed += _applyPreferences;
-        _applyRelief = map.SetRelief;
-        parts.Chrome.Options.Dialog.ReliefChosen += _applyRelief;
-        parts.World.SetCovered(true);
         _shown = null;
-        parts.Chrome.Bar.SetBattle(_header);
-        map.MakeCurrent();
-        parts.Chrome.Markers.Visible = false;
-        parts.Chrome.ScaleBar.Attach(() => map.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+        _screen.Take(map, _header);
     }
 
     /// <summary>Gives the world map back and frees the battle scene.</summary>
@@ -129,13 +109,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="map">The battle scene.</param>
     public void Leave(BattleMap map)
     {
-        _past = null;
-        StopFollowing();
         ReleaseOrders();
-        parts.World.SetCovered(false);
-        parts.Chrome.Bar.SetBattle(null);
-        parts.Chrome.Markers.Visible = true;
-        parts.Chrome.ScaleBar.Attach(() => parts.World.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+        _screen.GiveBack();
         map.QueueFree();
     }
 
@@ -167,12 +142,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
         _tips!.IdentityOf = bonuses.FactsForSubUnit;
-        map.ShowWeather(ShownWeather.ForBattle(parts.Map, strategic, view));
-        // A match loaded in the middle of a battle has not drawn its world map, which would set the season.
-        map.SetSeason(SeasonLight.ShareFor(parts.Map, strategic));
-        map.TintLights(strategic.Controllers.FirstOrDefault(control => control.Cell == view.Hex));
+        BattleScreen.Dress(map, parts.Map, strategic, view);
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
-        _match = (world, strategic);
         ShowWatchTips(map, view, (world, strategic));
     }
 
@@ -209,8 +180,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
     /// <summary>Reads a battle view as the tips and the popup of a battle need it.</summary>
     /// <remarks>
-    /// <para>Purpose: A watcher has no order input, and a past beat is not the order input's view, so both build their own.</para>
-    /// <para>When to use: For a watched battle and for a beat of the replay.</para>
+    /// <para>Purpose: A watcher has no order input, so it builds its own.</para>
+    /// <para>When to use: For a watched battle.</para>
     /// <para>Expected outcome: The view's sub-units as the viewer sees them, or from a party's side for an observer.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -219,55 +190,27 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     private BattlePlanning PlanningOf(BattleView view, (BattleWorld World, MatchView Strategic) match) =>
         BattlePlanning.From(parts.Map, match.Strategic, view, match.World.Births, match.World.Viewer ?? view.Lead.Seat ?? view.Opposing.Seat ?? new SeatId(1));
 
-    /// <summary>Shows a past beat in the header and hides the drafts of the live beat.</summary>
+    /// <summary>Gives the screen to the world map while the battle scene waits.</summary>
     /// <remarks>
-    /// <para>Purpose: The reference's replay puts the recorded beat in the battle's place, so the header's beat, phase and force bar follow it. The drafts belong to the live beat, so they are kept and not drawn.</para>
-    /// <para>When to use: Each time the replay of the beats draws a beat, after the scene shows it.</para>
-    /// <para>Expected outcome: The header reads the past beat from the next frame on, with "Tactical resolution" while it plays back. The order input keeps its view and drafts.</para>
+    /// <para>Purpose: Playback takes the screen from a live battle.</para>
+    /// <para>When to use: When the scene has been hidden.</para>
+    /// <para>Expected outcome: The top bar, the markers and the scale bar are the world map's. The order input keeps its drafts.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="view">The past beat.</param>
-    /// <param name="playing">Whether the beat that led to it plays back.</param>
-    public void ShowPast(BattleView view, bool playing)
-    {
-        _past = (view, playing);
-        if (_match is { } match)
-        {
-            BattlePlanning past = PlanningOf(view, match);
-            if (_tips is not null)
-            {
-                _tips.Past = past;
-            }
+    public void Suspend() => _screen.Uncover();
 
-            // A watched battle's tips read what they were shown last, and leaving the replay shows the live view again.
-            _watch?.Show(past);
-        }
-
-        if (_orders is not null)
-        {
-            _orders.Hidden = true;
-        }
-    }
-
-    /// <summary>Gives the header and the drafts back to the live beat.</summary>
+    /// <summary>Takes the screen for the battle scene again.</summary>
     /// <remarks>
-    /// <para>Purpose: Leaving the replay of the beats shows the present again.</para>
-    /// <para>When to use: When the replay is left, before the live view is drawn again.</para>
-    /// <para>Expected outcome: The header follows the live view, and the drafts are drawn again.</para>
+    /// <para>Purpose: Leaving playback returns to the battle.</para>
+    /// <para>When to use: After <see cref="Suspend"/>, with the scene shown again.</para>
+    /// <para>Expected outcome: The camera, the header and the player's choices are the battle's.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public void ShowLive()
+    /// <param name="map">The battle scene.</param>
+    public void Resume(BattleMap map)
     {
-        _past = null;
-        if (_tips is not null)
-        {
-            _tips.Past = null;
-        }
-
-        if (_orders is not null)
-        {
-            _orders.Hidden = false;
-        }
+        _shown = null;
+        _screen.Take(map, _header);
     }
 
     /// <summary>Releases the order input of the battle that closes.</summary>
@@ -290,12 +233,11 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         // The tip sources hold the battle's scene, which is freed when the battle closes. The next battle makes its own.
         _tips = null;
         _watch = null;
-        _match = null;
     }
 
     /// <summary>Shows the facts of the battle in the header, and locks the orders when the battle takes none.</summary>
     /// <remarks>
-    /// <para>Purpose: Keeps the title, the status, the force bar, Exit Battle and the order input in step with the battle. It redraws only when the words or numbers change, and reads the parties from the view each time, because a seat can change hands. While the replay of the beats shows a past beat, the header reads that beat, as the reference's does.</para>
+    /// <para>Purpose: Keeps the title, the status, the force bar, Exit Battle and the order input in step with the battle. It redraws only when the words or numbers change, and reads the parties from the view each time, because a seat can change hands.</para>
     /// <para>When to use: Each frame while a battle is on screen.</para>
     /// <para>Expected outcome: The header follows the view, and Exit Battle shows and enables as the stage allows. The reference disables Exit after a party's Ready until the next beat or a refusal.</para>
     /// <para>Exceptions: None.</para>
@@ -303,9 +245,10 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="world">What the match knows around the battle.</param>
     /// <param name="view">The battle view on screen.</param>
     /// <param name="stage">The battle's stage.</param>
-    /// <param name="pressed">Whether Ready was pressed for the beat on screen.</param>
-    public void ShowFrame(BattleWorld world, BattleView view, BattleStage stage, bool pressed)
+    /// <param name="input">Whether Ready was pressed for the beat on screen, and whether playback is opening over the battle, which holds Exit, the orders and the popups.</param>
+    public void ShowFrame(BattleWorld world, BattleView view, BattleStage stage, (bool Pressed, bool Held) input)
     {
+        (bool pressed, bool held) = input;
         if (world.View is not { } strategic)
         {
             return;
@@ -313,9 +256,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         bool party = BattleParty.Of(view, world.Viewer, world.Observing);
         bool watching = BattleViewer.Watches(world.Observing, world.Viewer, view);
-        BattleView shown = _past?.View ?? view;
-        bool playing = _past?.Playing ?? stage == BattleStage.Playing;
-        var moment = new BattleMoment(playing, shown.Beat, watching);
+        bool playing = stage == BattleStage.Playing;
+        var moment = new BattleMoment(playing, view.Beat, watching);
         if (_tips is not null)
         {
             _tips.Playing = playing;
@@ -327,19 +269,19 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
         }
 
         // The world map takes no click while a turn plays back or waits on others, so a battle opens no popup then.
-        parts.Theater.PopupsHeld = BattlePopups.Held(playing, _past is not null, party && pressed);
-        BattleHeaderInput input = BattleHeaderFacts.Of(parts.Map, strategic, shown, moment, party ? world.Viewer : null);
-        BattleHeaderModel model = BattleHeaderModel.Create(input);
+        parts.Theater.PopupsHeld = BattlePopups.Held(playing, held || party && pressed);
+        BattleHeaderInput facts = BattleHeaderFacts.Of(parts.Map, strategic, view, moment, party ? world.Viewer : null);
+        BattleHeaderModel model = BattleHeaderModel.Create(facts);
         if (model != _shown)
         {
             _shown = model;
             _header.Show(model);
         }
 
-        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage, watching) && !(party && pressed));
+        _header.SetExit(BattleExit.IsVisible(stage), BattleExit.IsEnabled(stage, watching) && !held && !(party && pressed));
         if (_orders is not null)
         {
-            _orders.Locked = stage != BattleStage.Planning || pressed;
+            _orders.Locked = stage != BattleStage.Planning || pressed || held;
         }
     }
 
@@ -352,27 +294,11 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// </remarks>
     public void Detach()
     {
-        StopFollowing();
+        _screen.StopFollowing();
         ReleaseOrders();
         if (GodotObject.IsInstanceValid(_header) && _header.GetParent() is null)
         {
             _header.Free();
-        }
-    }
-
-    /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
-    private void StopFollowing()
-    {
-        if (_applyPreferences is not null)
-        {
-            parts.Settings.Changed -= _applyPreferences;
-            _applyPreferences = null;
-        }
-
-        if (_applyRelief is not null)
-        {
-            parts.Chrome.Options.Dialog.ReliefChosen -= _applyRelief;
-            _applyRelief = null;
         }
     }
 

@@ -306,7 +306,7 @@ public sealed class HostSession : IClientSink
             _pause.Opened(empty);
         }
         _seatless = new SeatlessRelease(client => _claims.SeatOf(client) is not null, () => _roster.Clients, options.Time, () => _queue.TryPostNow(new FeedWake()));
-        _requests = new SessionRequests(new SessionRequestsParts { Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Options = optionRequests, Seats = _seatRequests, Cycle = _cycle }) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Replays = new ReplayRequests(store, match, _claims, _observers, _queue.PostAsync), Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
+        _requests = new SessionRequests(new SessionRequestsParts { Match = match, Claims = _claims, Observers = _observers, Broadcast = _broadcast, Options = optionRequests, Seats = _seatRequests, Cycle = _cycle }) { StandIns = standIns, Handovers = new SeatHandovers(match, _claims, _seating, _keeper, options.IsLoaded), Control = control, Replays = new ReplayRequests(store, match, _claims, _observers, _keeper.Sights, _queue.PostAsync), Pause = _pause, Players = new PlayerRequests(_claims, _observers, _feed, control, _pause) { Messages = new MessageRequests(match, _keeper) }, Clocks = new HostClocks(new ClockParts { Match = match, Claims = _claims, Observers = _observers, Cycle = _cycle, Offers = _cycle.Offers, Time = options.Time, Post = _queue.PostAsync }) };
     }
 
     /// <summary>Hands a client's transport to the session.</summary>
@@ -375,11 +375,11 @@ public sealed class HostSession : IClientSink
                 return shown;
             }
 
-            StartRecording.Write(_keeper, _match, _isLoaded, _fullDetail, _handed);
+            await StartRecording.WriteAsync(_keeper, _match, _isLoaded, _fullDetail, _handed, stop.Token).ConfigureAwait(false);
             DiplomacyLog.Options(_match.State);
             BattleLog.Options(_match.State);
             _cycle.StartConsultations(stop.Token);
-            while (!_match.IsEnded)
+            while (!_match.IsEnded || _cycle.AwaitsRecording)
             {
                 // A battle whose parties all commit at once, as between scripted seats in the console, plays beat after beat without reading an event, so the loop checks for the stop itself.
                 stop.Token.ThrowIfCancellationRequested();

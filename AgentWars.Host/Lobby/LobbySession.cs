@@ -344,7 +344,7 @@ internal sealed class LobbySession(LobbyContent content, PlayerRegister register
     /// <param name="request">The request.</param>
     private void Handle(ClientConnection client, ClientMessage request)
     {
-        if (request is ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest)
+        if (request is ReplayTimelineRequest or ReplayStepRequest)
         {
             // Every replay request is answered with its own number, so the client's read ends.
             ReplayRequests.Refuse(client, request, ReplayRequests.NotStarted);

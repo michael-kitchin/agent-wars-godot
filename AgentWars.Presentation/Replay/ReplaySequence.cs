@@ -20,16 +20,19 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public const double HoldMs = 500;
 
+    /// <summary>The least time that Play leaves a step's update or messages on screen, in milliseconds.</summary>
+    public const double ReadMs = 3000;
+
     /// <summary>The part of the playing loop that the sequence is in.</summary>
     private enum Stage
     {
         /// <summary>Not playing.</summary>
         Idle,
 
-        /// <summary>Holding the shown turn, and then waiting for the next one to load.</summary>
+        /// <summary>Holding the shown step, and then waiting for the next one to load.</summary>
         Holding,
 
-        /// <summary>Running the animation into the shown turn.</summary>
+        /// <summary>Running the animation into the shown step.</summary>
         Animating,
     }
 
@@ -50,6 +53,9 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>What is left of the hold, in milliseconds.</summary>
     private double _holdLeft;
+
+    /// <summary>What is left of the time to read the step's popups, in milliseconds.</summary>
+    private double _readLeft;
 
     /// <summary>Whether the wanted step has loaded while playing.</summary>
     private bool _loaded;
@@ -75,7 +81,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public int? WantedStep => _wanted;
 
-    /// <summary>Tells whether the animation into the shown turn runs.</summary>
+    /// <summary>Tells whether the animation into the shown step runs.</summary>
     /// <remarks>
     /// <para>Purpose: The client ticks the animation only then.</para>
     /// <para>When to use: On each tick.</para>
@@ -84,10 +90,10 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public bool IsAnimating => _stage == Stage.Animating;
 
-    /// <summary>Asks to show a step, as a button or the turn field does.</summary>
+    /// <summary>Asks to show a step, as a button or the step field does.</summary>
     /// <remarks>
-    /// <para>Purpose: Stepping and jumping show the turn at once, with no animation.</para>
-    /// <para>When to use: When a step button, the turn field or a released slider asks for a step.</para>
+    /// <para>Purpose: Stepping and jumping show the step at once, with no animation.</para>
+    /// <para>When to use: When a step button, the step field or a released slider asks for a step.</para>
     /// <para>Expected outcome: <see cref="WantedStep"/> names the step. Ignored while playing, while another load is wanted, for the shown step and for a step that does not exist.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -122,7 +128,7 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>Starts playing.</summary>
     /// <remarks>
-    /// <para>Purpose: Holds the shown turn for <see cref="HoldMs"/>, then shows the next one with its animation, and goes on until the last step.</para>
+    /// <para>Purpose: Holds the shown step for <see cref="HoldMs"/>, then shows the next one with its animation, and goes on until the last step.</para>
     /// <para>When to use: When Play is pressed.</para>
     /// <para>Expected outcome: Playing, with the next step wanted. Ignored on the last step, while a load is wanted and while already playing.</para>
     /// <para>Exceptions: None.</para>
@@ -141,7 +147,7 @@ public sealed class ReplaySequence(int stepCount, int index)
 
     /// <summary>Asks playing to stop.</summary>
     /// <remarks>
-    /// <para>Purpose: Pause takes effect when the running animation or hold ends, as the tip says: "Stop after this turn."</para>
+    /// <para>Purpose: Pause takes effect when the running animation or hold ends, as the tip says: "Stop after this step."</para>
     /// <para>When to use: When Pause is pressed.</para>
     /// <para>Expected outcome: Playing ends at the end of the hold or the animation. Ignored when not playing.</para>
     /// <para>Exceptions: None.</para>
@@ -151,6 +157,21 @@ public sealed class ReplaySequence(int stepCount, int index)
         if (_playing)
         {
             _stopRequested = true;
+        }
+    }
+
+    /// <summary>Tells the sequence that the step being shown put up an update or messages.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat with nothing to animate would pass in half a second, too soon to read what it shows.</para>
+    /// <para>When to use: When the screen shows a popup for a step.</para>
+    /// <para>Expected outcome: While playing, the next step waits until <see cref="ReadMs"/> has passed, the time of the animation included. Nothing otherwise.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void PopupShown()
+    {
+        if (_playing)
+        {
+            _readLeft = ReadMs;
         }
     }
 
@@ -215,13 +236,42 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// <param name="milliseconds">The time that passed.</param>
     public ReplayChange Tick(double milliseconds)
     {
-        if (!_playing || _stage != Stage.Holding)
+        if (!_playing)
+        {
+            return ReplayChange.Nothing;
+        }
+
+        _readLeft = Math.Max(0, _readLeft - Math.Max(0, milliseconds));
+        if (_stage != Stage.Holding)
         {
             return ReplayChange.Nothing;
         }
 
         _holdLeft = Math.Max(0, _holdLeft - Math.Max(0, milliseconds));
         return TryAdvance();
+    }
+
+    /// <summary>Goes back to the step that is still on screen after the shown one could not be.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle's scene can fail after its frame was read, and the count must name what is on screen.</para>
+    /// <para>When to use: When the screen could not show the step.</para>
+    /// <para>Expected outcome: The position is that step, and playing has ended.</para>
+    /// <para>Exceptions: None. A step outside the list changes nothing.</para>
+    /// </remarks>
+    /// <param name="step">The step on screen.</param>
+    public void ShowFailed(int step)
+    {
+        if (!Exists(step))
+        {
+            return;
+        }
+
+        if (_playing)
+        {
+            EndPlaying();
+        }
+
+        _index = step;
     }
 
     /// <summary>Tells the sequence that the animation has ended.</summary>
@@ -248,7 +298,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     private ReplayChange TryAdvance()
     {
-        if (_stage != Stage.Holding || _holdLeft > 0)
+        if (_stage != Stage.Holding || _holdLeft > 0 || (_readLeft > 0 && !_stopRequested))
         {
             return ReplayChange.Nothing;
         }
@@ -321,6 +371,7 @@ public sealed class ReplaySequence(int stepCount, int index)
     {
         _playing = false;
         _stopRequested = false;
+        _readLeft = 0;
         _stage = Stage.Idle;
         _wanted = null;
         _loaded = false;

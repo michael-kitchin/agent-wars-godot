@@ -34,6 +34,16 @@ public sealed class RefusalTextsTests
         Assert.Contains("western_europe", map, StringComparison.Ordinal);
     }
 
+    /// <summary>The version sentence names the protocol numbers of both sides, so a preview and this version refuse each other by name.</summary>
+    [Fact]
+    public void TheVersionSentenceNamesBothProtocolNumbers()
+    {
+        string text = RefusalTexts.For(new Refused(RefusalReason.OtherVersion, SignInProtocol.Number, SignInProtocol.GameVersion, null), 6, SignInProtocol.GameVersion);
+
+        Assert.Contains("protocol 7", text, StringComparison.Ordinal);
+        Assert.Contains("protocol 6", text, StringComparison.Ordinal);
+    }
+
     /// <summary>The two sentences that the client says itself, and the warning, are as the plan fixes them.</summary>
     [Fact]
     public void TheFixedSentencesAreAsPlanned()

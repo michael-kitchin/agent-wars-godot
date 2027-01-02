@@ -10,12 +10,12 @@ namespace AgentWars.Godot.Battles;
 /// <summary>The glide of the world map's camera and the load of a battle scene on a worker.</summary>
 /// <remarks>
 /// <para>Purpose: Keeps the part of opening a battle that waits, so that <see cref="BattleHost"/> only decides what to do when it is done. The lines of the map are read once for the match, and a load that was given up is kept until it ends, because it may still read the elevation pack.</para>
-/// <para>When to use: One for each match, used by <see cref="BattleHost"/>.</para>
+/// <para>When to use: One for each owner of a battle scene: <see cref="BattleHost"/> and the playback of past battles.</para>
 /// <para>Expected outcome: A load that finishes with content, or with nothing when it failed or was cancelled.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="parts">What the match offers.</param>
-internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
+/// <param name="parts">What a load takes from the match.</param>
+internal sealed class BattleLoading(BattleLoadingParts parts) : IDisposable
 {
     /// <summary>The seconds that the world map's camera is given to glide before the scene replaces it, which are those of the camera's own fit.</summary>
     private const double GlideSeconds = CameraGlide.FitSeconds;
@@ -79,19 +79,25 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="view">The battle's first view.</param>
-    public void Begin(BattleView view)
+    /// <param name="glide">Whether the camera glides toward the hex, and the scene waits for it.</param>
+    public void Begin(BattleView view, bool glide = true)
     {
         BattleId = view.Id;
-        _saved = parts.World.CaptureView();
-        parts.World.GlideToward(view.Hex);
-        _glideLeft = GlideSeconds;
+        _saved = parts.World.Viewpoint.Capture();
+        _glideLeft = 0.0;
+        if (glide)
+        {
+            parts.World.GlideToward(view.Hex);
+            _glideLeft = GlideSeconds;
+        }
+
         if (_lines is null && parts.PackFolder is { } folder)
         {
             string id = parts.Map.Profile.Id;
             _lines = Task.Run(() => GroundLineData.Load(folder, id));
         }
 
-        var request = new BattleLoadRequest(parts.Map, parts.Loaded.Pack, view, parts.Relief, parts.PackFolder ?? string.Empty, _lines);
+        var request = new BattleLoadRequest(parts.Map, parts.Loaded.Pack, view, parts.Relief(), parts.PackFolder ?? string.Empty, _lines);
         _current?.Dispose();
         _current = CancellationTokenSource.CreateLinkedTokenSource(_all.Token);
         CancellationToken token = _current.Token;
@@ -104,6 +110,15 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
 
         _work.TrackSpinner(true);
     }
+
+    /// <summary>Stops waiting for the glide.</summary>
+    /// <remarks>
+    /// <para>Purpose: A step that cuts shows the scene as soon as it is loaded.</para>
+    /// <para>When to use: While a load that glides runs.</para>
+    /// <para>Expected outcome: <see cref="Done"/> waits only for the load.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void Hurry() => _glideLeft = 0.0;
 
     /// <summary>Tells whether the glide and the load are both done.</summary>
     /// <remarks>
@@ -167,6 +182,15 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
         _work?.TrackSpinner(false);
     }
 
+    /// <summary>Where the world map's camera stood before the battle, or null when none was saved.</summary>
+    /// <remarks>
+    /// <para>Purpose: Playback that steps out of a live battle shows the world from there.</para>
+    /// <para>When to use: While a battle is open.</para>
+    /// <para>Expected outcome: The saved pose.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public (CameraState Camera, float Shifted)? Saved => _saved;
+
     /// <summary>Brings back the world map's camera as it was before the glide.</summary>
     /// <remarks>
     /// <para>Purpose: A battle that closes, or that could not be shown, leaves the world map as it found it.</para>
@@ -178,7 +202,7 @@ internal sealed class BattleLoading(BattleHostParts parts) : IDisposable
     {
         if (_saved is { } saved)
         {
-            parts.World.RestoreView(saved);
+            parts.World.Viewpoint.Restore(saved);
             _saved = null;
         }
     }

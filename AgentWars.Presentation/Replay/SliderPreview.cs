@@ -42,7 +42,7 @@ public sealed class SliderPreview(double intervalMs = SliderPreview.IntervalMs)
 
     /// <summary>Tells whether the thumb is held down.</summary>
     /// <remarks>
-    /// <para>Purpose: The thumb is pinned under the pointer while this holds, and the turn field is not overwritten.</para>
+    /// <para>Purpose: The thumb is pinned under the pointer while this holds, and the step field is not overwritten.</para>
     /// <para>When to use: By the panel.</para>
     /// <para>Expected outcome: True between <see cref="Press"/> and the release.</para>
     /// <para>Exceptions: None.</para>
@@ -51,7 +51,7 @@ public sealed class SliderPreview(double intervalMs = SliderPreview.IntervalMs)
 
     /// <summary>Tells whether the thumb moved during this drag.</summary>
     /// <remarks>
-    /// <para>Purpose: The first move of a drag closes what the last turn left open.</para>
+    /// <para>Purpose: The first move of a drag closes what the last step left open.</para>
     /// <para>When to use: By the panel.</para>
     /// <para>Expected outcome: True after the first <see cref="Move"/>.</para>
     /// <para>Exceptions: None.</para>
@@ -69,7 +69,7 @@ public sealed class SliderPreview(double intervalMs = SliderPreview.IntervalMs)
 
     /// <summary>Starts a drag.</summary>
     /// <remarks>
-    /// <para>Purpose: Remembers the turn where the drag began, which a cancelled drag goes back to.</para>
+    /// <para>Purpose: Remembers the step where the drag began, which a cancelled drag goes back to.</para>
     /// <para>When to use: When the thumb is pressed.</para>
     /// <para>Expected outcome: A drag that has not moved.</para>
     /// <para>Exceptions: None.</para>
@@ -148,7 +148,7 @@ public sealed class SliderPreview(double intervalMs = SliderPreview.IntervalMs)
 
     /// <summary>Ends the drag by cancelling it.</summary>
     /// <remarks>
-    /// <para>Purpose: Shows the turn where the drag began again.</para>
+    /// <para>Purpose: Shows the step where the drag began again.</para>
     /// <para>When to use: When the pointer is cancelled.</para>
     /// <para>Expected outcome: Nothing after a press without a move, otherwise the step where the drag began.</para>
     /// <para>Exceptions: None.</para>

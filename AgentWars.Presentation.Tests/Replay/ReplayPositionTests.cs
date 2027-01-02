@@ -78,7 +78,7 @@ public sealed class ReplayPositionTests
     {
         var only = new ReplayPosition(1, 0, false, false);
         Assert.Equal((false, false, false), (only.CanStepBack, only.CanStepForward, only.CanPlay));
-        ReplayPanelModel model = ReplayPanelModel.Of(only, [7], false);
+        ReplayPanelModel model = ReplayPanelModel.Of(only, false);
         Assert.Equal((false, false, false), (model.CanStepBack, model.CanStepForward, model.CanPlay));
     }
 

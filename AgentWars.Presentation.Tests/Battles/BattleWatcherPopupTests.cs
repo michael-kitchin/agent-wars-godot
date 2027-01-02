@@ -13,16 +13,14 @@ public sealed class BattleWatcherPopupTests
 {
     /// <summary>Only a live beat that stands still, with no Ready sent, opens a popup.</summary>
     /// <param name="playing">Whether a beat plays back.</param>
-    /// <param name="replaying">Whether a past beat shows.</param>
     /// <param name="waiting">Whether a party sent Ready.</param>
     /// <param name="held">Whether no popup opens.</param>
     [Theory]
-    [InlineData(false, false, false, false)]
-    [InlineData(true, false, false, true)]
-    [InlineData(false, true, false, true)]
-    [InlineData(false, false, true, true)]
-    public void APopupOpensOnlyOnAStillLiveBeat(bool playing, bool replaying, bool waiting, bool held) =>
-        Assert.Equal(held, BattlePopups.Held(playing, replaying, waiting));
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void APopupOpensOnlyOnAStillLiveBeat(bool playing, bool waiting, bool held) =>
+        Assert.Equal(held, BattlePopups.Held(playing, waiting));
 
     /// <summary>A press that closed a popup does not leave the battle, and the next press does.</summary>
     [Fact]

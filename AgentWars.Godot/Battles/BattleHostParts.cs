@@ -102,8 +102,8 @@ internal sealed record BattleHostParts
     /// <summary>Gives the relief that applies now.</summary>
     public ReliefExaggeration Relief => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief;
 
-    /// <summary>The map's details folder, or null.</summary>
-    public string? PackFolder => Loaded.Content.Details?.PackFolder;
+    /// <summary>What a load of a battle's scene takes from the match.</summary>
+    public BattleLoadingParts Loading => new() { Parent = Parent, World = World, Loaded = Loaded, Gate = Gate, Relief = () => Relief };
 
     /// <summary>The map.</summary>
     public GameMap Map => Loaded.Map;

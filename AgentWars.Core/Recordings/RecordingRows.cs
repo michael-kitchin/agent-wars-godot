@@ -51,7 +51,7 @@ internal static class RecordingRows
     /// <para>Expected outcome: 1.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private const int RowFormatVersion = 1;
+    internal const int RowFormatVersion = 1;
 
     /// <summary>The record type of a side statistics event.</summary>
     internal const string StatisticsType = "side_statistics";
@@ -199,7 +199,9 @@ internal static class RecordingRows
         }
 
         long budget = MaxPackedBytes - plans.Sum(plan => plan.First.Length + (plan.Newest.RecordId == plan.First.RecordId ? 0 : plan.Newest.Length) + plan.Results.Sum(header => header.Length));
-        return new PackedRecording(turns.MoveToImmutable()) { ChartRows = ReadChartRows(connection, budget, token) };
+        ImmutableArray<PackedChartRow> charts = ReadChartRows(connection, budget, token);
+        budget -= charts.Sum(row => (long)row.Bytes.Length);
+        return RecordedBattleRows.Read(connection, new PackedRecording(turns.MoveToImmutable()) { ChartRows = charts }, budget, token);
     }
 
     /// <summary>Reads the packed chart rows.</summary>
@@ -389,6 +391,35 @@ internal static class RecordingRows
         }
 
         return plans.MoveToImmutable();
+    }
+
+    /// <summary>The largest packed row of a battle that is read.</summary>
+    /// <remarks>
+    /// <para>Purpose: A huge row is left out before it is held in memory.</para>
+    /// <para>When to use: By <see cref="RecordedBattleRows"/>.</para>
+    /// <para>Expected outcome: The same limit as for an unpacked row.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal const long MaxPackedRowBytes = MaxUnpackedBytes;
+
+    /// <summary>Reads one row's packed payload, or nothing when the row is gone or empty.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle row that cannot be read leaves the battle out and does not refuse the recording.</para>
+    /// <para>When to use: By <see cref="RecordedBattleRows"/>.</para>
+    /// <para>Expected outcome: The row, or null.</para>
+    /// <para>Exceptions: <see cref="OperationCanceledException"/> when cancelled, and what the database throws.</para>
+    /// </remarks>
+    /// <param name="connection">The open file.</param>
+    /// <param name="id">The row's ID.</param>
+    /// <param name="token">Cancels the read.</param>
+    internal static PackedRow? TryReadPayload(SqliteConnection connection, long id, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT payload FROM match_records WHERE record_id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() && !reader.IsDBNull(0) ? new PackedRow(id, reader.GetFieldValue<byte[]>(0)) : null;
     }
 
     /// <summary>Reads one payload by its row ID.</summary>

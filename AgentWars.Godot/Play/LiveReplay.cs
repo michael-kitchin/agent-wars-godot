@@ -3,6 +3,7 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Seats;
 using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
+using AgentWars.Godot.Terrain;
 using AgentWars.Godot.Replay;
 using AgentWars.Host.Clients;
 using AgentWars.Host.Replay;
@@ -70,16 +71,19 @@ internal sealed record LiveReplayParts
     /// <summary>Gets what sets the result screen aside, with true, or shows it again, with false, without closing it.</summary>
     public required Action<bool> ResultAside { get; init; }
 
-    /// <summary>Gets what the battle screen lets the beat replay do, or null while no battle host exists.</summary>
-    public required Func<BeatReplayLinks?> Battle { get; init; }
+    /// <summary>Gets what the stage of past battles works with, once the interface is up.</summary>
+    public required Func<PastBattleStageParts> Stage { get; init; }
+
+    /// <summary>Gets the battle screen, which playback over a battle sets aside, or null while there is none.</summary>
+    public required Func<BattlePause?> Battle { get; init; }
 }
 
-/// <summary>The replay of a running match's past turns, over the live map.</summary>
+/// <summary>The playback of a running match's past turns and battle beats, over the live map.</summary>
 /// <remarks>
-/// <para>Purpose: Turns replay on and off with the P key and the game menu, asks the host for the turns and steps that this client's seat may see, and shows them with the replay panel and player. While it is on the live match waits: queued views, battle offers, orders and the commanders' windows.</para>
+/// <para>Purpose: Turns replay on and off with the P key and the game menu, asks the host for the list and the steps that this client's seat may see, and shows them with the replay panel, the player and the stage of past battles. While it is on the live match waits: queued views, battle offers, orders and the commanders' windows.</para>
 /// <para>When to use: One for each played match, added to the chrome.</para>
 /// <para>Expected outcome: Leaving shows the live match as it stood, then everything that waited goes on in its order.</para>
-/// <para>Exceptions: None. A step or list that cannot be read toasts a sentence, and replay stays off or goes on at the turn that showed.</para>
+/// <para>Exceptions: None. A step or list that cannot be read toasts a sentence, and replay stays off or goes on at the step that showed.</para>
 /// </remarks>
 internal sealed partial class LiveReplay : Node
 {
@@ -89,11 +93,14 @@ internal sealed partial class LiveReplay : Node
         /// <summary>No replay.</summary>
         Off,
 
-        /// <summary>The list of turns was asked for.</summary>
+        /// <summary>The list of steps was asked for.</summary>
         Opening,
 
-        /// <summary>The newest turn is being read.</summary>
+        /// <summary>The first step is being read.</summary>
         Reading,
+
+        /// <summary>The past scene that takes the live battle's place is loading.</summary>
+        Covering,
 
         /// <summary>The panel is up.</summary>
         On,
@@ -104,9 +111,6 @@ internal sealed partial class LiveReplay : Node
 
     /// <summary>The selection from before the replay, which leaving puts back.</summary>
     private UnitSelection _savedSelection = UnitSelection.Empty;
-
-    /// <summary>The replay of the beats of the battle on screen.</summary>
-    private readonly BeatReplay _beats;
 
     /// <summary>The updates that wait for the leave, in the order they came.</summary>
     private readonly List<ClientUpdate> _held = [];
@@ -123,10 +127,10 @@ internal sealed partial class LiveReplay : Node
     /// <summary>Whether the result screen was open when replay started, and so is set aside on every step but the last.</summary>
     private bool _resultWasOpen;
 
-    /// <summary>The wait for the list of turns.</summary>
+    /// <summary>The wait for the list of steps.</summary>
     private Task<string?>? _opened;
 
-    /// <summary>The wait for the newest turn.</summary>
+    /// <summary>The wait for the step that playback opens on.</summary>
     private Task<ReplayFrame>? _first;
 
     /// <summary>Runs the steps.</summary>
@@ -138,8 +142,20 @@ internal sealed partial class LiveReplay : Node
     /// <summary>The box that holds the panel.</summary>
     private VBoxContainer? _corner;
 
-    /// <summary>The turn on screen.</summary>
+    /// <summary>The turn of the step on screen.</summary>
     private int _turn;
+
+    /// <summary>How playback opens over a live battle and goes back to it.</summary>
+    private readonly ReplayOverBattle _over;
+
+    /// <summary>The stage of past battles, made with the first playback and kept for the match.</summary>
+    private PastBattleStage? _past;
+
+    /// <summary>The world map's view from when playback was asked for.</summary>
+    private (CameraState Camera, float Shifted) _openView;
+
+    /// <summary>The place of the step that playback opens on.</summary>
+    private int _openStep;
 
     /// <summary>Makes the replay of a match.</summary>
     /// <remarks>
@@ -152,21 +168,9 @@ internal sealed partial class LiveReplay : Node
     public LiveReplay(LiveReplayParts parts)
     {
         _parts = parts;
+        _over = new ReplayOverBattle(parts.Map, () => _past ??= new PastBattleStage(_parts.Stage()), Begin, () => GiveUp(ReplayAvailability.StepFailed));
         Name = "LiveReplay";
-        _beats = new BeatReplay(new BeatReplayParts { Links = parts.Battle, Session = parts.Session, Chrome = parts.Chrome, InterfaceRoot = parts.InterfaceRoot, Release = parts.Release, MatchOver = parts.MatchOver, Dialogs = parts.Dialogs, Strategic = () => parts.Live.Shown?.View, Viewer = () => parts.Live.Shown is { } shown && shown.Board.IsObserving ? null : parts.Viewer() });
     }
-
-    /// <summary>Adds the replay of the beats as a child, so that it runs each frame.</summary>
-    public override void _Ready() => AddChild(_beats);
-
-    /// <summary>Gets whether the replay of a battle's beats is on, from the moment it is asked for until it is left.</summary>
-    /// <remarks>
-    /// <para>Purpose: Holds the live battle back, and checks Playback in the menu.</para>
-    /// <para>When to use: By the match screen each frame.</para>
-    /// <para>Expected outcome: True while the beat replay opens, shows or waits for a read.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    public bool BeatsOn => _beats.On;
 
     /// <summary>Gets whether replay is on, from the moment it is asked for until it is left.</summary>
     /// <remarks>
@@ -186,26 +190,35 @@ internal sealed partial class LiveReplay : Node
     /// </remarks>
     public int? ShownTurn => _stage == Stage.On ? _turn : null;
 
+    /// <summary>Ends the stage of past battles and gives the loads that may still read the elevation pack.</summary>
+    /// <remarks>
+    /// <para>Purpose: The pack is disposed only after every worker is idle.</para>
+    /// <para>When to use: When the match screen leaves.</para>
+    /// <para>Expected outcome: No more work starts. A task that ends with the loads, or null when none runs.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public Task? CloseStage()
+    {
+        _past?.Close();
+        return _past?.Workers;
+    }
+
     /// <summary>Turns replay on, or off when it is on.</summary>
     /// <remarks>
     /// <para>Purpose: P and the menu's Playback do the same.</para>
     /// <para>When to use: On the key and on the menu entry.</para>
-    /// <para>Expected outcome: A refusal shows its sentence and replay stays off. Otherwise the list of turns is asked for.</para>
+    /// <para>Expected outcome: A refusal shows its sentence and replay stays off. Otherwise the list of steps is asked for.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public void Toggle()
     {
-        if (On || BeatsOn)
+        if (On)
         {
             Leave();
         }
         else if (ReplayAvailability.Refusal(_parts.Facts()) is { } refusal)
         {
             _parts.Chrome.Toast(refusal);
-        }
-        else if (_parts.Facts().InBattle)
-        {
-            _beats.Start();
         }
         else
         {
@@ -223,11 +236,6 @@ internal sealed partial class LiveReplay : Node
     /// <param name="update">The update.</param>
     public bool Holds(ClientUpdate update)
     {
-        if (BeatsOn)
-        {
-            return _beats.Holds(update);
-        }
-
         if (!On)
         {
             return false;
@@ -248,7 +256,6 @@ internal sealed partial class LiveReplay : Node
     public void Take(ClientUpdate update)
     {
         _host?.Take(update);
-        _beats.Take(update);
     }
 
     /// <summary>Leaves replay and shows the present.</summary>
@@ -260,23 +267,34 @@ internal sealed partial class LiveReplay : Node
     /// </remarks>
     public void Leave()
     {
-        _beats.Leave();
         if (_stage == Stage.Off)
         {
             return;
         }
 
         bool shown = _stage == Stage.On;
+        bool battleShown = _past?.Covers == true;
         Teardown();
         _stage = Stage.Off;
         if (shown)
         {
             _parts.Dialogs.Close();
-            _parts.Chrome.Console.SetReplay(false);
-            _parts.Chrome.SetPlayback(false, _parts.Live.Shown?.View.TurnNumber ?? _turn);
             _parts.Live.Restore();
             _parts.Map.Input.Restore(_savedSelection);
             _savedSelection = UnitSelection.Empty;
+        }
+
+        // A camera that the player moved on a world step stays, except one that a past battle holds or that playback over a battle moved.
+        if (battleShown || _over.Inside is not null)
+        {
+            _parts.Map.Viewpoint.Restore(_openView);
+        }
+
+        _over.Return();
+        if (shown)
+        {
+            _parts.Chrome.Console.SetReplay(false);
+            _parts.Chrome.SetPlayback(false, _parts.Live.Shown?.View.TurnNumber ?? _turn);
             _parts.Charts.MarkChanged();
         }
 
@@ -312,7 +330,10 @@ internal sealed partial class LiveReplay : Node
                 Opened(opened);
                 break;
             case Stage.Reading when _first is { IsCompleted: true } first:
-                Begin(first);
+                Read(first);
+                break;
+            case Stage.Covering:
+                _over.Advance(delta);
                 break;
             case Stage.On:
                 _player?.Process(delta);
@@ -338,7 +359,7 @@ internal sealed partial class LiveReplay : Node
             return;
         }
 
-        if (key.Keycode == Key.P || (key.Keycode == Key.Escape && (On || BeatsOn)))
+        if (key.Keycode == Key.P || (key.Keycode == Key.Escape && On))
         {
             GetViewport().SetInputAsHandled();
             Toggle();
@@ -352,9 +373,13 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The source is closed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public override void _ExitTree() => _source?.Close();
+    public override void _ExitTree()
+    {
+        _source?.Close();
+        _past?.Close();
+    }
 
-    /// <summary>Asks for the list of turns.</summary>
+    /// <summary>Asks for the list of steps.</summary>
     /// <remarks>
     /// <para>Purpose: The first step of turning replay on. The live match is held from here on.</para>
     /// <para>When to use: After the rules allowed the start.</para>
@@ -374,15 +399,17 @@ internal sealed partial class LiveReplay : Node
         }
 
         _resultWasOpen = _parts.ResultOpen();
+        _over.Inside = _parts.Facts().InBattle ? _parts.Battle() : null;
+        _openView = _parts.Map.Viewpoint.Capture();
         _opened = _source.OpenAsync();
         _stage = Stage.Opening;
     }
 
-    /// <summary>Handles the answer with the list of turns.</summary>
+    /// <summary>Handles the answer with the list of steps.</summary>
     /// <remarks>
-    /// <para>Purpose: A refusal, a failure or an empty list toasts its sentence and ends replay. Otherwise the newest turn is read.</para>
+    /// <para>Purpose: A refusal, a failure or an empty list toasts its sentence and ends replay. Otherwise the step to open on is read.</para>
     /// <para>When to use: When the wait for the list has ended.</para>
-    /// <para>Expected outcome: The newest turn is being read, or replay is off.</para>
+    /// <para>Expected outcome: The step to open on is being read, or replay is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="opened">The finished wait.</param>
@@ -390,54 +417,73 @@ internal sealed partial class LiveReplay : Node
     {
         if (opened.IsFaulted || opened.IsCanceled)
         {
-            GameLog.Info("The turns of the match could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
+            GameLog.Info("The steps of the match could not be read ({0})", TaskFaults.NameOf(opened, "canceled"));
             GiveUp(ReplayAvailability.StepFailed);
         }
         else if (opened.Result is { } sentence)
         {
             GiveUp(sentence);
         }
-        else if (_source!.Turns.IsEmpty)
+        else if (_source!.Steps.IsEmpty)
         {
             GiveUp(ReplayAvailability.NoTurns);
         }
         else
         {
-            _first = _source.ReadAsync(_source.Turns.Length - 1, CancellationToken.None);
+            var live = _over.Inside?.OnScreen;
+            _openStep = OpeningStep.Of(_source.Steps, live?.Id, live?.Beat ?? 0, _parts.MatchOver());
+            _first = _source.ReadAsync(_openStep, CancellationToken.None);
             _stage = Stage.Reading;
         }
     }
 
-    /// <summary>Puts the panel up on the newest turn.</summary>
+    /// <summary>Takes the first step's read.</summary>
     /// <remarks>
-    /// <para>Purpose: Clears the selection, hides the order lines, builds the player and shows the first frame.</para>
-    /// <para>When to use: When the newest turn has been read.</para>
-    /// <para>Expected outcome: The panel and the past picture are on screen, and the live match is held.</para>
+    /// <para>Purpose: A step that cannot be read ends playback before anything was changed.</para>
+    /// <para>When to use: When the read has ended.</para>
+    /// <para>Expected outcome: The step opens, or playback is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="first">The finished read.</param>
-    private void Begin(Task<ReplayFrame> first)
+    private void Read(Task<ReplayFrame> first)
     {
         if (first.IsFaulted || first.IsCanceled)
         {
-            GameLog.Info("The newest turn could not be read ({0})", TaskFaults.NameOf(first, "canceled"));
+            GameLog.Info("The first step could not be read ({0})", TaskFaults.NameOf(first, "canceled"));
             GiveUp(ReplayAvailability.StepFailed);
             return;
         }
 
-        ReplayFrame frame = first.Result;
+        if (_over.Enter(first.Result))
+        {
+            _stage = Stage.Covering;
+        }
+    }
+
+    /// <summary>Puts the panel up on the first step.</summary>
+    /// <remarks>
+    /// <para>Purpose: Clears the selection, hides the order lines, builds the player and shows the first frame.</para>
+    /// <para>When to use: When the first step has been read and, over a battle, its scene is ready.</para>
+    /// <para>Expected outcome: The panel and the past picture are on screen, and the live match is held.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The first step.</param>
+    private void Begin(ReplayFrame frame)
+    {
         _savedSelection = _parts.Map.Input.Selection;
         _parts.Map.Input.Clear();
-        _parts.Map.Orders.Show(null, [], [], null);
+        _parts.Live.HideOrders();
         _parts.Chrome.Console.SetReplay(true);
         _parts.Chrome.SetPlayback(true, frame.TurnNumber);
-        _player = new ReplayPlayer(_source!, _source!.Turns.Length - 1, _parts.Map, _parts.Chrome, Show);
+        _past ??= new PastBattleStage(_parts.Stage());
+        _player = new ReplayPlayer(_source!, _openStep, _parts.Map, _parts.Chrome, Show, _past);
         _corner = new VBoxContainer { Name = "ReplayCorner", MouseFilter = Control.MouseFilterEnum.Ignore };
         _panel = new ReplayPanel { Follow = ReplayFollow.On };
         _corner.AddChild(_panel);
         _parts.InterfaceRoot.AddChild(_corner);
         ReplayPanelLinks.Connect(_panel, _player, delta => ReplayCorner.Shift += delta, on => ReplayFollow.On = on);
         _player.Changed += ShowPanel;
+        _player.OwnEndReached += ended => _parts.Dialogs.StepWithOwnEnd(ended, ended.Board.IsObserving ? null : _parts.Viewer());
         _player.Follow = ReplayFollow.On;
         _stage = Stage.On;
         _player.ShowFirst(frame, null);
@@ -455,16 +501,19 @@ internal sealed partial class LiveReplay : Node
     private void Show(ReplayFrame frame)
     {
         _turn = frame.TurnNumber;
-        if (_resultWasOpen)
+        if (_resultWasOpen && _source is { } source)
         {
-            _parts.ResultAside(_source is { Turns: { Length: > 0 } turns } && frame.TurnNumber != turns[^1]);
+            _parts.ResultAside(!ReplayPanelModel.ShowsResult(source.Steps.IndexOf(frame.Step), source.Steps.Length, true));
         }
 
         _parts.Live.ShowPast(frame);
         _parts.Charts.MarkChanged();
-        if (_source is { Turns: { Length: > 0 } recorded } && frame.TurnNumber != recorded[0])
+        // Every step, the first included, so that a popup of the step left behind does not stay up over it.
+        SeatId? viewer = frame.Board.IsObserving ? null : _parts.Viewer();
+        bool shown = frame.Step.IsBeat ? _parts.Dialogs.Step(frame, viewer) : _parts.Dialogs.Turn(frame, _parts.Viewer());
+        if (shown)
         {
-            _parts.Dialogs.Turn(frame, _parts.Viewer());
+            _player?.PopupShown();
         }
     }
 
@@ -475,12 +524,12 @@ internal sealed partial class LiveReplay : Node
     /// <para>Expected outcome: The panel matches the position.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    private void ShowPanel() => _panel?.Apply(_player!.Position, _source!.Turns, _player.ThumbStep);
+    private void ShowPanel() => _panel?.Apply(_player!.Position, _player.ThumbStep);
 
     /// <summary>Ends a replay that did not get to show.</summary>
     /// <remarks>
     /// <para>Purpose: Toasts the sentence, frees the source and lets the live match go on.</para>
-    /// <para>When to use: When the list or the newest turn could not be had.</para>
+    /// <para>When to use: When the list or the first step could not be had.</para>
     /// <para>Expected outcome: Replay is off.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
@@ -502,6 +551,8 @@ internal sealed partial class LiveReplay : Node
     {
         _player?.Stop();
         _player = null;
+        // A scene that was still loading for the first step has no player to take it off.
+        _past?.Leave(StageEntry.Cut);
         _panel = null;
         _corner?.QueueFree();
         _corner = null;

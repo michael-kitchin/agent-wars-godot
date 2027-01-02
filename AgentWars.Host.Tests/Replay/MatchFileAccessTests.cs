@@ -57,15 +57,15 @@ public sealed class MatchFileAccessTests(MapFixture maps) : IClassFixture<MapFix
             files = match.Files;
 
             await files.SaveCopyAsync(copy, token);
-            var turns = await files.TurnsAsync(token);
-            ReplayStep step = await files.StepAsync(1, ReplayViewer.Of(new SeatId(1)), token);
+            var steps = await files.TimelineAsync(token);
+            ReplayStep step = await files.StepAsync(steps[0], token);
 
             Assert.True(MatchFileInspector.Inspect(copy).TurnNumber >= 2);
-            Assert.Contains(1, turns);
+            Assert.Contains(steps, named => named.Turn == 1);
             Assert.Equal(1, step.Turn);
         }
 
-        await Assert.ThrowsAsync<MatchStorageException>(() => files.TurnsAsync(token));
+        await Assert.ThrowsAsync<MatchStorageException>(() => files.TimelineAsync(token));
         await Assert.ThrowsAsync<MatchStorageException>(() => files.SaveCopyAsync(copy + "2", token));
     }
 }

@@ -24,7 +24,17 @@ internal sealed record PackedRow(long RecordId, byte[] Bytes);
 /// <param name="First">The first snapshot of the turn.</param>
 /// <param name="Newest">The newest snapshot of the turn.</param>
 /// <param name="Results">The strategic results of the turn.</param>
-internal sealed record PackedTurn(int TurnNumber, PackedRow First, PackedRow Newest, ImmutableArray<PackedRow> Results);
+internal sealed record PackedTurn(int TurnNumber, PackedRow First, PackedRow Newest, ImmutableArray<PackedRow> Results)
+{
+    /// <summary>Gets the snapshots of the turn that come just before one of its battles, other than the first and the newest.</summary>
+    /// <remarks>
+    /// <para>Purpose: The step of a turn shows the map as it was when a battle that follows it began.</para>
+    /// <para>When to use: By <see cref="RecordedBattles"/>.</para>
+    /// <para>Expected outcome: Empty for most turns.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PackedRow> BeforeBattles { get; init; } = [];
+}
 
 /// <summary>The wanted rows of a recording, in memory.</summary>
 /// <remarks>
@@ -44,4 +54,27 @@ internal sealed record PackedRecording(ImmutableArray<PackedTurn> Turns)
     /// <para>Exceptions: None.</para>
     /// </remarks>
     public ImmutableArray<PackedChartRow> ChartRows { get; init; } = [];
+
+    /// <summary>The packed rows of the tactical battles.</summary>
+    /// <remarks>
+    /// <para>Purpose: Carries them from the file until the map is known and <see cref="RecordedBattles"/> can check them.</para>
+    /// <para>When to use: While a recording opens and loads.</para>
+    /// <para>Expected outcome: Empty for a recording with no battle, or whose battle rows could not be read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public ImmutableArray<PackedBattle> Battles { get; init; } = [];
 }
+
+/// <summary>The rows of one recorded battle, still packed.</summary>
+/// <remarks>
+/// <para>Purpose: Keeps a battle's beats until the map is loaded.</para>
+/// <para>When to use: In <see cref="PackedRecording.Battles"/>.</para>
+/// <para>Expected outcome: The last snapshot and the last result of each beat.</para>
+/// <para>Exceptions: None.</para>
+/// </remarks>
+/// <param name="Turn">The strategic turn of its rows.</param>
+/// <param name="Id">The battle's id.</param>
+/// <param name="FirstRecordId">The ID of its first row, which is its place in the file.</param>
+/// <param name="Snapshots">The snapshot of each beat, by beat number.</param>
+/// <param name="Results">The result of each beat, by beat number.</param>
+internal sealed record PackedBattle(int Turn, string Id, long FirstRecordId, ImmutableSortedDictionary<int, PackedRow> Snapshots, ImmutableSortedDictionary<int, PackedRow> Results);

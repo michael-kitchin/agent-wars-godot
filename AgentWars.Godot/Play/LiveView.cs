@@ -78,6 +78,15 @@ internal sealed class LiveView
         _tips.SetView(_gameMap, view.View, player, view.Births);
     }
 
+    /// <summary>Takes the live turn's order lines off the map while a past step shows.</summary>
+    /// <remarks>
+    /// <para>Purpose: The lines belong to the present, not to the turn or beat on screen.</para>
+    /// <para>When to use: When playback starts. <see cref="Restore"/> lets them back.</para>
+    /// <para>Expected outcome: No order line shows, also when the pointer moves over the map.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public void HideOrders() => _orders.Hide(true);
+
     /// <summary>Shows a view in the interface.</summary>
     /// <remarks>
     /// <para>Purpose: The second part of showing a view: the options right and the console, top bar and panels.</para>
@@ -120,6 +129,7 @@ internal sealed class LiveView
     public void Restore()
     {
         _chrome.Mercenaries = null;
+        _orders.Hide(false);
         if (Shown is not { } view)
         {
             return;

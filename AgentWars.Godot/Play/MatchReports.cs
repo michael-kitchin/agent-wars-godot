@@ -130,31 +130,24 @@ internal sealed class MatchReports
         }
     }
 
-    /// <summary>Shows the summary of a replayed turn as a toast, and files nothing.</summary>
+    /// <summary>Builds the summary of a replayed turn, and files nothing.</summary>
     /// <remarks>
     /// <para>Purpose: The reference's replay shows the turn update with <c>skipReport</c>, so the toast comes back for each step and the log gains no entry.</para>
-    /// <para>When to use: When a step of the replay of the running match lands, after the first.</para>
-    /// <para>Expected outcome: The toast shows the turn's summary, or is hidden when the turn changed nothing. The reported turn and the log stay as they are.</para>
+    /// <para>When to use: When a turn step of the replay of the running match lands. Show the result with <see cref="ShowOnly"/>.</para>
+    /// <para>Expected outcome: The turn's summary, or null when the turn changed nothing. The reported turn and the log stay as they are.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="map">The map.</param>
     /// <param name="view">The step's view.</param>
     /// <param name="reports">Every seat's report of the turn for a step of every side, and empty for a player's.</param>
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void ShowStep(GameMap map, MatchView view, ImmutableArray<TurnReport> reports, SeatId? viewer)
-    {
-        _atlas ??= FlagAtlas.Load(map);
-        _chrome.ReportToast.Dismiss();
-        if (StepSummary.Build(view, reports.IsDefault ? [] : reports, Context(map, view, viewer))?.WithOrigins(_origins.OriginOf) is { } summary)
-        {
-            _chrome.ReportToast.ShowReport(summary, _atlas);
-        }
-    }
+    public static ReportText? StepText(GameMap map, MatchView view, ImmutableArray<TurnReport> reports, SeatId? viewer) =>
+        StepSummary.Build(view, reports.IsDefault ? [] : reports, Context(map, view, viewer));
 
     /// <summary>Shows a report as a toast and files nothing.</summary>
     /// <remarks>
-    /// <para>Purpose: A replayed beat shows its losses again, without a second entry in the log.</para>
-    /// <para>When to use: When a step of a battle's replay lands, after the first.</para>
+    /// <para>Purpose: A replayed turn or beat shows its update again, without a second entry in the log.</para>
+    /// <para>When to use: When a step of playback lands.</para>
     /// <para>Expected outcome: The toast shows the text, or is hidden when there is none.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

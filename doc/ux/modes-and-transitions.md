@@ -85,7 +85,11 @@ The replay is not part of a match, so it has no Playback, Waiting or Match over 
 
 ### Replay over a Match
 
-P, or Playback… in the game menu, turns it on while a match runs and no turn is resolving. The map and the interface show a past turn of the match as the client's seat saw it, or of every side for an observer, with the replay panel at the selection panel's place. Ready is disabled, no order can be given, and everything that happens in the live match waits: its views, its battle offers, the automatic Ready and the commanders' windows. P, Escape and unchecking Playback… leave it and show the present. After the match has ended it works from the match's file on the computer that hosted it, and the result screen shows only on the last step. [replay-panel.md](replay-panel.md) describes it.
+P, or Playback… in the game menu, turns it on while a match runs and no turn is resolving, on the world map or inside a battle that the client shows. The map and the interface show a past step of the match, a turn or a battle beat, as the client's seat saw it, or of every side for an observer, with the replay panel at the selection panel's place.
+
+Ready is disabled, no order can be given, and everything that happens in the live match waits: its views, its battle offers, the automatic Ready and the commanders' windows. A live battle is set aside and comes back with its camera, selection and drafts.
+
+P, Escape and unchecking Playback… leave it and show the present. After the match has ended it works from the match's file on the computer that hosted it, and the result screen shows only on the last step. [replay-panel.md](replay-panel.md) describes it.
 
 ### Match Over
 
@@ -102,7 +106,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Lobby | Title screen | Back |
 | Lobby | Loading, then Strategic planning or Observe | Start, when the first view arrives |
 | Lobby | A still picture of the map, then Strategic planning or Observe | Start on the global map while its preview is drawn ([new-game-dialog.md](new-game-dialog.md)) |
-| Lobby | Loading, then Replay of a recording | A recording is chosen, when its first turn is read |
+| Lobby | Loading, then Replay of a recording | A recording is chosen, when its first step is read |
 | Loading | Lobby | Cancel, or Back after an error |
 | Title screen | Loading, then the saved match | Continue, or a file chosen in the Load panel |
 | Lobby | Loading, then the saved match | A file chosen in the Load panel of Load game… |
@@ -127,7 +131,7 @@ The new-game screen opens over the finished match in its result state ([new-game
 | Knocked out, Observe | Lobby | Leave |
 | Match over | Loading | New game |
 | Replay of a recording | Lobby | Close recording, P or Escape |
-| Strategic planning, Observe, Match over | Replay over a match | P or Playback…, when no turn is resolving, this seat has not pressed Ready and no battle is open |
+| Strategic planning, Observe, Battle, Match over | Replay over a match | P or Playback…, when no turn or beat is resolving and this seat has not pressed Ready |
 | Replay over a match | The mode it came from | P, Escape or Playback…, or the match ends while the host serves the replay, with a toast. What waited goes on |
 
 ### Carried Across a Transition
@@ -191,7 +195,7 @@ The client plays one seat. A seat that is not Ready shows as Planning in every o
 - **Leave** takes the place of the reference's "End game", by the user's decision. The dialogs' other differences are in [notifications-and-feedback.md](notifications-and-feedback.md).
 - **The map behind the result screen** stays this seat's last view, because the host stops serving requests when a match ends. For a seat that went out on the last turn that view is unexplored, where the reference shows every side.
 - **The title screen** is outside these modes ([title-screen.md](title-screen.md)): the client opens on it, and the lobby's Back returns to it.
-- **Replay over a match** covers the turns of the world map, and inside a battle its beats ([replay-panel.md](replay-panel.md)). Saving and loading are built ([save-and-load.md](save-and-load.md)).
+- **Replay over a match** covers the turns of the world map and the beats of every battle in one timeline ([replay-panel.md](replay-panel.md)). Saving and loading are built ([save-and-load.md](save-and-load.md)).
 - **An observer's view turns to every side during a battle** when the side it views as cannot see the battle's hex, by the user's decision. The reference's battles have no fog, and a side that does not see the hex would otherwise watch an empty battle.
 - **The turn plays before a battle from the list opens.** The reference opens the battle at once and plays the turn's world-map resolution afterwards. The port plays the turn on the world map first, by the user's decision of December 17, 2026. A battle from a marker opens at once here too.
 - **The Ready after a battle waits for AI planning,** by the user's decision that Ready is always pressed. The reference presses it at once, and so does the host after an offered battle. After a battle that the player started during planning the host lets AI sides plan only after it, so the press waits for the button to unlock and says so in a toast.

@@ -62,6 +62,49 @@ internal sealed class PlayTheater : IDisposable
     /// <summary>The world's hex tips, put back when a battle closes.</summary>
     private IHexTipSource? _worldTips;
 
+    /// <summary>The battle's hex tips while the theater is suspended.</summary>
+    private IHexTipSource? _heldTips;
+
+    /// <summary>Whether the battle is set aside.</summary>
+    private bool _suspended;
+
+    /// <summary>Gets or sets whether a live battle is set aside for playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: The panels, popups and tips belong to the world map while playback is over a battle.</para>
+    /// <para>When to use: Set by the battle screen when it suspends and resumes.</para>
+    /// <para>Expected outcome: While true, no battle is the active one and the world's events are forwarded. Nothing is released, so setting false brings the battle back.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public bool Suspended
+    {
+        get => _suspended;
+        set
+        {
+            if (_suspended == value)
+            {
+                return;
+            }
+
+            _suspended = value;
+            if (_tipLayer is not null && GodotObject.IsInstanceValid(_tipLayer))
+            {
+                if (value)
+                {
+                    _heldTips = _tipLayer.Hex;
+                    _tipLayer.Hex = _worldTips;
+                }
+                else
+                {
+                    _tipLayer.Hex = _heldTips;
+                    _heldTips = null;
+                }
+            }
+
+            CalloutCancelled?.Invoke();
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>Makes the theater of a match, on the world map.</summary>
     /// <remarks>
     /// <para>Purpose: Subscribes to the world's input for the whole match.</para>
@@ -152,7 +195,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: Null on the world map and in an observer's battle.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public BattleFace? Battle => _battleInput is null ? null : _face?.Invoke();
+    public BattleFace? Battle => _suspended || _battleInput is null ? null : _face?.Invoke();
 
     /// <summary>Gets the battle that a popup belongs to.</summary>
     /// <remarks>
@@ -161,7 +204,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: The battle the player fights or watches, or null on the world map.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public BattleFace? PopupBattle => Battle ?? _watchedFace?.Invoke();
+    public BattleFace? PopupBattle => _suspended ? null : Battle ?? _watchedFace?.Invoke();
 
     /// <summary>Gets or sets whether a battle opens no popup now.</summary>
     /// <remarks>
@@ -179,7 +222,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: True between <see cref="EnterBattle"/> and <see cref="LeaveBattle"/>.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool InBattle => _battleInput is not null;
+    public bool InBattle => !_suspended && _battleInput is not null;
 
     /// <summary>The active map's input.</summary>
     /// <remarks>
@@ -188,7 +231,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: The battle's input in a battle, the world's otherwise.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public MapInput Input => _battleInput ?? _world;
+    public MapInput Input => _suspended ? _world : _battleInput ?? _world;
 
     /// <summary>The selected units of the active map.</summary>
     /// <remarks>
@@ -263,7 +306,7 @@ internal sealed class PlayTheater : IDisposable
     /// <para>Expected outcome: True when one was scheduled.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public bool CancelScheduledCallout() => (_battleInput ?? _watchedInput ?? _world).CancelScheduledCallout();
+    public bool CancelScheduledCallout() => (_suspended ? _world : _battleInput ?? _watchedInput ?? _world).CancelScheduledCallout();
 
     /// <summary>Tells the theater which tooltip layer and which world tips to switch.</summary>
     /// <remarks>
@@ -437,7 +480,7 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnWorldChanged()
     {
-        if (_battleInput is null)
+        if (_battleInput is null || _suspended)
         {
             Changed?.Invoke();
         }
@@ -445,7 +488,7 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnWorldCallout(UnitPile pile, Vector2 at, bool shift)
     {
-        if (_battleInput is null && _watchedInput is null)
+        if (_suspended || (_battleInput is null && _watchedInput is null))
         {
             CalloutRequested?.Invoke(pile, at, shift);
         }
@@ -453,7 +496,7 @@ internal sealed class PlayTheater : IDisposable
 
     private void OnWorldCancelled()
     {
-        if (_battleInput is null)
+        if (_battleInput is null || _suspended)
         {
             CalloutCancelled?.Invoke();
         }

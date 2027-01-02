@@ -14,8 +14,8 @@ namespace AgentWars.Godot.Play;
 /// <summary>Shows the update toast and the message window for the steps of a replay of the running match.</summary>
 /// <remarks>
 /// <para>Purpose: The reference shows both on each step of its replay and files nothing. The port does the same for a match played here and keeps recordings of the Electron game to facts only.</para>
-/// <para>When to use: The live replay and the beat replay call it after each step lands, except the first, and close it when they end.</para>
-/// <para>Expected outcome: The toast shows the step's summary and the window the lines that this seat already received for that turn or beat. No entry is filed and no line is marked read.</para>
+/// <para>When to use: Playback calls it as each step shows, the first included, and closes it when it ends.</para>
+/// <para>Expected outcome: The toast shows the step's summary and the window the lines that this seat already received for that turn or beat, and the update of a battle that ended before the step. No entry is filed and no line is marked read.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="map">The map of the match.</param>
@@ -25,53 +25,98 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
 {
     /// <summary>Shows the toast and the words of a turn step.</summary>
     /// <remarks>
-    /// <para>Purpose: Hides the old toast and window, then shows the step's own.</para>
-    /// <para>When to use: When a turn step lands, after the first recorded step.</para>
+    /// <para>Purpose: Hides the old toast and window, then shows the step's own, after the update of a battle that ended before the step.</para>
+    /// <para>When to use: When a turn step lands.</para>
     /// <para>Expected outcome: The toast and the window follow the step.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     /// <param name="frame">The step.</param>
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void Turn(ReplayFrame frame, SeatId? viewer)
+    /// <returns>Whether an update or messages were put up.</returns>
+    public bool Turn(ReplayFrame frame, SeatId? viewer)
     {
+        bool shown = false;
         if (reports() is { } log)
         {
             // Noted first, so a unit lost before this client loaded the match still shows its flag.
             log.NoteBirths(frame.Births);
-            log.ShowStep(map, frame.View, frame.Reports, viewer);
+            ReportText? update = ReplayEnding.Joined(Ending(frame, frame.BattleEnd, viewer), MatchReports.StepText(map, frame.View, frame.Reports, viewer));
+            log.ShowOnly(map, update);
+            shown = update is not null;
         }
 
         if (messages() is { } window)
         {
-            window.ShowPast(ReplayDispatches.ForTurn(window.Dispatches(), frame.TurnNumber));
+            ImmutableArray<CommanderDispatch> words = ReplayDispatches.ForTurn(window.Dispatches(), frame.TurnNumber);
+            window.ShowPast(words);
+            shown |= !words.IsEmpty;
         }
+
+        return shown;
     }
 
-    /// <summary>Shows the toast and the words of a beat step.</summary>
+    /// <summary>Shows the toast and the words of a beat of the timeline.</summary>
     /// <remarks>
-    /// <para>Purpose: A beat shows its losses and the lines written at it.</para>
-    /// <para>When to use: When a beat step lands, after the first.</para>
-    /// <para>Expected outcome: The toast and the window follow the beat.</para>
+    /// <para>Purpose: A beat shows the losses that led to it and the lines written at it, with the names of its own step and not of the live match.</para>
+    /// <para>When to use: When a beat step of playback lands.</para>
+    /// <para>Expected outcome: The toast and the window follow the beat. The first beat of a battle has no losses of its own, and still shows its lines and an earlier battle's end.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    /// <param name="frame">The beat.</param>
-    /// <param name="strategic">The newest world view, for the names of the sides, or null.</param>
+    /// <param name="frame">The step.</param>
     /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void Beat(BeatFrame frame, MatchView? strategic, SeatId? viewer)
+    /// <returns>Whether an update or messages were put up.</returns>
+    public bool Step(ReplayFrame frame, SeatId? viewer)
     {
-        ReportText? text = null;
-        if (strategic is not null && frame.Before is { } before && frame.Playback is { } playback)
+        if (frame.Battle is not { } beat)
         {
-            ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
-            text = BeatReport.Build(new BeatReportInput(before, frame.View, playback, viewer, order, owner => SideNames.Of(map, strategic, owner)));
+            Close();
+            return false;
         }
 
-        reports()?.ShowOnly(map, text);
+        ReportText? update = Update(frame, beat, viewer);
+        reports()?.ShowOnly(map, update);
+        bool shown = update is not null;
         if (messages() is { } window)
         {
-            window.ShowPast(ReplayDispatches.ForBeat(window.Dispatches(), frame.View.Id, frame.Beat - 1));
+            ImmutableArray<CommanderDispatch> words = ReplayDispatches.ForBeat(window.Dispatches(), beat.View.Id, beat.View.Beat);
+            window.ShowPast(words);
+            shown |= !words.IsEmpty;
+        }
+
+        return shown;
+    }
+
+    /// <summary>Shows a beat's update again, followed by how its own battle ended.</summary>
+    /// <remarks>
+    /// <para>Purpose: On the last step of the timeline, no later step can name the result.</para>
+    /// <para>When to use: After <see cref="Step"/>, when the picture of the last step is up and its last beat has played or is not to play.</para>
+    /// <para>Expected outcome: The toast holds the beat's own update and then the battle's end. The message window stays.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="frame">The step.</param>
+    /// <param name="viewer">The seat that plays, or null for an observer.</param>
+    public void StepWithOwnEnd(ReplayFrame frame, SeatId? viewer)
+    {
+        if (frame.Battle is { } beat)
+        {
+            reports()?.ShowOnly(map, ReplayEnding.Joined(Update(frame, beat, viewer), Ending(frame, frame.OwnBattleEnd, viewer)));
         }
     }
+
+    /// <summary>The update of a beat step: a battle that ended before it, then the losses that led to it.</summary>
+    private ReportText? Update(ReplayFrame frame, BattleFrame beat, SeatId? viewer)
+    {
+        MatchView strategic = frame.View;
+        ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
+        ReportText? own = beat is { Before: { } before, Playback: { } playback }
+            ? BeatReport.Build(new BeatReportInput(before, beat.View, playback, viewer, order, owner => SideNames.Of(map, strategic, owner)))
+            : null;
+        return ReplayEnding.Joined(Ending(frame, frame.BattleEnd, viewer), own);
+    }
+
+    /// <summary>The update of a battle that ended.</summary>
+    private ReportText? Ending(ReplayFrame frame, BattleEndFrame? end, SeatId? viewer) =>
+        ReplayEnding.Of(end, [.. frame.View.Seats.Select(seat => seat.Id)], frame.Board.IsObserving ? null : viewer, owner => SideNames.Of(map, frame.View, owner));
 
     /// <summary>Closes the toast and the window.</summary>
     /// <remarks>

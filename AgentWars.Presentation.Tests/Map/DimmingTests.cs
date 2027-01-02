@@ -68,7 +68,7 @@ public sealed class DimmingTests
     public void APlaybackStepDimsByItsOwnSightings()
     {
         (GameMap map, MatchView view, HexCell seen, HexCell remembered, _) = Sightings(fog: true);
-        var input = new ReplayFrameInput { Map = map, TurnNumber = 1, View = view, Viewer = new SeatId(1), Observing = false, Mercenaries = [] };
+        var input = new ReplayFrameInput { Map = map, Step = new AgentWars.Core.Timelines.TimelineStep(1, null, 0), View = view, Viewer = new SeatId(1), Observing = false, Mercenaries = [] };
 
         ReplayFrame own = ReplayFrameBuilder.Build(input);
         ReplayFrame every = ReplayFrameBuilder.Build(input with { Viewer = null, Observing = true });
@@ -88,7 +88,7 @@ public sealed class DimmingTests
         recording.CheckMap(map);
         RecordingTurn turn = recording.ReadTurn(1, map);
 
-        ReplayFrame frame = ReplayFrameBuilder.Build(new ReplayFrameInput { Map = map, TurnNumber = turn.TurnNumber, View = turn.View, Observing = true, Mercenaries = turn.Mercenaries });
+        ReplayFrame frame = ReplayFrameBuilder.Build(new ReplayFrameInput { Map = map, Step = new AgentWars.Core.Timelines.TimelineStep(turn.TurnNumber, null, 0), View = turn.View, Observing = true, Mercenaries = turn.Mercenaries });
 
         Assert.True(turn.View.Settings.FogOfWar);
         Assert.DoesNotContain(map.Hexes.Keys, cell => frame.Board.LookOf(cell, false).Dimmed);

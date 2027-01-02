@@ -13,7 +13,7 @@ internal static class ReplayPanelLinks
 {
     /// <summary>Connects the panel's events to the player.</summary>
     /// <remarks>
-    /// <para>Purpose: Rewind, the step buttons, Fast forward, Play, the slider and the turn field go to the player.</para>
+    /// <para>Purpose: Rewind, the step buttons, Fast forward, Play, the slider and the step field go to the player.</para>
     /// <para>When to use: Once for each panel and player.</para>
     /// <para>Expected outcome: A press moves the player. The caller is told of a drag of the grip and of Follow units.</para>
     /// <para>Exceptions: None.</para>
@@ -33,7 +33,7 @@ internal static class ReplayPanelLinks
         panel.SliderMoved += player.SliderMoved;
         panel.SliderReleased += player.SliderReleased;
         panel.SliderKeyed += player.SliderKeyed;
-        panel.TurnEntered += player.GoTo;
+        panel.StepEntered += player.GoTo;
         panel.GripDragged += dragged;
         panel.FollowToggled += on =>
         {

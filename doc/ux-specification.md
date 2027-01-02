@@ -94,7 +94,7 @@ A recording of the Electron game is not an overlay. It is a screen of its own ([
 
 Escape closes one thing per press, in this order: the charts overlay, then a popup (game menu, build popup, stack callout, commander popover), then replay, then a watched battle (back to the player's own map). In the Battle offer it means "let dice decide". It never closes the lobby, the knocked-out dialog, the annihilation result or the match-over screen, which need an explicit choice. The reference's precedence rules (`modes-and-transitions.md`, `input-map.md`) still apply inside a mode.
 
-In a recording of the Electron game, Escape leaves the recording when no popup, dialog or turn field takes it first.
+In a recording of the Electron game, Escape leaves the recording when no popup, dialog or step field takes it first.
 
 ### Waiting Is Never Silent
 

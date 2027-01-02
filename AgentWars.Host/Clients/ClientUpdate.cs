@@ -330,45 +330,25 @@ public sealed record PlayersChanged(PlayersUpdate Players) : ClientUpdate;
 /// <param name="Rows">The rows as the host sent them.</param>
 public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> Rows) : ClientUpdate;
 
-/// <summary>The host answered a request for the turns of a replay.</summary>
+/// <summary>The host answered a request for the steps of the playback.</summary>
 /// <remarks>
-/// <para>Purpose: Gives the replay the turns it can show, or the sentence that says why none.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
+/// <para>Purpose: Carries the list, or why there is none.</para>
+/// <para>When to use: Read from the client's updates.</para>
+/// <para>Expected outcome: The answer, with its request number.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayTurnsArrived(ReplayTurnsUpdate Answer) : ClientUpdate;
+/// <param name="Answer">The answer.</param>
+public sealed record ReplayTimelineArrived(ReplayTimelineUpdate Answer) : ClientUpdate;
 
-/// <summary>The host answered a request for one turn of a replay.</summary>
+/// <summary>The host answered a request for one step of the playback.</summary>
 /// <remarks>
-/// <para>Purpose: Gives the replay one recorded turn, cut to what this seat may see.</para>
+/// <para>Purpose: Gives the playback one recorded turn or beat, cut to what this seat may see.</para>
 /// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
 /// <para>Expected outcome: Carries the number of the request it answers.</para>
 /// <para>Exceptions: None.</para>
 /// </remarks>
 /// <param name="Answer">The answer as the host sent it.</param>
 public sealed record ReplayStepArrived(ReplayStepUpdate Answer) : ClientUpdate;
-
-/// <summary>The host answered a request for the beats of a battle's replay.</summary>
-/// <remarks>
-/// <para>Purpose: Gives the beat replay the beats it can show, or the sentence that says why none.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayBeatsArrived(ReplayBeatsUpdate Answer) : ClientUpdate;
-
-/// <summary>The host answered a request for one beat of a battle's replay.</summary>
-/// <remarks>
-/// <para>Purpose: Gives the beat replay one recorded beat, cut to what this seat may see of the battle.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayBeatArrived(ReplayBeatUpdate Answer) : ClientUpdate;
 
 /// <summary>The host said why it ends the connection.</summary>
 /// <remarks>

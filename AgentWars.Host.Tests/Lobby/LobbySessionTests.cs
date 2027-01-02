@@ -449,18 +449,12 @@ public sealed class LobbySessionTests(MapFixture maps) : IClassFixture<MapFixtur
         await using var lobby = new LobbyHarness(LobbyHarness.Specs("HA"));
         TestClient host = await lobby.ConnectLocalAsync();
 
-        await host.SendAsync(new ReplayTurnsRequest(5));
-        ReplayTurnsUpdate turns = await host.WaitForAsync<ReplayTurnsUpdate>(update => update.Request == 5);
-        await host.SendAsync(new ReplayStepRequest(6, 2));
+        await host.SendAsync(new ReplayTimelineRequest(4));
+        ReplayTimelineUpdate timeline = await host.WaitForAsync<ReplayTimelineUpdate>(update => update.Request == 4);
+        await host.SendAsync(new ReplayStepRequest(6, new AgentWars.Core.Timelines.TimelineStep(2, null, 0)));
         ReplayStepUpdate step = await host.WaitForAsync<ReplayStepUpdate>(update => update.Request == 6);
-        await host.SendAsync(new ReplayBeatsRequest(7, "tb-any-1-1"));
-        ReplayBeatsUpdate beats = await host.WaitForAsync<ReplayBeatsUpdate>(update => update.Request == 7);
-        await host.SendAsync(new ReplayBeatRequest(8, "tb-any-1-1", 1));
-        ReplayBeatUpdate beat = await host.WaitForAsync<ReplayBeatUpdate>(update => update.Request == 8);
 
-        Assert.Equal("The match has not started.", turns.Refusal);
+        Assert.Equal("The match has not started.", timeline.Refusal);
         Assert.Equal("The match has not started.", step.Refusal);
-        Assert.Equal("The match has not started.", beats.Refusal);
-        Assert.Equal("The match has not started.", beat.Refusal);
     }
 }

@@ -73,7 +73,7 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
 
     /// <summary>The replay requests, which are read from the match file and cut to the client's seat.</summary>
     /// <remarks>
-    /// <para>Purpose: Takes <see cref="ReplayTurnsRequest"/> and <see cref="ReplayStepRequest"/>, and the session loop hands it each answer.</para>
+    /// <para>Purpose: Takes <see cref="ReplayTimelineRequest"/> and <see cref="ReplayStepRequest"/>, and the session loop hands it each answer.</para>
     /// <para>When to use: By <see cref="Handle"/>, and by the session for a posted answer.</para>
     /// <para>Expected outcome: The session's replay requests.</para>
     /// <para>Exceptions: None.</para>
@@ -127,7 +127,7 @@ internal sealed class SessionRequests(SessionRequestsParts parts)
             return;
         }
 
-        if (request is ReplayTurnsRequest or ReplayStepRequest or ReplayBeatsRequest or ReplayBeatRequest)
+        if (request is ReplayTimelineRequest or ReplayStepRequest)
         {
             Replays.Handle(client, request);
             return;

@@ -1,15 +1,16 @@
 using System.Collections.Immutable;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Maps;
 using AgentWars.Host.Replay;
 using AgentWars.Presentation.Replay;
 
 namespace AgentWars.Godot.Play;
 
-/// <summary>Gives the replay player the turns of a finished match from the match file of this process.</summary>
+/// <summary>Gives the replay player the steps of a finished match from the match file of this process.</summary>
 /// <remarks>
 /// <para>Purpose: After a match has ended the host serves no more requests, but the computer that hosted it still holds the match file open. The replay of every side then reads the file directly, with no fog.</para>
 /// <para>When to use: <see cref="LiveReplay"/> makes one when the match is over and this process holds the file.</para>
-/// <para>Expected outcome: The list of turns is read once, and each step is read on the file writer's loop and built on a worker.</para>
+/// <para>Expected outcome: The list of steps is read once, each step is read on the file writer's loop and built on a worker, and the newest frames are kept.</para>
 /// <para>Exceptions: None from the members. A read that fails ends its task in a fault, and a read that starts after the source closed is canceled.</para>
 /// </remarks>
 internal sealed class FileReplaySource : IOpenedReplaySource
@@ -19,6 +20,9 @@ internal sealed class FileReplaySource : IOpenedReplaySource
 
     /// <summary>The match's map.</summary>
     private readonly GameMap _map;
+
+    /// <summary>The frames that were read last.</summary>
+    private readonly FrameCache _cache = new();
 
     /// <summary>Whether <see cref="Close"/> was called, after which no read starts.</summary>
     private volatile bool _closed;
@@ -39,12 +43,12 @@ internal sealed class FileReplaySource : IOpenedReplaySource
     }
 
     /// <inheritdoc />
-    public ImmutableArray<int> Turns { get; private set; } = [];
+    public ImmutableArray<TimelineStep> Steps { get; private set; } = [];
 
     /// <inheritdoc />
     public async Task<string?> OpenAsync()
     {
-        Turns = await _files.TurnsAsync(CancellationToken.None).ConfigureAwait(false);
+        Steps = await _files.TimelineAsync(CancellationToken.None).ConfigureAwait(false);
         return null;
     }
 
@@ -57,8 +61,15 @@ internal sealed class FileReplaySource : IOpenedReplaySource
             throw new OperationCanceledException();
         }
 
-        ReplayStep step = await _files.StepAsync(Turns[index], ReplayViewer.EverySide, cancellationToken).ConfigureAwait(false);
-        return ReplayStepFrames.Build(_map, step, null, true);
+        if (_cache.Find(index) is { } kept)
+        {
+            return kept;
+        }
+
+        ReplayStep step = await _files.StepAsync(Steps[index], cancellationToken).ConfigureAwait(false);
+        ReplayFrame frame = ReplayStepFrames.Build(_map, step, null, true);
+        _cache.Add(index, frame);
+        return frame;
     }
 
     /// <inheritdoc />
