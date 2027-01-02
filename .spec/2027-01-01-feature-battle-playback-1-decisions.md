@@ -45,3 +45,4 @@
 | Review the plan | Agent (sonnet) | The old beat replay leaves the client in the same change that makes playback inside a battle use the new history. | The battle screen's parts that it uses change there, and keeping it would keep dead code building in between. |
 | Implement the plan | Agent (sonnet) | A battle that ended on beat N adds N steps, and one still open adds one more for the beat that its board shows. | The user's example counts a battle of 10 beats as 10 steps, and the opening position is beat 1. |
 | Implement the plan | Agent (sonnet) | The end of a battle that a player left carries no reason, so the reason on a step is optional. | The host records no reason when a party leaves. |
+| Complete the plan | Agent (sonnet) | A past beat is handed to its scene with its world view and the births of that view together. | The flags on the units come from the births, which the world view does not hold. |

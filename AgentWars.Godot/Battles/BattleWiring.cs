@@ -24,11 +24,8 @@ namespace AgentWars.Godot.Battles;
 /// <param name="pressed">Called when the Ready button asks for the next beat.</param>
 internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action exit)
 {
-    /// <summary>Applies a changed choice to the battle camera.</summary>
-    private Action<ClientPreferences>? _applyPreferences;
-
-    /// <summary>Applies a changed relief to the battle scene.</summary>
-    private Action<ReliefExaggeration>? _applyRelief;
+    /// <summary>Takes and gives back the screen for the battle scene.</summary>
+    private readonly BattleScreen _screen = new(parts.World, parts.Chrome, parts.Settings);
 
     /// <summary>The top bar's contents while a battle is on screen.</summary>
     private readonly BattleHeader _header = MakeHeader(exit);
@@ -104,19 +101,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// <param name="map">The battle scene.</param>
     public void Enter(BattleMap map)
     {
-        map.ViewShift = parts.World.ViewShift;
-        map.Rig.KeysBlocked = parts.World.Rig.KeysBlocked;
-        PreferenceEffects.Apply(map.Rig, parts.Settings.Current);
-        _applyPreferences = preferences => PreferenceEffects.Apply(map.Rig, preferences);
-        parts.Settings.Changed += _applyPreferences;
-        _applyRelief = map.SetRelief;
-        parts.Chrome.Options.Dialog.ReliefChosen += _applyRelief;
-        parts.World.SetCovered(true);
         _shown = null;
-        parts.Chrome.Bar.SetBattle(_header);
-        map.MakeCurrent();
-        parts.Chrome.Markers.Visible = false;
-        parts.Chrome.ScaleBar.Attach(() => map.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+        _screen.Take(map, _header);
     }
 
     /// <summary>Gives the world map back and frees the battle scene.</summary>
@@ -130,12 +116,8 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     public void Leave(BattleMap map)
     {
         _past = null;
-        StopFollowing();
         ReleaseOrders();
-        parts.World.SetCovered(false);
-        parts.Chrome.Bar.SetBattle(null);
-        parts.Chrome.Markers.Visible = true;
-        parts.Chrome.ScaleBar.Attach(() => parts.World.MetersPerPixel(parts.Chrome.Size.Y), parts.Chrome.ConsoleLeft);
+        _screen.GiveBack();
         map.QueueFree();
     }
 
@@ -167,10 +149,7 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
 
         UnitBonusTips bonuses = new(parts.Map, strategic, world.Births);
         _tips!.IdentityOf = bonuses.FactsForSubUnit;
-        map.ShowWeather(ShownWeather.ForBattle(parts.Map, strategic, view));
-        // A match loaded in the middle of a battle has not drawn its world map, which would set the season.
-        map.SetSeason(SeasonLight.ShareFor(parts.Map, strategic));
-        map.TintLights(strategic.Controllers.FirstOrDefault(control => control.Cell == view.Hex));
+        BattleScreen.Dress(map, parts.Map, strategic, view);
         _orders.SetView(new BattleViewContext(parts.Map, strategic, world.Births, world.Viewer, world.Observing), view, board);
         _match = (world, strategic);
         ShowWatchTips(map, view, (world, strategic));
@@ -352,27 +331,11 @@ internal sealed class BattleWiring(BattleHostParts parts, Action pressed, Action
     /// </remarks>
     public void Detach()
     {
-        StopFollowing();
+        _screen.StopFollowing();
         ReleaseOrders();
         if (GodotObject.IsInstanceValid(_header) && _header.GetParent() is null)
         {
             _header.Free();
-        }
-    }
-
-    /// <summary>Takes the battle scene's handlers off the settings and the relief choice.</summary>
-    private void StopFollowing()
-    {
-        if (_applyPreferences is not null)
-        {
-            parts.Settings.Changed -= _applyPreferences;
-            _applyPreferences = null;
-        }
-
-        if (_applyRelief is not null)
-        {
-            parts.Chrome.Options.Dialog.ReliefChosen -= _applyRelief;
-            _applyRelief = null;
         }
     }
 

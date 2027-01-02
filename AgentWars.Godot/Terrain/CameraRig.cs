@@ -263,6 +263,37 @@ public sealed partial class CameraRig : Node3D
         Apply(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
     }
 
+    /// <summary>Glides back to a saved camera state.</summary>
+    /// <remarks>
+    /// <para>Purpose: The same end as <see cref="Restore"/>, reached by a glide.</para>
+    /// <para>When to use: When playback leaves a past battle.</para>
+    /// <para>Expected outcome: The camera glides to the saved pose, inside the current limits.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="state">The saved state.</param>
+    internal void GlideBack(CameraState state)
+    {
+        UpdateAspect();
+        _limits = new CameraLimits(state.WorldWidth, state.WorldDepth, state.Wraps, _aspect);
+        _home = state.Home;
+        GlideTo(state.Pose.WithDistance(state.Pose.Distance, _limits).ClampedTo(_limits));
+    }
+
+    /// <summary>Ends a glide that runs at its target, at once.</summary>
+    /// <remarks>
+    /// <para>Purpose: A move that must start where another would have ended.</para>
+    /// <para>When to use: Right after a move that glides.</para>
+    /// <para>Expected outcome: The camera stands at the glide's end.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    internal void Settle()
+    {
+        if (_limits is not null)
+        {
+            Apply(_glider.Step(Pose, CameraGlide.FitSeconds * 2.0, 0.0, _limits));
+        }
+    }
+
     /// <summary>Glides the camera to show a fitted area, keeping its turn.</summary>
     /// <remarks>
     /// <para>Purpose: The automatic frame of an observer's turn shows the box around the units inside the part of the window that the chrome leaves open, and glides there. <see cref="OutlineFit"/> projects the box through the tilted camera, so its near corners stay on the screen too. With keepZoom only the target moves, to the box's middle.</para>

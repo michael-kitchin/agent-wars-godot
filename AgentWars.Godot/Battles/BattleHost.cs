@@ -99,8 +99,8 @@ internal sealed class BattleHost : IDisposable
         _holds = new BattleHolds(parts.Map, Release, parts.Reports);
         _world = new BattleWorld(parts.Options.Observe);
         _picture = new BattlePicture(parts.Options);
-        _loading = new BattleLoading(parts);
-        _player = new BattlePlayer(parts);
+        _loading = new BattleLoading(parts.Loading);
+        _player = new BattlePlayer(parts.Chrome.Chips);
         _entry = new BattleEntry(parts, _world, () => Active);
         _wiring = new BattleWiring(parts, PressBeat, Exit);
         _opener = new BattleOpener(parts, _loading, _items, new BattleOpenerHooks(Enter, Abort, Close, Exit));
@@ -109,7 +109,7 @@ internal sealed class BattleHost : IDisposable
         var links = new BattleOthersLinks(() => _shown, () => Stage, () => _map is not null, () => Active);
         Others = new BattleOthers(new BattleOthersParts { Host = parts, World = _world, Watching = _watching, Desk = _desk, Human = _human, Items = _items, Links = links });
         Press = new BeatPress(parts, _world, _desk, _human, links);
-        Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = () => Stage == BattleStage.Planning && _items.Count == 0 && !_desk.Pressed, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts), EscapeUsed = _watching.EscapeUsed };
+        Replay = new BeatReplayLinks { Scene = () => _map, Shown = () => _shown, BoardOf = BoardOf, ShowPast = ShowPast, RedrawLive = RedrawLive, CanStart = () => Stage == BattleStage.Planning && _items.Count == 0 && !_desk.Pressed, InBattleScene = () => _map is not null, NewPlayer = () => new BattlePlayer(_parts.Chrome.Chips), EscapeUsed = _watching.EscapeUsed };
         _wiring.Listen();
         _wiring.SetReady(ReadyNow);
     }

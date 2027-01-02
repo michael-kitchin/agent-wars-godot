@@ -1,6 +1,7 @@
 using AgentWars.Core.Battles.Beats;
 using AgentWars.Core.Logging;
 using AgentWars.Core.Turns;
+using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
 using AgentWars.Presentation.Battles;
 using AgentWars.Presentation.Playback;
@@ -10,12 +11,12 @@ namespace AgentWars.Godot.Battles;
 /// <summary>Plays one beat's dice and movement on the battle scene.</summary>
 /// <remarks>
 /// <para>Purpose: Holds the one animation that runs and what follows it, so the host keeps to the sequence and not to the drawing.</para>
-/// <para>When to use: One for each match, owned by <see cref="BattleHost"/>.</para>
+/// <para>When to use: One for each battle scene's owner: <see cref="BattleHost"/> and the playback of past battles.</para>
 /// <para>Expected outcome: <see cref="Playing"/> is true from <see cref="Start"/> until the animation ends or is stopped. A beat that has nothing to show, or that cannot be scripted, runs its follow-up at once.</para>
 /// <para>Exceptions: None; a beat that cannot be scripted is logged and skipped.</para>
 /// </remarks>
-/// <param name="parts">The host's inputs.</param>
-internal sealed class BattlePlayer(BattleHostParts parts)
+/// <param name="chips">The layer that the dice show on.</param>
+internal sealed class BattlePlayer(DiceChipLayer chips)
 {
     /// <summary>The animation that runs.</summary>
     private TurnAnimation? _animation;
@@ -47,7 +48,7 @@ internal sealed class BattlePlayer(BattleHostParts parts)
             PlaybackScript script = PlaybackScript.Create(before, after, turn);
             if (script.HasContent)
             {
-                _animation = new TurnAnimation(map, parts.Chrome.Chips, script, before);
+                _animation = new TurnAnimation(map, chips, script, before);
                 _then = then;
                 return;
             }
