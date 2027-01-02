@@ -48,10 +48,7 @@ namespace AgentWars.Host.Protocol;
 [JsonDerivedType(typeof(LobbyOptionsRequest), "lobbyOptions")]
 [JsonDerivedType(typeof(LobbyOpenRequest), "lobbyOpen")]
 [JsonDerivedType(typeof(ReplayTimelineRequest), "replayTimeline")]
-[JsonDerivedType(typeof(ReplayTurnsRequest), "replayTurns")]
 [JsonDerivedType(typeof(ReplayStepRequest), "replayStep")]
-[JsonDerivedType(typeof(ReplayBeatsRequest), "replayBeats")]
-[JsonDerivedType(typeof(ReplayBeatRequest), "replayBeat")]
 [JsonDerivedType(typeof(ClientPing), "ping")]
 [JsonDerivedType(typeof(ClientPong), "pong")]
 public abstract record ClientMessage;

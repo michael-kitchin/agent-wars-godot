@@ -191,12 +191,6 @@ internal abstract class SeatRequestSession : IMatchSession
     /// <inheritdoc />
     public void ReplayStep(int request, AgentWars.Core.Timelines.TimelineStep step) => Send(client => client.Replay.StepAsync(request, step));
 
-    /// <inheritdoc />
-    public void ReplayBeats(int request, string battle) => Send(client => client.Replay.BeatsAsync(request, battle));
-
-    /// <inheritdoc />
-    public void ReplayBeat(int request, string battle, int beat) => Send(client => client.Replay.BeatAsync(request, battle, beat));
-
     /// <summary>Stops the session and frees what it holds, without blocking the caller.</summary>
     /// <remarks>
     /// <para>Purpose: Leaving a match or closing the window must not freeze the window.</para>

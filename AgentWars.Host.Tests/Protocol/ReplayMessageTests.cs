@@ -52,16 +52,13 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
         MatchView view = AllSidesView.For(maps.Map, hosted.State);
         var step = new ReplayStepUpdate(3, new TimelineStep(2, null, 0), view) { ViewBefore = view, IsAllSides = true, Reports = [Report(1)] };
 
-        Assert.Equal(3, Assert.IsType<ReplayTurnsRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayTurnsRequest(3)))).Request);
         var stepRequest = Assert.IsType<ReplayStepRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayStepRequest(4, new TimelineStep(9, "tb-a-9-1", 3)))));
         Assert.Equal((4, new TimelineStep(9, "tb-a-9-1", 3)), (stepRequest.Request, stepRequest.Step));
         Assert.Equal(System.Text.Encoding.UTF8.GetString(MessageCodec.Encode<HostMessage>(step)), RoundTrip<HostMessage>(step));
-        var turns = Assert.IsType<ReplayTurnsUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayTurnsUpdate(5, [1, 2, 3]))));
-        Assert.Equal([1, 2, 3], turns.Turns);
         var refused = Assert.IsType<ReplayStepUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayStepUpdate(6, new TimelineStep(1, null, 0), null) { Refusal = "The match is over." })));
         Assert.Null(refused.View);
         Assert.Equal("The match is over.", refused.Refusal);
-        var failed = Assert.IsType<ReplayTurnsUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayTurnsUpdate(7, []) { Failed = true })));
+        var failed = Assert.IsType<ReplayTimelineUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayTimelineUpdate(7, []) { Failed = true })));
         Assert.True(failed.Failed);
     }
 
@@ -113,24 +110,6 @@ public sealed class ReplayMessageTests(MapFixture maps) : IClassFixture<MapFixtu
     }
 
     private static TurnReport Report(int seat) => new(new SeatId(seat), new ProductionReport(new SeatId(seat), ImmutableSortedDictionary<UnitType, int>.Empty, [], 0, 0, []), 0, 0, 0, [], [], []);
-
-    /// <summary>The two beat requests and the two beat answers round trip.</summary>
-    [Fact]
-    public void TheBeatReplayMessagesRoundTrip()
-    {
-        var beatsRequest = Assert.IsType<ReplayBeatsRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayBeatsRequest(3, "tb-a-1-1"))));
-        var beatRequest = Assert.IsType<ReplayBeatRequest>(MessageCodec.Decode<ClientMessage>(MessageCodec.Encode<ClientMessage>(new ReplayBeatRequest(4, "tb-a-1-1", 7))));
-        var beats = Assert.IsType<ReplayBeatsUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayBeatsUpdate(5, "tb-a-1-1", [1, 3]) { Refusal = "No." })));
-        var beat = Assert.IsType<ReplayBeatUpdate>(MessageCodec.Decode<HostMessage>(MessageCodec.Encode<HostMessage>(new ReplayBeatUpdate(6, 2, null) { Failed = true })));
-
-        Assert.Equal((3, "tb-a-1-1"), (beatsRequest.Request, beatsRequest.Battle));
-        Assert.Equal((4, "tb-a-1-1", 7), (beatRequest.Request, beatRequest.Battle, beatRequest.Beat));
-        Assert.Equal([1, 3], beats.Beats);
-        Assert.Equal("No.", beats.Refusal);
-        Assert.True(beat.Failed);
-        Assert.Equal(2, beat.Beat);
-        Assert.Null(beat.View);
-    }
 
     /// <summary>A step of the global map with six sides is under the socket's line limit.</summary>
     /// <remarks>

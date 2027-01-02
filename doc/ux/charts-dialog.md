@@ -34,7 +34,7 @@ While a recording of the Electron game is open, C opens the same dialog over the
 
 ### Over the Replay of a Match
 
-While replay is on over a match ([replay-panel.md](replay-panel.md)), the dialog shows what this client was sent, cut at the turn on screen: every turn, agreement, decision and attack after it is left out, and the charts follow the slider. Leaving replay shows every turn again.
+While replay is on over a match ([replay-panel.md](replay-panel.md)), the dialog shows what this client was sent, cut at the turn on screen, which on a battle's beat is that battle's turn: every turn, agreement, decision and attack after it is left out, and the charts follow the slider. Leaving replay shows every turn again.
 
 ## Inputs and Responses
 

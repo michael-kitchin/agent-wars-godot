@@ -63,21 +63,6 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
     /// <summary>The map of the match.</summary>
     private readonly AgentWars.Core.Maps.GameMap _map = maps.Map;
 
-    /// <summary>The turns are the strategic ones with a frame.</summary>
-    /// <remarks>
-    /// <para>Purpose: Proves the slider's turns.</para>
-    /// <para>When to use: Run it after a change to the listing.</para>
-    /// <para>Expected outcome: Turns 1 to 4.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    [Fact]
-    public void TurnsListEveryRecordedTurn()
-    {
-        using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
-
-        Assert.Equal([1, 2, 3, 4], ReplaySteps.Turns(reader));
-    }
-
     /// <summary>A seat's step shows less than the step of every side, and its playback is its own record.</summary>
     /// <remarks>
     /// <para>Purpose: Proves the fog of a seat's replay and that every side's step shows all.</para>
@@ -91,9 +76,9 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
         using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
         var seat = new SeatId(1);
 
-        ReplayStep own = ReplaySteps.Build(reader, _map, 3, ReplayViewer.Of(seat));
-        ReplayStep all = ReplaySteps.Build(reader, _map, 3, ReplayViewer.EverySide);
-        ReplayStep ended = ReplaySteps.Build(reader, _map, 3, ReplayViewer.Of(seat), true);
+        ReplayStep own = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(3, null, 0), ReplayViewer.Of(seat), new BattleSightIndex(_map));
+        ReplayStep all = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(3, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map));
+        ReplayStep ended = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(3, null, 0), ReplayViewer.Of(seat), new BattleSightIndex(_map), true);
 
         var theirs = own.View.OtherUnits.Select(unit => unit.Id).Where(id => id.Type != AgentWars.Core.Units.UnitType.Missile).ToHashSet();
         Assert.All(own.Births.Where(birth => theirs.Contains(birth.Unit)), birth => Assert.Null(birth.Service));
@@ -119,11 +104,11 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
     {
         using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
 
-        ReplayStep all = ReplaySteps.Build(reader, _map, 2, ReplayViewer.EverySide);
+        ReplayStep all = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(2, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map));
 
         Assert.Equal([new SeatId(1), new SeatId(2)], all.Reports.Select(report => report.Seat));
-        Assert.Empty(ReplaySteps.Build(reader, _map, 2, ReplayViewer.Of(new SeatId(1))).Reports);
-        Assert.Empty(ReplaySteps.Build(reader, _map, 1, ReplayViewer.EverySide).Reports);
+        Assert.Empty(ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(2, null, 0), ReplayViewer.Of(new SeatId(1)), new BattleSightIndex(_map)).Reports);
+        Assert.Empty(ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(1, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map)).Reports);
     }
 
     /// <summary>The first turn has no view before it, and a later turn has one.</summary>
@@ -138,8 +123,8 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
     {
         using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
 
-        ReplayStep first = ReplaySteps.Build(reader, _map, 1, ReplayViewer.EverySide);
-        ReplayStep second = ReplaySteps.Build(reader, _map, 2, ReplayViewer.EverySide);
+        ReplayStep first = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(1, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map));
+        ReplayStep second = ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(2, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map));
 
         Assert.Null(first.ViewBefore);
         Assert.Null(first.Playback);
@@ -150,9 +135,9 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
 
     /// <summary>A turn that is not recorded is refused without a path in the message.</summary>
     /// <remarks>
-    /// <para>Purpose: Proves a bad turn throws the storage exception.</para>
+    /// <para>Purpose: Proves a bad turn is refused as a step that is not there.</para>
     /// <para>When to use: Run it after a change to the step.</para>
-    /// <para>Expected outcome: A <see cref="MatchStorageException"/> that does not hold the file's path.</para>
+    /// <para>Expected outcome: A <see cref="TimelineStepMissingException"/> that does not hold the file's path.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
     [Fact]
@@ -160,7 +145,7 @@ public sealed class ReplayStepsTests(ReplayStepsTests.PlayedFile played, MapFixt
     {
         using MatchRecordReader reader = MatchRecordReader.Open(played.Path);
 
-        MatchStorageException refused = Assert.Throws<MatchStorageException>(() => ReplaySteps.Build(reader, _map, 99, ReplayViewer.EverySide));
+        TimelineStepMissingException refused = Assert.Throws<TimelineStepMissingException>(() => ReplaySteps.Build(reader, _map, new AgentWars.Core.Timelines.TimelineStep(99, null, 0), ReplayViewer.EverySide, new BattleSightIndex(_map)));
 
         Assert.DoesNotContain(played.Path, refused.Message, StringComparison.Ordinal);
     }

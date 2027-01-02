@@ -36,9 +36,6 @@ internal static class HostMessageLimits
     /// </remarks>
     public const int MaxTimelineSteps = 100_000;
 
-    /// <summary>The most turns a replay list holds.</summary>
-    public const int MaxReplayTurns = 10_000;
-
     /// <summary>The most sight lines or births one replay step holds.</summary>
     public const int MaxReplayLines = 20_000;
 
@@ -68,10 +65,7 @@ internal static class HostMessageLimits
         SeatViewUpdate seat => Within(seat.Seats, MaxSeats),
         ObserverViewUpdate observer => Within(observer.Seats, MaxSeats),
         ReplayTimelineUpdate timeline => Accepts(timeline),
-        ReplayTurnsUpdate turns => Within(turns.Turns, MaxReplayTurns) && (turns.Refusal is null || Text(turns.Refusal)),
         ReplayStepUpdate step => Within(step.Sights, MaxReplayLines) && Within(step.Births, MaxReplayLines) && Within(step.Reports, MaxSeats) && Accepts(step) && (step.Refusal is null || Text(step.Refusal)),
-        ReplayBeatsUpdate beats => Within(beats.Beats, MaxReplayTurns) && Text(beats.Battle) && (beats.Refusal is null || Text(beats.Refusal)),
-        ReplayBeatUpdate beat => beat.Refusal is null || Text(beat.Refusal),
         RequestRejected rejected => rejected.Detail is null || Text(rejected.Detail),
         _ => true,
     };

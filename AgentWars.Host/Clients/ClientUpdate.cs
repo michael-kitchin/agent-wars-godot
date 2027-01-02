@@ -340,16 +340,6 @@ public sealed record CommanderStatusArrived(ImmutableArray<CommanderStatusRow> R
 /// <param name="Answer">The answer.</param>
 public sealed record ReplayTimelineArrived(ReplayTimelineUpdate Answer) : ClientUpdate;
 
-/// <summary>The host answered a request for the turns of a replay.</summary>
-/// <remarks>
-/// <para>Purpose: Gives the replay the turns it can show, or the sentence that says why none.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayTurnsArrived(ReplayTurnsUpdate Answer) : ClientUpdate;
-
 /// <summary>The host answered a request for one turn of a replay.</summary>
 /// <remarks>
 /// <para>Purpose: Gives the replay one recorded turn, cut to what this seat may see.</para>
@@ -359,26 +349,6 @@ public sealed record ReplayTurnsArrived(ReplayTurnsUpdate Answer) : ClientUpdate
 /// </remarks>
 /// <param name="Answer">The answer as the host sent it.</param>
 public sealed record ReplayStepArrived(ReplayStepUpdate Answer) : ClientUpdate;
-
-/// <summary>The host answered a request for the beats of a battle's replay.</summary>
-/// <remarks>
-/// <para>Purpose: Gives the beat replay the beats it can show, or the sentence that says why none.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayBeatsArrived(ReplayBeatsUpdate Answer) : ClientUpdate;
-
-/// <summary>The host answered a request for one beat of a battle's replay.</summary>
-/// <remarks>
-/// <para>Purpose: Gives the beat replay one recorded beat, cut to what this seat may see of the battle.</para>
-/// <para>When to use: Handle it when it is read, and drop it when its request number is not the newest.</para>
-/// <para>Expected outcome: Carries the number of the request it answers.</para>
-/// <para>Exceptions: None.</para>
-/// </remarks>
-/// <param name="Answer">The answer as the host sent it.</param>
-public sealed record ReplayBeatArrived(ReplayBeatUpdate Answer) : ClientUpdate;
 
 /// <summary>The host said why it ends the connection.</summary>
 /// <remarks>

@@ -6,6 +6,7 @@ using AgentWars.Core.Geometry;
 using AgentWars.Core.Randomness;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Storage;
 using AgentWars.Core.Storage.Records;
 using AgentWars.Core.Views;
@@ -54,49 +55,69 @@ public sealed class ReplayBeatsTests(MapFixture maps) : IClassFixture<MapFixture
         return await database.ReadRecordsAsync(reader => read(reader, battle), TestContext.Current.CancellationToken);
     }
 
-    /// <summary>A battle that played two beats lists three, and each step carries what led to it.</summary>
+    /// <summary>The timeline names each beat of a battle, and every beat after the first carries the one before it and its playback.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves what a past beat plays from.</para>
+    /// <para>When to use: Run it after a change to the replay steps.</para>
+    /// <para>Expected outcome: Beats 1 to 3, with nothing to play on the first.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task TwoPlayedBeatsListThreeAndTheLastCarriesItsPlayback()
     {
-        (ImmutableArray<int> beats, ReplayBeat first, ReplayBeat last) = await AfterTwoBeatsAsync((reader, battle) =>
+        (ImmutableArray<int> beats, ReplayStep first, ReplayStep last) = await AfterTwoBeatsAsync((reader, battle) =>
         {
-            ImmutableArray<int> listed = ReplaySteps.Beats(reader, battle);
-            return (listed, ReplaySteps.BuildBeat(reader, maps.Map, battle, listed[0], ReplayViewer.Of(new SeatId(1))), ReplaySteps.BuildBeat(reader, maps.Map, battle, listed[^1], ReplayViewer.Of(new SeatId(1))));
+            ImmutableArray<TimelineStep> listed = [.. ReplayTimeline.For(reader.FrameMarks(), ReplayViewer.EverySide, new BattleSightIndex(maps.Map)).Where(step => step.IsBeat)];
+            return (listed.Select(step => step.Beat).ToImmutableArray(), ReplaySteps.Build(reader, maps.Map, listed[0], ReplayViewer.EverySide, new BattleSightIndex(maps.Map)), ReplaySteps.Build(reader, maps.Map, listed[^1], ReplayViewer.EverySide, new BattleSightIndex(maps.Map)));
         });
 
         Assert.Equal([1, 2, 3], beats);
-        Assert.NotNull(first.View);
-        Assert.Null(first.ViewBefore);
-        Assert.Null(first.Playback);
-        Assert.NotNull(last.View);
-        Assert.NotNull(last.ViewBefore);
-        Assert.NotNull(last.Playback);
-        Assert.Equal(3, last.Beat);
+        Assert.NotNull(first.Battle);
+        Assert.Null(first.Battle.ViewBefore);
+        Assert.Null(first.Battle.Playback);
+        Assert.NotNull(last.Battle);
+        Assert.NotNull(last.Battle.ViewBefore);
+        Assert.NotNull(last.Battle.Playback);
+        Assert.Equal(3, last.Step.Beat);
     }
 
-    /// <summary>A party's view equals the live projection of the same frame, and a watcher's view follows the sight rule.</summary>
+    /// <summary>A party's beat is cut by the battle's own sight rule, and a seat that saw nothing of it gets no such step.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that playback never shows more of a beat than the battle did.</para>
+    /// <para>When to use: Run it after a change to the replay steps.</para>
+    /// <para>Expected outcome: The party's view equals the projection of the stored frame.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ABeatIsCutByTheBattlesSightRuleForEachViewer()
     {
         var cut = await AfterTwoBeatsAsync((reader, battle) =>
         {
             StepKey key = reader.BattleSteps(battle)[^1];
+            var named = new TimelineStep(key.Turn, battle.Value, key.Beat);
             MatchState frame = reader.FrameAt(key, maps.Map);
-            return (Frame: frame, Own: ReplaySteps.BuildBeat(reader, maps.Map, battle, key.Beat, ReplayViewer.Of(new SeatId(1))), Watcher: ReplaySteps.BuildBeat(reader, maps.Map, battle, key.Beat, ReplayViewer.Of(new SeatId(3))), All: ReplaySteps.BuildBeat(reader, maps.Map, battle, key.Beat, ReplayViewer.EverySide));
+            var sights = new BattleSightIndex(maps.Map);
+            sights.Note(frame);
+            return (Frame: frame, Own: ReplaySteps.Build(reader, maps.Map, named, ReplayViewer.Of(new SeatId(1)), sights), All: ReplaySteps.Build(reader, maps.Map, named, ReplayViewer.EverySide, new BattleSightIndex(maps.Map)));
         });
 
-        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(BattleViews.For(maps.Map, cut.Frame, new SeatId(1))!.View), System.Text.Json.JsonSerializer.Serialize(cut.Own.View));
-        Assert.Null(cut.Watcher.View);
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(BattleViews.For(maps.Map, cut.Frame, new SeatId(1))!.View), System.Text.Json.JsonSerializer.Serialize(cut.Own.Battle!.View));
         Assert.Null(BattleViews.For(maps.Map, cut.Frame, new SeatId(3))!.View);
-        Assert.NotNull(cut.All.View);
+        Assert.NotNull(cut.All.Battle);
     }
 
-    /// <summary>A beat that is not in the file is refused without a path in the message.</summary>
+    /// <summary>A beat that was not recorded is refused without a path in the message.</summary>
+    /// <remarks>
+    /// <para>Purpose: Proves that a made-up beat gives nothing.</para>
+    /// <para>When to use: Run it after a change to the replay steps.</para>
+    /// <para>Expected outcome: A <see cref="TimelineStepMissingException"/>.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
     [Fact]
     public async Task ABeatThatWasNotRecordedThrows()
     {
-        MatchStorageException refused = await AfterTwoBeatsAsync((reader, battle) =>
-            Assert.Throws<MatchStorageException>(() => ReplaySteps.BuildBeat(reader, maps.Map, battle, 40, ReplayViewer.EverySide)));
+        TimelineStepMissingException refused = await AfterTwoBeatsAsync((reader, battle) =>
+            Assert.Throws<TimelineStepMissingException>(() => ReplaySteps.Build(reader, maps.Map, new TimelineStep(1, battle.Value, 40), ReplayViewer.EverySide, new BattleSightIndex(maps.Map))));
 
         Assert.DoesNotContain("sqlite", refused.Message, StringComparison.OrdinalIgnoreCase);
     }

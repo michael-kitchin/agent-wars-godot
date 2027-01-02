@@ -47,32 +47,6 @@ internal sealed class ReplayDialogs(GameMap map, Func<MatchReports?> reports, Fu
         }
     }
 
-    /// <summary>Shows the toast and the words of a beat step.</summary>
-    /// <remarks>
-    /// <para>Purpose: A beat shows its losses and the lines written at it.</para>
-    /// <para>When to use: When a beat step lands, after the first.</para>
-    /// <para>Expected outcome: The toast and the window follow the beat.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    /// <param name="frame">The beat.</param>
-    /// <param name="strategic">The newest world view, for the names of the sides, or null.</param>
-    /// <param name="viewer">The seat that plays, or null for an observer.</param>
-    public void Beat(BeatFrame frame, MatchView? strategic, SeatId? viewer)
-    {
-        ReportText? text = null;
-        if (strategic is not null && frame.Before is { } before && frame.Playback is { } playback)
-        {
-            ImmutableArray<SeatId> order = [.. strategic.Seats.Select(seat => seat.Id)];
-            text = BeatReport.Build(new BeatReportInput(before, frame.View, playback, viewer, order, owner => SideNames.Of(map, strategic, owner)));
-        }
-
-        reports()?.ShowOnly(map, text);
-        if (messages() is { } window)
-        {
-            window.ShowPast(ReplayDispatches.ForBeat(window.Dispatches(), frame.View.Id, frame.Beat - 1));
-        }
-    }
-
     /// <summary>Shows the toast and the words of a beat of the timeline.</summary>
     /// <remarks>
     /// <para>Purpose: A beat shows its losses and the lines written at it, with the names of its own step and not of the live match.</para>

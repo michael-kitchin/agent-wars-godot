@@ -34,13 +34,6 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     /// <summary>The sentence for a request that reaches a lobby, where no match has started.</summary>
     internal const string NotStarted = "The match has not started.";
 
-    /// <summary>The sentence for a beat request when the battle is not open, or not shown to this client.</summary>
-    /// <remarks>The client closes its beat replay on this sentence. <c>ReplayAvailability.BattleEnded</c> in the presentation library holds the same text, because the two libraries do not reference each other.</remarks>
-    internal const string BattleNotOpen = "The battle is over, so the replay was closed.";
-
-    /// <summary>The sentence for a beat that the asking seat did not see.</summary>
-    internal const string NotInSight = "This beat was out of your side's sight.";
-
     /// <summary>The sentence for a step that is not in the asking viewer's timeline, whether it is hidden or unknown.</summary>
     internal const string NotInHistory = "This step is not in your side's history.";
 
@@ -73,12 +66,6 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             return;
         }
 
-        if (request is ReplayBeatsRequest or ReplayBeatRequest && !Shows(request, viewer))
-        {
-            client.Send(Refused(request, BattleNotOpen));
-            return;
-        }
-
         if (!_reading.Add(client))
         {
             client.Send(Refused(request, Waiting));
@@ -86,20 +73,6 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
         }
 
         _ = ReadAsync(client, request, viewer);
-    }
-
-    /// <summary>Tells whether the battle that a beat request names is the open one and this viewer sees it.</summary>
-    /// <remarks>
-    /// <para>Purpose: A closed or hidden battle must not be read through a replay request. It runs on the session loop before the read, so the state is consistent.</para>
-    /// <para>When to use: By <see cref="Handle"/>, for the two beat requests.</para>
-    /// <para>Expected outcome: True only when a battle is open, its id is the one named and <see cref="BattleViews.Sees"/> says yes.</para>
-    /// <para>Exceptions: None.</para>
-    /// </remarks>
-    private bool Shows(ClientMessage request, ReplayViewer viewer)
-    {
-        string named = request switch { ReplayBeatsRequest beats => beats.Battle, ReplayBeatRequest beat => beat.Battle, _ => string.Empty };
-        MatchState state = match.State;
-        return state.Battle is { } open && string.Equals(open.Id.Value, named, StringComparison.Ordinal) && BattleViews.Sees(_map, state, open, viewer.Seat);
     }
 
     /// <summary>Answers a request with a refusal sentence.</summary>
@@ -133,10 +106,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     private static HostMessage Refused(ClientMessage request, string sentence) => request switch
     {
         ReplayTimelineRequest timeline => new ReplayTimelineUpdate(timeline.Request, []) { Refusal = sentence },
-        ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, []) { Refusal = sentence },
         ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Step, null) { Refusal = sentence },
-        ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, []) { Refusal = sentence },
-        ReplayBeatRequest beat => new ReplayBeatUpdate(beat.Request, beat.Beat, null) { Refusal = sentence },
         _ => throw new ArgumentException("Not a replay request.", nameof(request)),
     };
 
@@ -144,10 +114,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
     private static HostMessage Failed(ClientMessage request) => request switch
     {
         ReplayTimelineRequest timeline => new ReplayTimelineUpdate(timeline.Request, []) { Failed = true },
-        ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, []) { Failed = true },
         ReplayStepRequest step => new ReplayStepUpdate(step.Request, step.Step, null) { Failed = true },
-        ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, []) { Failed = true },
-        ReplayBeatRequest beat => new ReplayBeatUpdate(beat.Request, beat.Beat, null) { Failed = true },
         _ => throw new ArgumentException("Not a replay request.", nameof(request)),
     };
 
@@ -169,10 +136,7 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             answer = request switch
             {
                 ReplayTimelineRequest timeline => TimelineUpdate(timeline, await store.ReadRecordsAsync(reader => ReplayTimeline.For(reader.FrameMarks(), viewer, sights), CancellationToken.None).ConfigureAwait(false)),
-                ReplayTurnsRequest turns => new ReplayTurnsUpdate(turns.Request, await store.ReadRecordsAsync(ReplaySteps.Turns, CancellationToken.None).ConfigureAwait(false)),
                 ReplayStepRequest step => StepUpdate(step, await store.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step.Step, viewer, sights, hasEnded), CancellationToken.None).ConfigureAwait(false), viewer, hidesRecords),
-                ReplayBeatsRequest beats => new ReplayBeatsUpdate(beats.Request, beats.Battle, await store.ReadRecordsAsync(reader => ReplaySteps.Beats(reader, new BattleId(beats.Battle)), CancellationToken.None).ConfigureAwait(false)),
-                ReplayBeatRequest beat => BeatUpdate(beat, await store.ReadRecordsAsync(reader => ReplaySteps.BuildBeat(reader, _map, new BattleId(beat.Battle), beat.Beat, viewer), CancellationToken.None).ConfigureAwait(false)),
                 _ => throw new ArgumentException("Not a replay request.", nameof(request)),
             };
             if (Fitting(answer, SocketLimits.MaxLineBytes - LineMargin) is { } fitting)
@@ -254,15 +218,8 @@ internal sealed class ReplayRequests(IMatchStore store, HostedMatch match, SeatC
             : new ReplayTimelineUpdate(request.Request, runs);
     }
 
-    /// <summary>Gives the turn or beat that a request names, for the log.</summary>
-    private static int? NumberOf(ClientMessage request) => request switch { ReplayStepRequest step => step.Step.Turn, ReplayBeatRequest beat => beat.Beat, _ => null };
-
-    /// <summary>Makes the host message of a built beat, or refuses it when this seat did not see the beat.</summary>
-    private static ReplayBeatUpdate BeatUpdate(ReplayBeatRequest request, ReplayBeat beat) =>
-        beat.View is null
-            ? new ReplayBeatUpdate(request.Request, request.Beat, null) { Refusal = NotInSight }
-            : new ReplayBeatUpdate(request.Request, beat.Beat, beat.View) { ViewBefore = beat.ViewBefore, Playback = beat.Playback };
-
+    /// <summary>Gives the turn that a request names, for the log.</summary>
+    private static int? NumberOf(ClientMessage request) => request is ReplayStepRequest step ? step.Step.Turn : null;
     /// <summary>Makes the host message of a built step.</summary>
     private static ReplayStepUpdate StepUpdate(ReplayStepRequest request, ReplayStep step, ReplayViewer viewer, bool hidesRecords) =>
         new(request.Request, step.Step, step.View)

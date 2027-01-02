@@ -70,27 +70,4 @@ public sealed class MatchFileAccess
     /// <param name="cancellationToken">Stops the wait.</param>
     public Task<ReplayStep> StepAsync(TimelineStep step, CancellationToken cancellationToken) =>
         _database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, step, ReplayViewer.EverySide, null, true), cancellationToken);
-
-    /// <summary>Lists the turns that a replay can show.</summary>
-    /// <remarks>
-    /// <para>Purpose: Opens a replay.</para>
-    /// <para>When to use: When the replay turns on.</para>
-    /// <para>Expected outcome: The strategic turns that have a frame.</para>
-    /// <para>Exceptions: <see cref="MatchStorageException"/> when the read fails or the database is closed.</para>
-    /// </remarks>
-    /// <param name="cancellationToken">Stops the wait.</param>
-    public Task<ImmutableArray<int>> TurnsAsync(CancellationToken cancellationToken) => _database.ReadRecordsAsync(ReplaySteps.Turns, cancellationToken);
-
-    /// <summary>Reads the step of one turn.</summary>
-    /// <remarks>
-    /// <para>Purpose: Gives the replay one picture.</para>
-    /// <para>When to use: For each step the replay shows.</para>
-    /// <para>Expected outcome: The step, cut to the viewer.</para>
-    /// <para>Exceptions: <see cref="MatchStorageException"/> for a turn that is not recorded, a failed read or a closed database.</para>
-    /// </remarks>
-    /// <param name="turn">The turn.</param>
-    /// <param name="viewer">Through whose eyes.</param>
-    /// <param name="cancellationToken">Stops the wait.</param>
-    public Task<ReplayStep> StepAsync(int turn, ReplayViewer viewer, CancellationToken cancellationToken) =>
-        _database.ReadRecordsAsync(reader => ReplaySteps.Build(reader, _map, turn, viewer), cancellationToken);
 }

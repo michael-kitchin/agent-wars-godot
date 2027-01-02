@@ -32,16 +32,6 @@ public static class ReplayAvailability
     /// <summary>The sentence for a step that could not be read.</summary>
     public const string StepFailed = "That step could not be loaded.";
 
-    /// <summary>The sentence for a battle with no recorded beat to replay.</summary>
-    public const string NoBeats = "This battle has no recorded beats to replay yet.";
-
-    /// <summary>The sentence for a beat that could not be read.</summary>
-    public const string BeatFailed = "That beat could not be loaded.";
-
-    /// <summary>The sentence for a beat replay that closes because the battle ended under it.</summary>
-    /// <remarks>The host's refusal for a battle that is not open uses the same text, as <c>ReplayRequests.BattleNotOpen</c>. The two libraries do not reference each other, so each keeps its own constant.</remarks>
-    public const string BattleEnded = "The battle is over, so the replay was closed.";
-
     /// <summary>Gives the refusal that stops the replay from starting.</summary>
     /// <remarks>
     /// <para>Purpose: One answer for the P key and the menu.</para>
