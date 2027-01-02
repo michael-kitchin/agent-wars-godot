@@ -11,7 +11,7 @@ namespace AgentWars.Presentation.Replay;
 /// <remarks>
 /// <para>Purpose: Builds the boards and the animation of a step, and keeps the last eight frames so that stepping back and forth and slider previews are instant. The map must already be the one the recording fits.</para>
 /// <para>When to use: One for each open recording. <see cref="Read"/> may run on any worker thread, and two reads may overlap.</para>
-/// <para>Expected outcome: A frame for each step. A damaged turn throws the recording's exception, which the client shows as "That turn could not be loaded."</para>
+/// <para>Expected outcome: A frame for each turn and battle beat. A damaged one throws the recording's exception, which the client shows as "That step could not be loaded."</para>
 /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
 /// </remarks>
 public sealed class ReplayFrames : IReplayFrameSource
@@ -28,7 +28,7 @@ public sealed class ReplayFrames : IReplayFrameSource
     /// <summary>Creates the frames of a recording.</summary>
     /// <remarks>
     /// <para>Purpose: Joins a recording with the map it is drawn on.</para>
-    /// <para>When to use: After the map is loaded and <see cref="MatchRecording.CheckMap"/> passed.</para>
+    /// <para>When to use: After the map is loaded, <see cref="MatchRecording.CheckMap"/> passed and <see cref="MatchRecording.WithBattles"/> gave the steps.</para>
     /// <para>Expected outcome: A reader of frames.</para>
     /// <para>Exceptions: <see cref="ArgumentNullException"/> for a null argument.</para>
     /// </remarks>
@@ -42,14 +42,14 @@ public sealed class ReplayFrames : IReplayFrameSource
         _map = map;
     }
 
-    /// <summary>The steps of the recording, one for each turn.</summary>
+    /// <summary>The steps of the recording: its turns and the beats of its battles.</summary>
     /// <remarks>
     /// <para>Purpose: The label, the slider and the step field read them.</para>
     /// <para>When to use: By the panel.</para>
-    /// <para>Expected outcome: The recording's turns, in order.</para>
+    /// <para>Expected outcome: The steps in the order in which they showed.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>
-    public ImmutableArray<TimelineStep> Steps => [.. _recording.Turns.Select(turn => new TimelineStep(turn, null, 0))];
+    public ImmutableArray<TimelineStep> Steps => _recording.Steps;
 
     /// <summary>Reads the frame of a step on a worker.</summary>
     /// <remarks>
@@ -90,20 +90,26 @@ public sealed class ReplayFrames : IReplayFrameSource
     /// <para>Exceptions: As <see cref="Read"/>.</para>
     /// </remarks>
     /// <param name="step">The step.</param>
-    private ReplayFrame Build(int step)
+    private ReplayFrame Build(int index)
     {
-        RecordingTurn turn = _recording.ReadTurn(step, _map);
+        ImmutableArray<TimelineStep> steps = _recording.Steps;
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, steps.Length);
+        RecordingStep step = _recording.ReadStep(steps[index], _map);
+        RecordingTurn turn = step.Turn;
         return ReplayFrameBuilder.Build(new ReplayFrameInput
         {
             Map = _map,
-            Step = new TimelineStep(turn.TurnNumber, null, 0),
+            Step = step.Step,
             View = turn.View,
             ViewBefore = turn.ViewBefore,
             Playback = turn.Playback,
             Sights = turn.Sights,
             LostHexes = turn.LostHexes,
             Mercenaries = turn.Mercenaries,
-            PlaysTurn = true,
+            PlaysTurn = step.PlaysTurn,
+            Battle = step.Battle is { } beat ? new BattleFrame(beat.View, beat.ViewBefore, beat.Playback) : null,
+            BattleEnd = step.BattleEnd is { } end ? new BattleEndFrame(end.View, end.Playback, end.EndReason) : null,
             Observing = true,
         });
     }

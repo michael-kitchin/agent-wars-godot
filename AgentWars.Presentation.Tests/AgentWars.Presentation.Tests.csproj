@@ -24,6 +24,8 @@
     <Compile Include="..\AgentWars.Core.Tests\Support\TemporaryFolder.cs" Link="Support/TemporaryFolder.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\RecordingBuilder.cs" Link="Recordings/Support/RecordingBuilder.cs" />
     <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\SnapshotFactory.cs" Link="Recordings/Support/SnapshotFactory.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\BattleFactory.cs" Link="Recordings/Support/BattleFactory.cs" />
+    <Compile Include="..\AgentWars.Core.Tests\Recordings\Support\BattleSample.cs" Link="Recordings/Support/BattleSample.cs" />
     <Compile Include="..\AgentWars.Core.Tests\RecordedReplay\Support\ReplayExtract.cs" Link="RecordedReplay/Support/ReplayExtract.cs" />
   </ItemGroup>
 

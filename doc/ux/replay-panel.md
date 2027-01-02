@@ -1,6 +1,6 @@
 # Replay Panel
 
-The panel that plays the past of a running match, turns and battle beats in one timeline, or an Electron recording turn by turn, on the 3D map.
+The panel that plays the past of a running match or of an Electron recording, turns and battle beats in one timeline, on the 3D map.
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Over a match, it lets the player look back at the turns and the battles already 
 
 ## Availability
 
-Shown while a recording is open. The title screen's Watch a recording button ([title-screen.md](title-screen.md)), the new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last turn, or on the turn that `recording-turn=` names.
+Shown while a recording is open. The title screen's Watch a recording button ([title-screen.md](title-screen.md)), the new-game screen's "Watch a recording…" button ([new-game-dialog.md](new-game-dialog.md)) and the `recording=` launch option ([AGENTS.md](../../AGENTS.md), Running the Map) open one. A recording opens on its last step, or on the step of the turn that `recording-turn=` names.
 
 ### Over a Running Match
 
@@ -50,6 +50,13 @@ The timeline holds every turn of the world map and every recorded beat of every 
 - **Who sees which battle.** A seat's timeline holds every beat of a battle that its side fought in, and for any other battle the beats during which its side could see the battle's hex, whether or not its player watched. A battle out of sight is neither shown nor counted, and a request for one of its beats gets the same refusal as a request for a step that does not exist. A viewer of every side, and the replay of a finished match, hold every battle.
 - **Person and seat.** The history follows the seat, so a person who takes over a seat sees the history of that seat.
 - **Skipped beats.** A beat that was played while AI sides still planned has no frame of its own and is not a step.
+
+A recording of the Electron game has the same timeline, ordered by the rows of its file, with every battle and every side:
+
+- **Boards and beats.** The boards, the moves, the shots and the dice come from the recording's all-sides snapshots and beat results. The Electron game had no step losses, so no unit of a recorded battle has any.
+- **A fought-out battle.** The extra frame that the recording holds after the last beat of a finished battle is the board after that beat and not a step. A beat with no recorded result shows without an animation.
+- **A turn before a battle.** The step of a turn that a battle follows shows the map as it was when that battle began.
+- **A battle that cannot be read,** because it is damaged, starts past its first beat, misses a beat, does not fit the map or is larger than what is left of the recording's size limit, is left out whole. Its turn shows as it would with no battle, one line goes to the log, and the recording is not refused.
 
 ### Moving Between the Maps
 
@@ -115,15 +122,15 @@ A file that cannot be watched shows one sentence on the loading screen, with Ope
 | "This recording does not fit the installed map {name}." | It names hexes or homes that the installed map lacks |
 | "This recording is damaged and cannot be watched." | Anything else that cannot be read |
 
-A damaged turn in the middle does not stop the rest. The replay shows the toast for it, and the slider, the field and Fast forward go past it.
+A damaged turn in the middle does not stop the rest. The replay shows the toast for it, and the slider, the field and Fast forward go past it. A damaged battle is left out ([The Timeline](#the-timeline)).
 
 ## Inputs and Responses
 
 ### Mouse
 
-- **Step back, Step forward, Rewind and Fast forward** show a turn at once, with no animation. They are disabled while playing and while a turn loads. Rewind and Step back are also disabled on the first turn, and Step forward and Fast forward on the last.
-- **Play** plays the steps forward. Each step is held for 500 ms, and then the way into the next one runs: its animation, and any glide between the maps. Pause stops after the step that runs. Playing ends by itself on the last step, where Play is disabled. In a recording the steps are its turns, and the animation is the Electron replay's.
-- **The slider** previews the turn under its thumb while it is dragged, with at most one start every 250 ms, and shows the turn that it is let go on. It is disabled while playing.
+- **Step back, Step forward, Rewind and Fast forward** show a step at once, with no animation. They are disabled while playing and while a step loads. Rewind and Step back are also disabled on the first step, and Step forward and Fast forward on the last.
+- **Play** plays the steps forward. Each step is held for 500 ms, and then the way into the next one runs: its animation, and any glide between the maps. Pause stops after the step that runs. Playing ends by itself on the last step, where Play is disabled. The animation into a turn of a recording is the Electron replay's.
+- **The slider** previews the step under its thumb while it is dragged, with at most one start every 250 ms, and shows the step that it is let go on. It is disabled while playing.
 - **Follow units** fits the camera to the visible units, or on a beat to the battle's units, when it is turned on and after each step that shows, gliding there over 0.45 seconds as an observer's fit does ([map-surface.md](map-surface.md), Camera). The replay does not move the camera otherwise, except to glide between the maps. The toggle stays on across recordings until the program closes.
 - **The grip** moves the panel inside the area between the top bar, the console and the window's edges. The place is also kept until the program closes, and is not saved.
 - **Close recording** leaves the recording and shows the new-game screen with its choices kept.
@@ -134,16 +141,16 @@ A click on the map does nothing. Dragging and the wheel pan and zoom as in a mat
 
 - **P and Escape** leave the recording at once, like Close recording. An open popup or the Settings dialog takes Escape first. Over a match, P also turns replay on, and leaves it again.
 - **In the step field,** Enter or leaving the field goes to the step. It takes digits only, up to nine, and a number below 1 or past the last step is marked in red and goes nowhere. Escape gives back the step on screen and does not leave. P types nothing, and the map's pan and turn keys do nothing. The field is disabled while playing.
-- **With the slider focused,** Right and Up move it one turn later, and Left and Down one turn earlier. Page Up and Page Down move it a tenth of the recording, but at least one turn. Home goes to the first turn and End to the last. A held key goes on from the thumb while the turns behind it load. The arrow keys do not pan the map then.
+- **With the slider focused,** Right and Up move it one step later, and Left and Down one step earlier. Page Up and Page Down move it a tenth of the timeline, but at least one step. Home goes to the first step and End to the last. A held key goes on from the thumb while the steps behind it load. The arrow keys do not pan the map then.
 
 ## States
 
-Showing a turn, loading a turn, playing (holding or animating) and stopping after this turn. The expanded row is open or closed, and starts closed. Follow units is on or off.
+Showing a step, loading a step, playing (holding or animating) and stopping after this turn. The expanded row is open or closed, and starts closed. Follow units is on or off.
 
 ## Invariants
 
-- The label, the top bar and the board name the same step and its turn. While playing, the label and the top bar change when the animation into the turn starts, and so does the result. While the slider is dragged, the field already shows the turn under the thumb.
-- A worker reads each turn and builds its board, its animation and the geometry of its sight lines. The main thread only draws them, and a turn that is not ready is waited for.
+- The label, the top bar and the board name the same step and its turn. While playing, the label and the top bar change when the animation into the turn starts, and so does the result. While the slider is dragged, the field already shows the step under the thumb.
+- A worker reads each step and builds its board, its animation and the geometry of its sight lines. The main thread only draws them, and a step that is not ready is waited for.
 - The replay of a recording never calls the host and never rolls dice. The replay over a match asks the host only for the list of steps and for recorded steps, one request at a time, and never changes the match.
 - The replay never moves or changes a live battle's camera, selection or drafts.
 - A recording is opened read-only, read into memory and closed before the first picture, so it is never changed or kept locked.
@@ -151,7 +158,7 @@ Showing a turn, loading a turn, playing (holding or animating) and stopping afte
 
 ## Strategic and Tactical Differences
 
-Over a match, one timeline holds both levels, and a step's level follows from the step: a turn shows on the world map and a beat on a battle scene. The reference replays one level at a time, and a recording of the Electron game still does.
+One timeline holds both levels, over a match and for a recording, and a step's level follows from the step: a turn shows on the world map and a beat on a battle scene. The reference replays one level at a time.
 
 ## Several Humans
 
@@ -177,7 +184,7 @@ Over a running match, every seat replays as it saw the match, with its own fog a
 - **The last position of a finished recording names the last turn played in the result and the top bar, and the panel keeps counting positions.** Electron stores the turn number the same way as the host: moved on after the last resolution, and not when the player ended the match. So a recording of a 20-turn match reads "Turn 20 · {date}" in its result and top bar on its last step, and the replay panel reads "Replay · Turn 21 of 21", because it counts the positions in the file. The reference names the turn after in the result and the top bar. In a finished match, the result and the top bar name the last turn played, while the weather icons, the hex tooltips and the selection panel still use the date of the turn after it. This is the user's decision.
 - **A screen of its own.** The reference's replay lies over a loaded match, is turned on with P or in the game menu, and goes back to that match. The port does not load Electron matches, so a recording opens from the new-game screen, and P, Escape and the Close recording button leave to it at once, also while a turn loads.
 - **Every side, always.** The reference shows an unfinished match with a human seat only as that person saw it. The port shows every side, and View as is locked to "All sides, no fog".
-- **No battles beat by beat, no turn reports and no messages in the replay of an Electron recording.** Replaying a recording's battles beat by beat is left for later work, by the user's decision of December 23, 2026, and the user chose to keep the update toast and the message window to the replay of a match played in this game (below). A recording holds facts only. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a step. The map follows the thumb."
+- **No turn reports and no messages in the replay of an Electron recording.** The user chose to keep the update toast and the message window to the replay of a match played in this game (below). A recording holds facts only. The charts do work: C opens them over the replay ([charts-dialog.md](charts-dialog.md)), cut at the turn on screen, and they follow the slider. Only the facts of the recording's statistics, stances, postures, agreements, decisions and attacks are read. The terms and reasons of agreements are not read and never kept. The slider's tip is shorter for the same reason: "Drag to a step. The map follows the thumb."
 
 ### Over a Running Match
 
@@ -209,4 +216,4 @@ None.
 - **Godot:** `RecordingHost`, `RecordingLoader`, `RecordingPicker`, `ReplayScreen`, `ReplayPlayer`, `ReplayPanel`, `ReplayPanelLinks`, `ReplaySeekRow`, `ReplayGrip` and `ReplayResultPanel` in `AgentWars.Godot/Replay`; `StepDirector`, `PastBattleStage` and `PastBattleDressing` there for the moves between the maps and the past battle scenes; `LiveReplay`, `ReplayOverBattle`, `LiveView`, `HostReplaySource` and `ReplayStepFrames` in `AgentWars.Godot/Play` for the replay over a match; `BattlePause` in `AgentWars.Godot/Battles` for a live battle under it; and `SightLayer` and `MapViewpoint` in `AgentWars.Godot/Terrain`.
 - **Rules:** `ReplaySequence`, `ReplayPanelModel`, `ReplayAvailability`, `ReplayRequestCounter`, `StepEntry`, `StepPlans`, `OpeningStep`, `SliderPreview`, `SliderKeys`, `ReplayFrames`, `ReplayFrameBuilder`, `BattleFrame`, `BattleEndFrame` and `SightMesh` in `AgentWars.Presentation/Replay`, `SightLines` and `SightFrame` in `AgentWars.Presentation/Playback`, and `TimelineStep`, `TimelineOrder` and `TimelineRuns` in `AgentWars.Core/Timelines`.
 - **The host:** `ReplayTimeline`, `ReplaySteps`, `BattleSightIndex`, `MatchFileAccess` and `ReplayRequests` in `AgentWars.Host`, which list and cut the steps for the asking seat.
-- **The reader:** `MatchRecording`, `RecordingRows` and `RecordingMessages` in `AgentWars.Core/Recordings`.
+- **The reader:** `MatchRecording`, `RecordingRows`, `RecordedBattleRows`, `RecordedBattles`, `RecordedBattleViews`, `RecordedBeatPlaybacks` and `RecordingMessages` in `AgentWars.Core/Recordings`.

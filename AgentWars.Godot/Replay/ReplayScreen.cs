@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AgentWars.Core.Geometry;
 using AgentWars.Core.Logging;
+using AgentWars.Godot.Battles;
 using AgentWars.Godot.Chrome;
 using AgentWars.Godot.Play;
 using AgentWars.Godot.Terrain;
@@ -48,8 +49,6 @@ internal sealed partial class ReplayScreen : Node
     private ReplayFrame? _frame;
 
     /// <summary>Whether Follow units is on, kept until the program closes and across recordings.</summary>
-    private static bool _follow;
-
     /// <summary>How far the player moved the panel from its home at the bottom left, kept until the program closes and not saved.</summary>
     private static Vector2 _shift;
 
@@ -65,8 +64,26 @@ internal sealed partial class ReplayScreen : Node
     /// <summary>Whether <see cref="Close"/> has run.</summary>
     private bool _closed;
 
+    /// <summary>The battle scenes of the recording's beats.</summary>
+    /// <remarks>
+    /// <para>Purpose: A beat shows on the same tilted map as a battle of a match.</para>
+    /// <para>When to use: By the player, through its director.</para>
+    /// <para>Expected outcome: Made in <see cref="_Ready"/> and closed with the screen.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PastBattleStage? _past;
+
     /// <summary>Decides when a hex may speak, and what it says.</summary>
     private HexTips? _tips;
+
+    /// <summary>Gets the gate for engine calls from a worker.</summary>
+    /// <remarks>
+    /// <para>Purpose: A battle scene is built on a worker.</para>
+    /// <para>When to use: Set it before the screen enters the tree.</para>
+    /// <para>Expected outcome: The client's one gate.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    public EngineGate Gate { get; init; } = null!;
 
     /// <summary>The recording that was opened.</summary>
     public OpenedRecording Opened { get; init; } = null!;
@@ -168,8 +185,9 @@ internal sealed partial class ReplayScreen : Node
         _charts = new ChartsHost(InterfaceRoot, ChartsNow, () => _chrome.Options.Dialog.Visible, () => null);
         _chrome.AddChild(_charts);
         _map.Rig.KeysBlocked = () => _charts.IsOpen;
-        _player = new ReplayPlayer(Opened.Frames, Opened.Step, _map, _chrome, ShowFrame);
-        ReplayPanelLinks.Connect(_panel, _player, delta => _shift += delta, on => _follow = on);
+        _past = new PastBattleStage(StageParts());
+        _player = new ReplayPlayer(Opened.Frames, Opened.Step, _map, _chrome, ShowFrame, _past);
+        ReplayPanelLinks.Connect(_panel, _player, delta => _shift += delta, on => ReplayFollow.On = on);
         _player.Changed += ShowPanel;
         HexCell? look = Options.Look is string text ? HexCell.TryParse(text) : null;
         _player.ShowFirst(Opened.First, look);
@@ -179,11 +197,34 @@ internal sealed partial class ReplayScreen : Node
             _player.LoopStep = Options.RecordingTurn is null ? 0 : Opened.Step;
             AddChild(new MapMeasurement { View = new MeasuredMatch(() => IsDrawn, () => false, _map, loaded.Map), Options = Options with { MapId = loaded.Map.Profile.Id }, File = file });
         }
-        _panel.Follow = _follow;
-        _player.Follow = _follow;
+        _panel.Follow = ReplayFollow.On;
+        _player.Follow = ReplayFollow.On;
         ShowPanel();
-        GameLog.Info("Replaying a recording of {0} turns", Opened.Recording.Turns.Length);
+        GameLog.Info("Replaying a recording of {0} turns in {1} steps", Opened.Recording.Turns.Length, Opened.Frames.Steps.Length);
     }
+
+    /// <summary>Gives the battle stage what it takes from this screen.</summary>
+    /// <remarks>
+    /// <para>Purpose: The scenes share the screen's map, chrome and pack.</para>
+    /// <para>When to use: Once, when the screen is ready.</para>
+    /// <para>Expected outcome: Every side shows, as the rest of a recording does.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    private PastBattleStageParts StageParts() => new()
+    {
+        Loading = new BattleLoadingParts
+        {
+            Parent = this,
+            World = _map,
+            Loaded = Opened.Loaded,
+            Gate = Gate,
+            Relief = () => Options.ReliefGiven ? MapLoader.ParseRelief(Options.Relief) : Settings.Relief,
+        },
+        Chrome = _chrome,
+        Settings = Settings,
+        Tips = Tips,
+        Seats = () => new StageSeats(null, true, _frame?.View.Seats.Where(seat => seat.Kind == SeatKind.Ai).Select(seat => seat.Id).ToHashSet() ?? []),
+    };
 
     /// <summary>Builds the charts of the turn on screen.</summary>
     /// <remarks>
@@ -339,11 +380,12 @@ internal sealed partial class ReplayScreen : Node
 
         _tips = null;
         _player.Stop();
+        _past?.Close();
         _chrome.QueueFree();
         _corner.QueueFree();
         _result.QueueFree();
         _map.QueueFree();
-        MapLoader.DisposeWhenIdle(Opened.Loaded, null, null);
+        MapLoader.DisposeWhenIdle(Opened.Loaded, null, _past?.Workers);
         QueueFree();
     }
 }

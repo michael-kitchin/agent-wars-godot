@@ -26,4 +26,28 @@ public sealed class OpeningStepTests
         Assert.Equal(3, OpeningStep.Of(Steps, "a", 3, isFinished: false));
         Assert.Equal(1, OpeningStep.Of(Steps, "b", 1, isFinished: false));
     }
+
+    /// <summary>A recording opens on the named turn's own step, and on the last step when it names none or a turn that it lacks.</summary>
+    /// <remarks>
+    /// <para>Purpose: The launch option still names a turn when battles are steps too.</para>
+    /// <para>When to use: Run it after a change to the opening step.</para>
+    /// <para>Expected outcome: The turn's step, also after a battle that comes before it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="turn">The turn asked for, or null.</param>
+    /// <param name="expected">The place in the list.</param>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 3)]
+    [InlineData(null, 6)]
+    [InlineData(9, 6)]
+    public void ARecordingOpensOnTheNamedTurn(int? turn, int expected)
+    {
+        ImmutableArray<TimelineStep> steps =
+        [
+            new(1, null, 0), new(2, "a", 1), new(2, "a", 2), new(2, null, 0), new(2, "b", 1), new(3, null, 0), new(4, "c", 1),
+        ];
+
+        Assert.Equal(expected, OpeningStep.OfTurn(steps, turn));
+    }
 }

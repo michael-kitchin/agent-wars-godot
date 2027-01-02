@@ -54,6 +54,27 @@ public static class OpeningStep
         return turn < 0 ? last : turn;
     }
 
+    /// <summary>Chooses the step that a recording opens on.</summary>
+    /// <remarks>
+    /// <para>Purpose: A named turn opens that turn's own step, also when battles come before it in the timeline.</para>
+    /// <para>When to use: While a recording loads.</para>
+    /// <para>Expected outcome: The turn's step, or the last step when no turn is named or the recording lacks it.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    /// <param name="steps">The steps of the recording.</param>
+    /// <param name="turn">The turn that was asked for, or null.</param>
+    /// <returns>The index of the step, or 0 for no steps.</returns>
+    public static int OfTurn(ImmutableArray<TimelineStep> steps, int? turn)
+    {
+        if (steps.IsDefaultOrEmpty)
+        {
+            return 0;
+        }
+
+        int found = turn is { } wanted ? Newest(steps, step => !step.IsBeat && step.Turn == wanted) : -1;
+        return found < 0 ? steps.Length - 1 : found;
+    }
+
     /// <summary>The place of the last step that passes, or -1.</summary>
     private static int Newest(ImmutableArray<TimelineStep> steps, Func<TimelineStep, bool> passes)
     {

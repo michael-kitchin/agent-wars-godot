@@ -251,7 +251,7 @@ internal sealed partial class RecordingHost : Node
             return;
         }
 
-        _replay = new ReplayScreen { Name = "Replay", Opened = opened, Options = _setup!.Options, InterfaceRoot = InterfaceRoot, Settings = Settings, Tips = Tips };
+        _replay = new ReplayScreen { Name = "Replay", Opened = opened, Options = _setup!.Options, Gate = Gate, InterfaceRoot = InterfaceRoot, Settings = Settings, Tips = Tips };
         _replay.LeaveRequested += Leave;
         AddChild(_replay);
         Loading.Visible = false;

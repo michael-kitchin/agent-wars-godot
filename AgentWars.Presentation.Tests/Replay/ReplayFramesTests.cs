@@ -3,8 +3,10 @@ using AgentWars.Core.Maps;
 using AgentWars.Core.Recordings;
 using AgentWars.Core.Seats;
 using AgentWars.Core.State;
+using AgentWars.Core.Tests.Recordings.Support;
 using AgentWars.Core.Tests.RecordedReplay.Support;
 using AgentWars.Core.Tests.Support;
+using AgentWars.Core.Timelines;
 using AgentWars.Core.Turns;
 using AgentWars.Core.Units;
 using AgentWars.Presentation.Board;
@@ -222,5 +224,56 @@ public sealed class ReplayFramesTests
 
         Assert.NotSame(first, frames.Read(1));
         Assert.Throws<ArgumentOutOfRangeException>(() => frames.Read(99));
+    }
+
+    /// <summary>A recording's battles are steps of their own, and each beat's frame carries its battle.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client draws a recorded battle with the same parts as a match's.</para>
+    /// <para>When to use: Run it after a change to how a recording's frames are made.</para>
+    /// <para>Expected outcome: Battle parts on the beats, the fought-out battle's end on the next step, and the turn before played once.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public void ABattleIsPartOfTheTimeline()
+    {
+        using var folder = new TemporaryFolder();
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), "western_europe");
+        var sample = new BattleSample(map);
+        MatchRecording recording = MatchRecording.Open(sample.Build().Write(folder.Path), CancellationToken.None).WithBattles(map, CancellationToken.None);
+        var frames = new ReplayFrames(recording, map);
+
+        List<ReplayFrame> all = [.. Enumerable.Range(0, frames.Steps.Length).Select(frames.Read)];
+
+        Assert.Equal(recording.Steps, frames.Steps);
+        Assert.Equal([false, true, true, false, true, true, false], all.Select(frame => frame.Battle is not null));
+        Assert.Equal([false, true, false, false, false, false, true], all.Select(frame => frame.PlaysTurn));
+        Assert.Equal([false, false, false, true, false, false, false], all.Select(frame => frame.BattleEnd is not null));
+        Assert.NotNull(all[2].Battle!.Before);
+        Assert.NotNull(all[2].Battle!.Playback);
+        Assert.Null(all[1].Battle!.Before);
+    }
+
+    /// <summary>A step that cannot be read fails alone.</summary>
+    /// <remarks>
+    /// <para>Purpose: The client says so and stays where it is.</para>
+    /// <para>When to use: Run it after a change to how a recording's frames are made.</para>
+    /// <para>Expected outcome: The damaged turn's read faults and its neighbours read.</para>
+    /// <para>Exceptions: None.</para>
+    /// </remarks>
+    [Fact]
+    public async Task AStepThatCannotBeReadFailsAlone()
+    {
+        using var folder = new TemporaryFolder();
+        GameMap map = GameMapLoader.Load(PackFolder.Root(), "western_europe");
+        RecordingBuilder builder = new BattleSample(map).Build()
+            .AddRow("view_snapshot", "strategic", 4, "engine", new byte[] { 1, 2, 3 })
+            .AddSnapshot(5, SnapshotFactory.Create(map, 5));
+        MatchRecording recording = MatchRecording.Open(builder.Write(folder.Path), CancellationToken.None).WithBattles(map, CancellationToken.None);
+        var frames = new ReplayFrames(recording, map);
+        int damaged = frames.Steps.IndexOf(new TimelineStep(4, null, 0));
+
+        await Assert.ThrowsAsync<RecordingException>(() => frames.ReadAsync(damaged, TestContext.Current.CancellationToken));
+        Assert.Equal(3, (await frames.ReadAsync(damaged - 1, TestContext.Current.CancellationToken)).TurnNumber);
+        Assert.NotNull((await frames.ReadAsync(damaged - 2, TestContext.Current.CancellationToken)).Battle);
     }
 }

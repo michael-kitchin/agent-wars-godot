@@ -69,6 +69,8 @@ internal static class RecordingLoader
                 return new RecordingOpening(null, RecordingMessages.MapDiffers(recording.MapId));
             }
 
+            step("Reading the battles");
+            recording = recording.WithBattles(loaded.Map, token);
             step("Reading the first turn");
             var frames = new ReplayFrames(recording, loaded.Map);
             int index = StepOf(recording, request.WantedTurn);
@@ -105,17 +107,12 @@ internal static class RecordingLoader
     /// <param name="wanted">The wanted turn number, or null.</param>
     private static int StepOf(MatchRecording recording, int? wanted)
     {
-        if (wanted is int turn)
+        int index = OpeningStep.OfTurn(recording.Steps, wanted);
+        if (wanted is int turn && recording.Steps[index].Turn != turn)
         {
-            int index = recording.Turns.IndexOf(turn);
-            if (index >= 0)
-            {
-                return index;
-            }
-
-            GameLog.Info("The recording has no turn {0}. Its last turn is used", turn);
+            GameLog.Info("The recording has no turn {0}. Its last step is used", turn);
         }
 
-        return recording.Turns.Length - 1;
+        return index;
     }
 }
