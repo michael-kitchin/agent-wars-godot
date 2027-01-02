@@ -7,7 +7,7 @@ using Godot;
 
 namespace AgentWars.Godot.Replay;
 
-/// <summary>The row above the bar with the turn field and the slider.</summary>
+/// <summary>The row above the bar with the step field and the slider.</summary>
 /// <remarks>
 /// <para>Purpose: Copies the Electron panel's seek row: a field five characters wide and a slider over every step. The field shows an invalid entry in red as it is typed. Enter and leaving the field go to the turn, and Escape puts back the shown turn without closing the recording. The row holds no rule: it parses with <see cref="StepEntry"/> and reports what happened.</para>
 /// <para>When to use: The replay panel makes one and slides it open with the expand button.</para>

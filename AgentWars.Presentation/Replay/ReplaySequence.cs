@@ -84,10 +84,10 @@ public sealed class ReplaySequence(int stepCount, int index)
     /// </remarks>
     public bool IsAnimating => _stage == Stage.Animating;
 
-    /// <summary>Asks to show a step, as a button or the turn field does.</summary>
+    /// <summary>Asks to show a step, as a button or the step field does.</summary>
     /// <remarks>
     /// <para>Purpose: Stepping and jumping show the turn at once, with no animation.</para>
-    /// <para>When to use: When a step button, the turn field or a released slider asks for a step.</para>
+    /// <para>When to use: When a step button, the step field or a released slider asks for a step.</para>
     /// <para>Expected outcome: <see cref="WantedStep"/> names the step. Ignored while playing, while another load is wanted, for the shown step and for a step that does not exist.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

@@ -2,7 +2,7 @@ namespace AgentWars.Presentation.Replay;
 
 /// <summary>What the screen must do now, and for which step.</summary>
 /// <remarks>
-/// <para>Purpose: The answer of <see cref="ReplaySequence"/>. The label, the slider, the turn field and the top bar change to the step when the change comes, also when an animation only starts.</para>
+/// <para>Purpose: The answer of <see cref="ReplaySequence"/>. The label, the slider, the step field and the top bar change to the step when the change comes, also when an animation only starts.</para>
 /// <para>When to use: Returned by the sequence's methods.</para>
 /// <para>Expected outcome: An immutable value. <see cref="Step"/> is only meaningful when <see cref="Kind"/> is not <see cref="ReplayChangeKind.None"/>.</para>
 /// <para>Exceptions: None.</para>

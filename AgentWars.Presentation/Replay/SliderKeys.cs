@@ -1,6 +1,6 @@
 namespace AgentWars.Presentation.Replay;
 
-/// <summary>Where a key moves the turn slider.</summary>
+/// <summary>Where a key moves the step slider.</summary>
 /// <remarks>
 /// <para>Purpose: The reference's slider is a browser's range input, so its keys are the browser's: Up and Down move one step, and Page Up and Page Down a tenth of the range, but at least one step.</para>
 /// <para>When to use: By the row that holds the slider. Left, Right, Home and End need no rule, because Godot's slider moves with them as a browser's does.</para>

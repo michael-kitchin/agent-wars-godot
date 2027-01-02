@@ -40,10 +40,10 @@ public readonly record struct ReplayPosition(int StepCount, int Index, bool IsBu
     /// </remarks>
     public bool CanPlay => IsPlaying || (Index < StepCount - 1 && !IsBusy);
 
-    /// <summary>Tells whether the slider and the turn field work.</summary>
+    /// <summary>Tells whether the slider and the step field work.</summary>
     /// <remarks>
     /// <para>Purpose: Ports <c>canSeek</c>. They stay on while a step loads, so a drag can go on.</para>
-    /// <para>When to use: To enable the slider and the turn field.</para>
+    /// <para>When to use: To enable the slider and the step field.</para>
     /// <para>Expected outcome: True unless the replay is playing.</para>
     /// <para>Exceptions: None.</para>
     /// </remarks>

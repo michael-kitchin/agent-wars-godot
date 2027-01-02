@@ -2,7 +2,7 @@ using AgentWars.Presentation.Replay;
 
 namespace AgentWars.Presentation.Tests.Replay;
 
-/// <summary>Tests where the keys move the turn slider.</summary>
+/// <summary>Tests where the keys move the step slider.</summary>
 /// <remarks>
 /// <para>Purpose: The expected steps follow the key rule of the browser that draws the reference's slider.</para>
 /// <para>When to use: Runs with the presentation tests.</para>

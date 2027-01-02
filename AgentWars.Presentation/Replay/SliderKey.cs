@@ -1,6 +1,6 @@
 namespace AgentWars.Presentation.Replay;
 
-/// <summary>A key that moves the turn slider and that Godot's horizontal slider does not know.</summary>
+/// <summary>A key that moves the step slider and that Godot's horizontal slider does not know.</summary>
 /// <remarks>
 /// <para>Purpose: Names the keys for <see cref="SliderKeys.Move"/> without a Godot type.</para>
 /// <para>When to use: When a key is pressed while the slider has the focus.</para>

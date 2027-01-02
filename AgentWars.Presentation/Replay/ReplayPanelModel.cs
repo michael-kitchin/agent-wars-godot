@@ -200,7 +200,7 @@ public sealed record ReplayPanelModel
     /// </remarks>
     public required bool CanPlay { get; init; }
 
-    /// <summary>Whether the slider and the turn field work.</summary>
+    /// <summary>Whether the slider and the step field work.</summary>
     /// <remarks>
     /// <para>Purpose: Enabled state.</para>
     /// <para>When to use: By the panel.</para>

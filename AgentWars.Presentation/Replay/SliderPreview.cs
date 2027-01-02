@@ -42,7 +42,7 @@ public sealed class SliderPreview(double intervalMs = SliderPreview.IntervalMs)
 
     /// <summary>Tells whether the thumb is held down.</summary>
     /// <remarks>
-    /// <para>Purpose: The thumb is pinned under the pointer while this holds, and the turn field is not overwritten.</para>
+    /// <para>Purpose: The thumb is pinned under the pointer while this holds, and the step field is not overwritten.</para>
     /// <para>When to use: By the panel.</para>
     /// <para>Expected outcome: True between <see cref="Press"/> and the release.</para>
     /// <para>Exceptions: None.</para>
