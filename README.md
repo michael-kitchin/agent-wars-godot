@@ -46,7 +46,7 @@ I currently plan to:
 
 ## Play It
 
-The Windows (x64) and Linux (x64) builds of the first preview are on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases). The Linux build has been tested only in a container, so please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues). The macOS (universal) build follows once it has been tested on a Mac. [Install](#install) has the steps for each system.
+The Windows (x64) and Linux (x64) builds of the newest preview are on [Releases](https://github.com/michael-kitchin/agent-wars-godot/releases). The Linux build has been tested only in a container, so please [report what you find](https://github.com/michael-kitchin/agent-wars-godot/issues). The macOS (universal) build follows once it has been tested on a Mac. [Install](#install) has the steps for each system.
 
 ### Getting Started
 
@@ -341,7 +341,7 @@ Two to six sides can play one match over a network, each led by a person or by a
 
 ## Status
 
-- **Version:** 0.1.0-preview.1, the first preview. The downloads are side-load builds (no store, signing, or notarization).
+- **Version:** 0.1.0-preview.2, the second preview. The downloads are side-load builds (no store, signing, or notarization).
 - **What's in it:** all 24 maps, solo play against models or the built-in commander, network play for two to six sides, tactical battles, unit damage, repair and ranks, all-AI matches to watch, save, load and replay, and recordings of the Electron game.
 - **Rules:** the C# engine passed its parity check against the Electron game (3.10.3) ([doc/parity-gate.md](https://github.com/michael-kitchin/agent-wars-godot/blob/main/doc/parity-gate.md)), and has since fixed the bugs it had copied from that game.
 - **Checks:** the tests run on every pull request, on Windows and Linux. The three-platform release build runs on a version tag, or on demand.

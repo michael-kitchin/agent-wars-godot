@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- The game's version, which a sign-in compares. A guardrail test keeps it equal to config/version in the Godot project. -->
-    <Version>0.1.0-preview.1</Version>
+    <Version>0.1.0-preview.2</Version>
   </PropertyGroup>
 
   <ItemGroup>
